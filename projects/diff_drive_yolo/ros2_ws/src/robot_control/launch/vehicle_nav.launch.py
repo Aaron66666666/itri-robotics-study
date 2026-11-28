@@ -29,6 +29,7 @@ def generate_launch_description():
         DeclareLaunchArgument('map', default_value=''),
         DeclareLaunchArgument('team', default_value='false'),
         DeclareLaunchArgument('static_map', default_value=''),
+        DeclareLaunchArgument('detour', default_value='true'),
         DeclareLaunchArgument('params', default_value=PathJoinSubstitution(
             [FindPackageShare('robot_control'), 'config', 'nav2_vehicle.yaml'])),
     ]
@@ -90,7 +91,9 @@ def generate_launch_description():
                           'odom_reference_x': 0.554,
                           # Nav2 avoids static obstacles; the team watches people
                           'static_in_path_stop': False}]),
+        # detour: Nav2 may take the vehicle around a person standing in the path
         Node(package='robot_control', executable='team_commander', name='team_commander',
-             output='screen'),
+             output='screen', parameters=[{'detour': ParameterValue(
+                 LaunchConfiguration('detour'), value_type=bool)}]),
     ])
     return LaunchDescription(args + [bridge, lidar_tf, chassis_tf, slam, nav, team_nodes])

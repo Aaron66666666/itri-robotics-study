@@ -41,6 +41,14 @@ LIDAR_X = -0.15          # in the base frame (chassis centre)
 BODY_DEPTH = 0.1         # the scan hits the near side of a body: centre is farther
 MAP_RES = 0.1            # static map cells (m), odometry frame
 STATIC_MAX_SPEED = 0.3   # m/s: a track faster than this is not a pillar or a wall
+# Detour (Nav2 only): a person standing still in the path for DETOUR_WAIT s may
+# be passed if the commanded motion keeps DETOUR_GAP from every person for the
+# next DETOUR_HORIZON s. The vehicle turns about its wheel axle (AXLE_X, model frame).
+STILL_SPEED = 0.2
+DETOUR_WAIT = 4.0
+DETOUR_GAP = 0.5
+DETOUR_HORIZON = 2.0
+AXLE_X = 0.554
 
 
 def measure(box, conf: float = 1.0):
@@ -236,6 +244,10 @@ class Track:
     label: str = 'person'    # 'object': lidar only, not (yet) seen as a person
     source: str = 'camera'   # 'camera' or 'lidar': what gives the position
     static: bool = False     # on the static map (pillar, wall) and never seen as a person
+    still_since: float | None = None   # standing still (< STILL_SPEED) since this time
+
+    def still_for(self, now):
+        return 0.0 if self.still_since is None else now - self.still_since
 
 
 class PersonTracker:
@@ -308,6 +320,11 @@ class PersonTracker:
                 if source == 'lidar':
                     tr.source = 'lidar'
                 free.discard(best)
+            speed = math.hypot(tr.kf.s[2], tr.kf.s[3])
+            if speed < STILL_SPEED:
+                tr.still_since = t if tr.still_since is None else tr.still_since
+            else:
+                tr.still_since = None
             if static is not None:
                 # a camera-confirmed person, or anything moving, is never a static obstacle
                 moving = math.hypot(tr.kf.s[2], tr.kf.s[3]) > STATIC_MAX_SPEED
@@ -348,6 +365,39 @@ def min_predicted_gap(state, pose, speed, horizon=3.0, step=0.1):
     return best
 
 
+def swept_min_gap(lin, ang, pose, people, horizon=DETOUR_HORIZON, step=0.1):
+    """Return the smallest body gap to any person if (lin, ang) is held for horizon s."""
+    # pose is the model-origin pose (x, y, yaw); the vehicle turns about its wheel
+    # axle, AXLE_X ahead of the model origin.
+    if not people:
+        return math.inf
+    px, py, yaw = pose
+    ax, ay = px + AXLE_X * math.cos(yaw), py + AXLE_X * math.sin(yaw)
+    best = math.inf
+    k = 0
+    while k * step <= horizon + 1e-9:
+        mx, my = ax - AXLE_X * math.cos(yaw), ay - AXLE_X * math.sin(yaw)   # model origin
+        for p in people:
+            rx, ry = to_vehicle(p, (mx, my, yaw))
+            best = min(best, footprint_distance(rx, ry) - PERSON_R)
+        ax += lin * math.cos(yaw) * step
+        ay += lin * math.sin(yaw) * step
+        yaw += ang * step
+        k += 1
+    return best
+
+
+def end_pose(lin, ang, pose, horizon=DETOUR_HORIZON, step=0.1):
+    """Model-origin pose after holding (lin, ang) for horizon s (turning about the axle)."""
+    px, py, yaw = pose
+    ax, ay = px + AXLE_X * math.cos(yaw), py + AXLE_X * math.sin(yaw)
+    for _ in range(int(round(horizon / step))):
+        ax += lin * math.cos(yaw) * step
+        ay += lin * math.sin(yaw) * step
+        yaw += ang * step
+    return ax - AXLE_X * math.cos(yaw), ay - AXLE_X * math.sin(yaw), yaw
+
+
 def footprint_distance(rx, ry):
     """Distance (m) from a vehicle-frame point to the vehicle footprint."""
     ex = max(0.0, rx - FRONT, REAR - rx)
@@ -382,6 +432,7 @@ def assess(tracks, t, pose, speed, horizon=3.0, step=0.1, stop_ttc=2.0, min_obs=
 
     px, py, yaw = pose
     min_gap = None
+    people, blocking_moving, blocking_still = [], 0, 0
     for tr in tracks:
         x, y, vx, vy = tr.kf.state_at(t)
         rx, ry = to_vehicle((x, y), pose)
@@ -391,10 +442,16 @@ def assess(tracks, t, pose, speed, horizon=3.0, step=0.1, stop_ttc=2.0, min_obs=
         gap = dist - PERSON_R
         if not static:
             min_gap = gap if min_gap is None else min(min_gap, gap)
+            people.append((x, y))
         elif not static_stop:
             continue
         if in_corridor(rx, ry):
             take('STOP', 0.0, tr.tid, f'{name} is in the path {rx - FRONT:.1f} m ahead')
+            still_for = getattr(tr, 'still_for', lambda now: 0.0)(t)
+            if not static and still_for >= DETOUR_WAIT:
+                blocking_still += 1
+            elif not static:
+                blocking_moving += 1
             continue
         if static:  # a pillar or a wall beside the path does not walk into it
             continue
@@ -429,6 +486,12 @@ def assess(tracks, t, pose, speed, horizon=3.0, step=0.1, stop_ttc=2.0, min_obs=
             else:
                 take('SLOW', None, tr.tid, f'{name} {max(0.0, gap):.1f} m from the vehicle')
     worst['min_gap'] = None if min_gap is None else round(min_gap, 2)
+    # Only people standing still for DETOUR_WAIT s block the path: a planner may
+    # take the vehicle around them (CommanderLogic(detour=True) checks the motion).
+    worst['detour_possible'] = (worst['risk'] == 'STOP' and blocking_still > 0
+                                and blocking_moving == 0 and worst['reason'].split()[0] != 'new')
+    worst['people'] = [[round(x, 3), round(y, 3)] for x, y in people]
+    worst['pose'] = [round(v, 4) for v in pose]
     return worst
 
 
@@ -441,8 +504,9 @@ class CommanderLogic:
     # was still ~0.6 m away (scenario S4, 2026-11-27).
 
     def __init__(self, stale_after: float = 0.5, slow_factor: float = 0.5,
-                 clear_hold: float = 1.0):
+                 clear_hold: float = 1.0, detour: bool = False):
         self.stale_after, self.slow_factor, self.clear_hold = stale_after, slow_factor, clear_hold
+        self.detour = detour
         self.mode = 'STOP'
         self.reason = 'no prediction yet'
         self.clear_since = None
@@ -461,10 +525,26 @@ class CommanderLogic:
             if not held:
                 mode = 'STOP'
                 reason = f'holding stop until clear for {self.clear_hold:.0f} s ({reason})'
+        if (mode == 'STOP' and self.detour and prediction and prediction.get('detour_possible')
+                and (abs(lin) > 1e-3 or abs(ang) > 1e-3)):
+            gap = swept_min_gap(lin * self.slow_factor, ang, prediction['pose'],
+                                prediction['people'])
+            # around, not towards: driving (not only turning) is allowed once the
+            # heading after the horizon no longer points at anyone. Driving straight
+            # at a person 1.2 m away kept 0.65 m over 2 s and was let through by the
+            # gap check alone (first version).
+            after = end_pose(lin * self.slow_factor, ang, prediction['pose'])
+            heading_clear = abs(lin) < 0.05 or not any(
+                in_corridor(*to_vehicle(p, after)) for p in prediction['people'])
+            if gap >= DETOUR_GAP and heading_clear:
+                mode = 'DETOUR'
+                reason = f'around a person standing in the path (keeps {gap:.1f} m)'
         changed = (mode != self.mode)
         self.mode, self.reason = mode, reason
         if mode == 'STOP':
             return 0.0, 0.0, changed
+        if mode == 'DETOUR':
+            return lin * self.slow_factor, ang, changed
         if mode == 'SLOW':
             return lin * self.slow_factor, ang, changed
         return lin, ang, changed

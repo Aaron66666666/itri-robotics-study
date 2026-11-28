@@ -1,9 +1,10 @@
 #!/bin/bash
 # One Nav2 trial in the room world from a given vehicle start.
-# Usage: run_nav_trial.sh NAME MODEL_X MODEL_Y MODEL_YAW OUT_DIR [TEAM(false|true)]
+# Usage: run_nav_trial.sh NAME MODEL_X MODEL_Y MODEL_YAW OUT_DIR [TEAM(false|true)] [DETOUR(true|false)]
+#   PERSON=x,y puts the test person there for the whole run (default: far away).
 #   start = the vehicle_blue MODEL pose in the world; the goal is in front of the cup table.
 T=$(cd "$(dirname "$0")" && pwd); WS=$(cd "$T/../.." && pwd); cd "$WS"
-NAME=$1; MX=$2; MY=$3; MYAW=$4; OUT=$5; TEAM=${6:-false}
+NAME=$1; MX=$2; MY=$3; MYAW=$4; OUT=$5; TEAM=${6:-false}; DETOUR=${7:-true}; PERSON=${PERSON:-20,20}
 GOAL="1.805 2.0 0.0"   # base_link (wheel axle) pose: front bumper (axle + 0.30) 0.35 m before the table (x 2.45)
 mkdir -p "$OUT"
 source /opt/ros/jazzy/setup.bash; source install/setup.bash
@@ -15,8 +16,8 @@ sed "s|<pose>0 2 0.325 0 -0 0</pose>|<pose>$MX $MY 0.325 0 0 $MYAW</pose>|" worl
 grep -q "<pose>$MX $MY 0.325 0 0 $MYAW</pose>" $WORLD || { echo "start pose not set"; exit 1; }
 setsid timeout 260 gz sim -s -r --headless-rendering $WORLD > "$OUT/$NAME.gz.log" 2>&1 &
 sleep 6
-python3 "$T/walk_person.py" -- 0 1 "20,20" > /dev/null 2>&1
-setsid timeout 240 ros2 launch robot_control vehicle_nav.launch.py mode:=nav map:=$WS/maps/room.yaml team:=$TEAM \
+python3 "$T/walk_person.py" -- 0 1 "$PERSON" > /dev/null 2>&1
+setsid timeout 240 ros2 launch robot_control vehicle_nav.launch.py mode:=nav map:=$WS/maps/room.yaml team:=$TEAM detour:=$DETOUR \
   static_map:=$WS/maps/room.yaml > "$OUT/$NAME.launch.log" 2>&1 &
 sleep 15
 # base_link start = model pose + 0.554 m along the heading (the wheel axle)

@@ -113,7 +113,9 @@ class TrackerNode(Node, _OdomMixin):
             out['tracks'].append({'id': tr.tid, 'x': round(x, 3), 'y': round(y, 3),
                                   'vx': round(vx, 3), 'vy': round(vy, 3), 'n': tr.n,
                                   'label': tr.label, 'source': tr.source,
-                                  'static': tr.static})
+                                  'static': tr.static,
+                                  'still_s': round(t - tr.still_since, 2)
+                                  if tr.still_since is not None else 0.0})
         self.pub.publish(String(data=json.dumps(out)))
 
 
@@ -133,6 +135,10 @@ class _TrackView:
         self.tid, self.n, self.kf = d['id'], d['n'], self._KF(d, t0)
         self.label = d.get('label', 'person')
         self.static = d.get('static', False)
+        self.still_s, self.t0 = d.get('still_s', 0.0), t0
+
+    def still_for(self, now):
+        return self.still_s + (now - self.t0 if self.still_s > 0 else 0.0)
 
 
 class PredictorNode(Node, _OdomMixin):
@@ -181,7 +187,8 @@ class CommanderNode(Node):
     def __init__(self):
         super().__init__('team_commander')
         self.declare_parameter('cmd_vel_topic', '/model/vehicle_blue/cmd_vel')
-        self.logic = CommanderLogic()
+        self.declare_parameter('detour', False)
+        self.logic = CommanderLogic(detour=bool(self.get_parameter('detour').value))
         self.raw, self.raw_time = Twist(), None
         self.pred, self.pred_time = None, 0.0
         self.pub = self.create_publisher(Twist, self.get_parameter('cmd_vel_topic').value, 10)

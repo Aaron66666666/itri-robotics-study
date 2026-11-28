@@ -3,9 +3,9 @@
 import math
 
 from robot_control.team_logic import (assess, BODY_DEPTH, cluster_scan, CommanderLogic,
-                                      FRONT, in_corridor, KalmanCV, lidar_to_odom, LIDAR_X,
-                                      measure, PersonTracker, RANGE_K, StaticMap, to_odom,
-                                      transform_2d)
+                                      DETOUR_WAIT, FRONT, in_corridor, KalmanCV, lidar_to_odom,
+                                      LIDAR_X, measure, PersonTracker, RANGE_K, StaticMap,
+                                      swept_min_gap, to_odom, transform_2d)
 
 
 def person(box, conf=0.9):
@@ -270,3 +270,38 @@ def test_a_moving_object_on_the_map_is_not_static():
     for i in range(10):                      # walks at 0.8 m/s through mapped cells
         tr.update_lidar([(2.0, 1.0 - 0.08 * i)], i * 0.1, static=[True])
     assert [t.static for t in tr.tracks.values()] == [False]
+
+
+def test_swept_gap_follows_the_commanded_motion():
+    pose = (0.0, 0.0, 0.0)
+    person = [(FRONT + 1.0, 0.0)]                       # 1 m in front of the bumper
+    assert swept_min_gap(0.0, 0.0, pose, person) > 0.7  # standing still: gap 0.75
+    assert swept_min_gap(0.3, 0.0, pose, person) < 0.2  # driving at it
+    assert swept_min_gap(0.0, 0.5, pose, person) > 0.4  # turning in place instead
+    # it turns about the front wheel axle: turning right swings the long rear to
+    # the left, into a person standing beside the rear-left corner
+    rear_left = [(-1.0, 1.2)]
+    assert swept_min_gap(0.0, -0.5, pose, rear_left) < 0.0
+    assert swept_min_gap(0.0, 0.5, pose, rear_left) > 0.0
+
+
+def test_detour_only_around_a_person_standing_still():
+    pose = (0.0, 0.0, 0.0)
+    tr = PersonTracker()
+    n = int((DETOUR_WAIT + 1.0) / 0.1)
+    for i in range(n):                                   # stands 1.2 m ahead, in the path
+        tr.update_lidar([(FRONT + 1.2, 0.3)], i * 0.1)
+    t = (n - 1) * 0.1
+    r = assess(tr.tracks.values(), t, pose, 0.0, near_clearance=1.0)
+    assert r['risk'] == 'STOP' and r['detour_possible']
+    c = CommanderLogic(detour=True)
+    c.mode = 'STOP'
+    lin, ang, _ = c.decide(0.3, 0.0, r, t, t)           # straight at the person: no
+    assert (lin, ang) == (0.0, 0.0)
+    lin, ang, _ = c.decide(0.0, -0.5, r, t, t)          # turning away in place: allowed
+    assert c.mode == 'DETOUR' and ang == -0.5
+    fresh = PersonTracker()                              # just arrived: wait first
+    for i in range(5):
+        fresh.update_lidar([(FRONT + 1.2, 0.3)], i * 0.1)
+    assert not assess(fresh.tracks.values(), 0.4, pose, 0.0)['detour_possible']
+    assert CommanderLogic().detour is False              # off unless asked (camera controller)

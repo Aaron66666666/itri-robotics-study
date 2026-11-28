@@ -39,4 +39,10 @@ def clearance(x, y, yaw):
 
 rows = [r for r in csv.DictReader(open(sys.argv[1]))]
 c = min(clearance(float(r['x']), float(r['y']), float(r['yaw'])) for r in rows[::5])
-print(f'{c:.3f}')
+if len(sys.argv) > 2:   # PERSON x,y: also the body gap to that person (radius 0.25 m)
+    qx, qy = (float(v) for v in sys.argv[2].split(','))
+    g = min(point_box_dist(*to_body(qx, qy, float(r['x']), float(r['y']), float(r['yaw']))) - 0.25
+            for r in rows)
+    print(f'{c:.3f} person_gap={g:.3f}')
+else:
+    print(f'{c:.3f}')
