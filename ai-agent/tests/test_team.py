@@ -209,3 +209,11 @@ def test_count_survives_a_fact_report():
     model = ScriptedModel([call("observe_table", "c1"), Message("assistant", "杯子在 (10, 20)。")])
     text = t.run(model).final_text
     assert "桌上：" in text and "共有 2 樣" in text      # replaced, and still answers the count
+
+
+def test_generic_word_as_object_means_the_one_requested():
+    t = team({"cup": AREAS["left"][0], "bottle": (0.55, 0.30)}, "左邊的東西移到中間")
+    args = {"object": "東西", "area": "center"}
+    assert t.policy("move_object", args) is None and args["object"] == "cup"
+    two = team({"cup": AREAS["left"][0], "bottle": AREAS["right"][0]}, "把杯子和瓶子交換位置")
+    assert "no '東西'" in two.policy("move_object", {"object": "東西", "area": "center"})   # ambiguous: refused

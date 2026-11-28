@@ -164,11 +164,19 @@ class TableTeam:
         self.board.post("parser", "commander", "decision",
                         {"objects": sorted(self.objs), "areas": sorted(self.areas), "requested": self.requested})
 
+    GENERIC_REFS = {"東西", "物體", "物品", "那個", "那一個", "它", "thing", "object", "item", "it"}
+
     def policy(self, name: str, args: dict):
         if name not in ("move_object", "predict_move"):
             return None
         self.resolve()
         self.normalise(args)
+        # 「左邊的東西移到中間」: the model sometimes passes the generic word itself
+        # as the object (2026-11-28 voice run). With exactly one requested object
+        # that is the one meant.
+        if (args.get("object") not in OBJECTS and str(args.get("object", "")).strip().lower() in self.GENERIC_REFS
+                and len(self.requested) == 1):
+            args["object"] = next(iter(self.requested))
         o, a = args.get("object"), args.get("area")
         reason = None
         if o not in OBJECTS:
