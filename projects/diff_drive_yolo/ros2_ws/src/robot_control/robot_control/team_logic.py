@@ -40,6 +40,7 @@ LOOKAHEAD = 2.5          # m ahead of the front bumper that counts as "in the wa
 LIDAR_X = -0.15          # in the base frame (chassis centre)
 BODY_DEPTH = 0.1         # the scan hits the near side of a body: centre is farther
 MAP_RES = 0.1            # static map cells (m), odometry frame
+STATIC_MAX_SPEED = 0.3   # m/s: a track faster than this is not a pillar or a wall
 
 
 def measure(box, conf: float = 1.0):
@@ -86,28 +87,87 @@ def cluster_scan(ranges, angle_min, angle_inc, range_min=0.3, range_max=10.0,
 
 
 class StaticMap:
-    """Cells the lidar hits when nobody is around (tools/team/record_static_map.py)."""
+    """Static obstacle cells, in the frame given by self.frame."""
 
-    def __init__(self, cells, res=MAP_RES):
-        self.res = res
+    # Either a recorded lidar map (JSON, odometry frame, tools/team/record_static_map.py)
+    # or a Nav2 occupancy map (YAML + PGM, map frame, e.g. from slam_toolbox).
+
+    def __init__(self, cells, res=MAP_RES, frame='odom', margin=0.1):
+        self.res, self.frame = res, frame
         self.cells = {tuple(c) for c in cells}
+        self.reach = max(1, math.ceil(margin / res - 1e-9))   # cells around a point that count
 
     @classmethod
     def load(cls, path):
+        # A Nav2 map is used in the map frame through AMCL, whose error reached
+        # 0.2-0.4 m in turns (2026-11-28): with a 0.1 m margin pillars were then
+        # taken for people. 0.25 m covers it; walking people are never static anyway.
+        if str(path).endswith(('.yaml', '.yml')):
+            return cls.load_occupancy(path, margin=0.25)
         import json
         d = json.load(open(path))
         return cls(d['cells'], d.get('resolution', MAP_RES))
 
+    @classmethod
+    def load_occupancy(cls, path, occupied_below=50, margin=0.25):
+        """Nav2 map YAML + PGM (P5): occupied pixels -> cells in the map frame."""
+        import os
+        meta = {}
+        for line in open(path):
+            if ':' in line:
+                k, v = line.split(':', 1)
+                meta[k.strip()] = v.strip()
+        res = float(meta['resolution'])
+        ox, oy = (float(v) for v in meta['origin'].strip('[]').split(',')[:2])
+        img = os.path.join(os.path.dirname(path), meta['image'])
+        width, height, pixels = read_pgm(img)
+        cells = set()
+        for row in range(height):
+            for col in range(width):
+                if pixels[row * width + col] < occupied_below:
+                    x = ox + (col + 0.5) * res
+                    y = oy + (height - 1 - row + 0.5) * res
+                    cells.add((math.floor(x / res), math.floor(y / res)))
+        return cls(cells, res, frame='map', margin=margin)
+
     def fraction(self, points):
-        """Share of odometry-frame points on (or next to) a static cell."""
+        """Share of points (in self.frame) on, or within margin of, a static cell."""
         if not points:
             return 0.0
-        hit = 0
+        hit, r = 0, self.reach
         for x, y in points:
             i, j = math.floor(x / self.res), math.floor(y / self.res)
-            if any((i + di, j + dj) in self.cells for di in (-1, 0, 1) for dj in (-1, 0, 1)):
+            near = range(-r, r + 1)
+            if any((i + di, j + dj) in self.cells for di in near for dj in near):
                 hit += 1
         return hit / len(points)
+
+
+def read_pgm(path):
+    """Binary PGM (P5, 8-bit) -> (width, height, bytes)."""
+    data = open(path, 'rb').read()
+    fields, pos = [], 0
+    while len(fields) < 4:
+        while data[pos:pos + 1].isspace():
+            pos += 1
+        if data[pos:pos + 1] == b'#':
+            pos = data.index(b'\n', pos) + 1
+            continue
+        end = pos
+        while not data[end:end + 1].isspace():
+            end += 1
+        fields.append(data[pos:end])
+        pos = end
+    if fields[0] != b'P5':
+        raise ValueError(f'{path}: not a binary PGM')
+    width, height = int(fields[1]), int(fields[2])
+    return width, height, data[pos + 1:pos + 1 + width * height]
+
+
+def transform_2d(points, tx, ty, yaw):
+    """Rotate by yaw and translate 2D points (a planar TF)."""
+    c, s = math.cos(yaw), math.sin(yaw)
+    return [(tx + x * c - y * s, ty + x * s + y * c) for x, y in points]
 
 
 def lidar_to_odom(points, pose):
@@ -249,8 +309,9 @@ class PersonTracker:
                     tr.source = 'lidar'
                 free.discard(best)
             if static is not None:
-                # a camera-confirmed person is never treated as a static obstacle
-                tr.static = bool(static[k]) and tr.label != 'person'
+                # a camera-confirmed person, or anything moving, is never a static obstacle
+                moving = math.hypot(tr.kf.s[2], tr.kf.s[3]) > STATIC_MAX_SPEED
+                tr.static = bool(static[k]) and tr.label != 'person' and not moving
             tr.points.append((t, p[0], p[1]))
 
     def _expire(self, t):
@@ -294,12 +355,16 @@ def footprint_distance(rx, ry):
 
 
 def assess(tracks, t, pose, speed, horizon=3.0, step=0.1, stop_ttc=2.0, min_obs=3,
-           stop_radius=0.0, near_clearance=0.75, approach_stop=False):
+           stop_radius=0.0, near_clearance=0.75, approach_stop=False, static_stop=True):
     """-> dict(risk CLEAR|SLOW|STOP, ttc, track, reason, min_gap)."""
     # The vehicle is predicted along its heading at `speed`, each person with
     # its Kalman state. near_clearance: SLOW while the gap between a person and
     # the vehicle body is smaller (SLOW does not release a STOP, see
     # CommanderLogic); 0.75 is the camera-only default (1.0 m to the footprint).
+    # static_stop: a static obstacle (on the static map) in the straight corridor
+    # stops the vehicle. Off when Nav2 drives: its planner goes around static
+    # obstacles and the straight corridor would stop it in front of a pillar it
+    # is about to pass (2026-11-28, start B); the team then only watches people.
     # approach_stop: STOP instead of SLOW when that person is also predicted to
     # come within PASS_GAP of the body in the next seconds (walking up to the
     # vehicle), not when they just walk past at a constant distance. Found with
@@ -326,6 +391,8 @@ def assess(tracks, t, pose, speed, horizon=3.0, step=0.1, stop_ttc=2.0, min_obs=
         gap = dist - PERSON_R
         if not static:
             min_gap = gap if min_gap is None else min(min_gap, gap)
+        elif not static_stop:
+            continue
         if in_corridor(rx, ry):
             take('STOP', 0.0, tr.tid, f'{name} is in the path {rx - FRONT:.1f} m ahead')
             continue

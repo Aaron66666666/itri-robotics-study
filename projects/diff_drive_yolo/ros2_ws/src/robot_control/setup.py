@@ -17,6 +17,8 @@ setup(
         ('share/' + package_name, ['package.xml']),
         (os.path.join('share', package_name, 'launch'),
             glob(os.path.join('launch', '*.launch.py'))),
+        (os.path.join('share', package_name, 'config'),
+            glob(os.path.join('config', '*.yaml'))),
     ],
 
     install_requires=['setuptools'],
@@ -39,6 +41,7 @@ setup(
             'team_tracker = robot_control.team_nodes:tracker_main',
             'team_predictor = robot_control.team_nodes:predictor_main',
             'team_commander = robot_control.team_nodes:commander_main',
+            'cmd_relay = robot_control.cmd_relay:main',
         ],
     },
 )

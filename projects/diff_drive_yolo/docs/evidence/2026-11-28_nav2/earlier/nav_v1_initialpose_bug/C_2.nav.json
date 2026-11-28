@@ -1,0 +1,30 @@
+{
+ "start": [
+  -1.6390802100944357,
+  0.24119783031139375,
+  0.4
+ ],
+ "goal": [
+  1.1,
+  2.0,
+  0.0
+ ],
+ "result": "SUCCEEDED",
+ "succeeded": true,
+ "seconds": 5.1,
+ "final_truth": [
+  -0.663,
+  0.564,
+  0.531
+ ],
+ "goal_error_m": 2.274,
+ "goal_yaw_error_rad": 0.531,
+ "localisation_final_world": [
+  0.861,
+  1.961
+ ],
+ "localisation_error_final_m": 2.068,
+ "localisation_error_mean_m": 2.22,
+ "localisation_error_max_m": 2.304,
+ "localisation_samples": 24
+}

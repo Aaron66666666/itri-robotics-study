@@ -12,11 +12,12 @@ from nav_msgs.msg import Odometry
 import rclpy
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
+from rclpy.time import Time
 from sensor_msgs.msg import LaserScan
 from std_msgs.msg import String
 
 from .team_logic import (assess, cluster_scan, CommanderLogic, lidar_to_odom,
-                         PersonTracker, StaticMap)
+                         PersonTracker, StaticMap, transform_2d)
 
 ODOM = '/model/vehicle_blue/odometry'
 
@@ -29,11 +30,18 @@ class _OdomMixin:
     def _init_odom(self):
         self.pose = (0.0, 0.0, 0.0)
         self.speed = 0.0
+        # Where the odometry point is in the vehicle_blue model frame. team_logic
+        # works with the model origin; with the DiffDrive child frame set to the
+        # wheel axle (room world, Nav2) this is 0.554.
+        self.declare_parameter('odom_reference_x', 0.0)
+        self.odom_ref = float(self.get_parameter('odom_reference_x').value)
         self.create_subscription(Odometry, ODOM, self._on_odom, qos_profile_sensor_data)
 
     def _on_odom(self, m):
         p = m.pose.pose
-        self.pose = (p.position.x, p.position.y, yaw_of(p.orientation))
+        yaw = yaw_of(p.orientation)
+        self.pose = (p.position.x - self.odom_ref * math.cos(yaw),
+                     p.position.y - self.odom_ref * math.sin(yaw), yaw)
         self.speed = m.twist.twist.linear.x
 
 
@@ -47,9 +55,16 @@ class TrackerNode(Node, _OdomMixin):
         self.tracker = PersonTracker()
         path = self.get_parameter('static_map').value
         self.static_map = StaticMap.load(path) if path else None
+        self.tf_buffer = None
         if self.static_map:
             n = len(self.static_map.cells)
-            self.get_logger().info(f'Team tracker: static map {path} ({n} cells)')
+            frame = self.static_map.frame
+            self.get_logger().info(f'Team tracker: static map {path} ({n} cells, {frame} frame)')
+            if self.static_map.frame == 'map':
+                # A Nav2 map: lidar points go to the map frame through TF (AMCL).
+                from tf2_ros import Buffer, TransformListener
+                self.tf_buffer = Buffer()
+                self.tf_listener = TransformListener(self.tf_buffer, self)
         self.pub = self.create_publisher(String, '/team/tracks', 10)
         self.create_subscription(String, '/yolo/detections', self._on_det, 10)
         if self.get_parameter('use_lidar').value:
@@ -71,10 +86,25 @@ class TrackerNode(Node, _OdomMixin):
                                 max(0.3, m.range_min), m.range_max, with_points=True)
         centres = lidar_to_odom([(c[0], c[1]) for c in clusters], self.pose)
         static = None
-        if self.static_map:   # most of the cluster on the static map: pillar / wall
+        # A cluster mostly on the static map is a pillar or a wall.
+        if self.static_map and self.static_map.frame == 'odom':
             static = [self.static_map.fraction(lidar_to_odom(c[2], self.pose)) >= 0.6
                       for c in clusters]
+        elif self.static_map:
+            tf = self._lidar_in_map(m.header.frame_id)
+            if tf is not None:   # not localised yet: nothing is static (conservative)
+                static = [self.static_map.fraction(transform_2d(c[2], *tf)) >= 0.6
+                          for c in clusters]
         self._publish(self.tracker.update_lidar(centres, t, static), t)
+
+    def _lidar_in_map(self, frame):
+        try:
+            t = self.tf_buffer.lookup_transform('map', frame, Time())
+        except Exception:  # noqa: BLE001  (no localisation yet)
+            return None
+        q = t.transform.rotation
+        yaw = math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z))
+        return t.transform.translation.x, t.transform.translation.y, yaw
 
     def _publish(self, tracks, t):
         out = {'t': t, 'lidar_t': self.tracker.lidar_time, 'tracks': []}
@@ -112,10 +142,12 @@ class PredictorNode(Node, _OdomMixin):
         self.declare_parameter('near_clearance', 0.75)
         self.declare_parameter('require_lidar', False)
         self.declare_parameter('approach_stop', False)
+        self.declare_parameter('static_in_path_stop', True)
         self.stop_radius = float(self.get_parameter('stop_radius').value)
         self.near_clearance = float(self.get_parameter('near_clearance').value)
         self.require_lidar = bool(self.get_parameter('require_lidar').value)
         self.approach_stop = bool(self.get_parameter('approach_stop').value)
+        self.static_stop = bool(self.get_parameter('static_in_path_stop').value)
         self._init_odom()
         self.tracks_msg = None
         self.tracks_time = None
@@ -140,7 +172,7 @@ class PredictorNode(Node, _OdomMixin):
             views = [_TrackView(d, self.tracks_msg['t']) for d in self.tracks_msg['tracks']]
             pred = assess(views, now, self.pose, max(0.0, self.speed),
                           stop_radius=self.stop_radius, near_clearance=self.near_clearance,
-                          approach_stop=self.approach_stop)
+                          approach_stop=self.approach_stop, static_stop=self.static_stop)
         pred['n_tracks'] = len(self.tracks_msg['tracks']) if self.tracks_msg else 0
         self.pub.publish(String(data=json.dumps(pred)))
 

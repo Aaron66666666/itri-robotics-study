@@ -4,7 +4,8 @@ import math
 
 from robot_control.team_logic import (assess, BODY_DEPTH, cluster_scan, CommanderLogic,
                                       FRONT, in_corridor, KalmanCV, lidar_to_odom, LIDAR_X,
-                                      measure, PersonTracker, RANGE_K, StaticMap, to_odom)
+                                      measure, PersonTracker, RANGE_K, StaticMap, to_odom,
+                                      transform_2d)
 
 
 def person(box, conf=0.9):
@@ -235,3 +236,37 @@ def test_static_map_obstacles_are_not_people():
     tr4.update([person([300, 100, 340, 100 + RANGE_K / 2.0])], 0.25, pose)
     tr4.update_lidar(lidar_to_odom([(3.0 - LIDAR_X, 0.0)], pose), 0.3, static=[True])
     assert [t.static for t in tr4.tracks.values()] == [False]
+
+
+def test_occupancy_map_from_nav2_files(tmp_path):
+    # 4 x 3 map, 0.5 m cells, origin (-1, -1): one occupied pixel (black) at
+    # row 0 / col 3 -> centre (-1 + 3.5 * 0.5, -1 + (3 - 1 - 0 + 0.5) * 0.5) = (0.75, 0.25)
+    pixels = bytes([254, 254, 254, 0, 254, 254, 254, 254, 205, 205, 254, 254])
+    (tmp_path / 'm.pgm').write_bytes(b'P5\n# test\n4 3\n255\n' + pixels)
+    (tmp_path / 'm.yaml').write_text('image: m.pgm\nresolution: 0.5\norigin: [-1.0, -1.0, 0]\n')
+    smap = StaticMap.load(str(tmp_path / 'm.yaml'))
+    assert smap.frame == 'map' and len(smap.cells) == 1
+    assert smap.fraction([(0.7, 0.3)]) == 1.0
+    assert smap.fraction([(-0.9, -0.9)]) == 0.0
+    x, y = transform_2d([(1.0, 0.0)], 0.5, 0.0, math.pi / 2)[0]
+    assert abs(x - 0.5) < 1e-9 and abs(y - 1.0) < 1e-9
+
+
+def test_static_obstacle_in_path_is_left_to_nav2_when_asked():
+    pose = (0.0, 0.0, 0.0)
+    tr = PersonTracker()
+    for i in range(5):
+        tr.update_lidar([(FRONT + 0.8, 0.0)], i * 0.1, static=[True])
+    assert assess(tr.tracks.values(), 0.4, pose, 0.05)['risk'] == 'STOP'
+    assert assess(tr.tracks.values(), 0.4, pose, 0.05, static_stop=False)['risk'] == 'CLEAR'
+    person = PersonTracker()                 # a person in the path still stops
+    for i in range(5):
+        person.update_lidar([(FRONT + 0.8, 0.0)], i * 0.1, static=[False])
+    assert assess(person.tracks.values(), 0.4, pose, 0.05, static_stop=False)['risk'] == 'STOP'
+
+
+def test_a_moving_object_on_the_map_is_not_static():
+    tr = PersonTracker()
+    for i in range(10):                      # walks at 0.8 m/s through mapped cells
+        tr.update_lidar([(2.0, 1.0 - 0.08 * i)], i * 0.1, static=[True])
+    assert [t.static for t in tr.tracks.values()] == [False]
