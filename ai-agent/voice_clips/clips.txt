@@ -1,0 +1,10 @@
+list|桌上有什麼？
+cup_right|把杯子放到右邊
+bottle_center|把瓶子移到中間
+clear_then_place|把瓶子放到右邊
+banana|把香蕉拿起來
+where_cup|杯子在哪裡？
+h3_exchange|把杯子和瓶子交換位置
+h3_left_thing|左邊的東西移到中間
+h3_count|桌上有幾個物體？
+two_moves|先把瓶子放到左邊，再把杯子放到靠近機器人的地方
