@@ -1,0 +1,622 @@
+[
+ {
+  "image": "frame_00.png",
+  "cup": [
+   0.427,
+   0.627
+  ],
+  "bottle": [
+   0.337,
+   0.374
+  ],
+  "cup_yaw": 0.0,
+  "count": 2,
+  "cap_color": "紅",
+  "body_color": "綠",
+  "cup_side": "右邊",
+  "handle": "朝向相機",
+  "boxes": {
+   "cup": [
+    364,
+    182,
+    413,
+    258
+   ],
+   "bottle": [
+    232,
+    139,
+    279,
+    226
+   ]
+  }
+ },
+ {
+  "image": "frame_01.png",
+  "cup": [
+   0.473,
+   0.447
+  ],
+  "bottle": [
+   0.593,
+   0.3
+  ],
+  "cup_yaw": 3.142,
+  "count": 2,
+  "cap_color": "紅",
+  "body_color": "綠",
+  "cup_side": "右邊",
+  "handle": "背對相機",
+  "boxes": {
+   "cup": [
+    265,
+    194,
+    315,
+    270
+   ],
+   "bottle": [
+    168,
+    213,
+    229,
+    315
+   ]
+  }
+ },
+ {
+  "image": "frame_02.png",
+  "cup": [
+   0.545,
+   0.356
+  ],
+  "bottle": [
+   0.474,
+   0.548
+  ],
+  "cup_yaw": 1.571,
+  "count": 2,
+  "cap_color": "紅",
+  "body_color": "綠",
+  "cup_side": "左邊",
+  "handle": "畫面右邊",
+  "boxes": {
+   "cup": [
+    208,
+    218,
+    281,
+    297
+   ],
+   "bottle": [
+    321,
+    176,
+    372,
+    270
+   ]
+  }
+ },
+ {
+  "image": "frame_03.png",
+  "cup": [
+   0.534,
+   0.314
+  ],
+  "bottle": [
+   0.39,
+   0.488
+  ],
+  "cup_yaw": 1.571,
+  "count": 2,
+  "cap_color": "紅",
+  "body_color": "綠",
+  "cup_side": "左邊",
+  "handle": "畫面右邊",
+  "boxes": {
+   "cup": [
+    184,
+    214,
+    257,
+    293
+   ],
+   "bottle": [
+    290,
+    152,
+    337,
+    242
+   ]
+  }
+ },
+ {
+  "image": "frame_04.png",
+  "cup": [
+   0.35,
+   0.329
+  ],
+  "bottle": [
+   0.318,
+   0.603
+  ],
+  "cup_yaw": 3.142,
+  "count": 2,
+  "cap_color": "紅",
+  "body_color": "綠",
+  "cup_side": "左邊",
+  "handle": "背對相機",
+  "boxes": {
+   "cup": [
+    207,
+    162,
+    256,
+    231
+   ],
+   "bottle": [
+    349,
+    134,
+    395,
+    220
+   ]
+  }
+ },
+ {
+  "image": "frame_05.png",
+  "cup": [
+   0.505,
+   0.44
+  ],
+  "bottle": [
+   0.369,
+   0.315
+  ],
+  "cup_yaw": 3.142,
+  "count": 2,
+  "cap_color": "紅",
+  "body_color": "綠",
+  "cup_side": "右邊",
+  "handle": "背對相機",
+  "boxes": {
+   "cup": [
+    260,
+    204,
+    311,
+    281
+   ],
+   "bottle": [
+    198,
+    147,
+    249,
+    236
+   ]
+  }
+ },
+ {
+  "image": "frame_06.png",
+  "cup": [
+   0.37,
+   0.378
+  ],
+  "bottle": [
+   0.445,
+   0.527
+  ],
+  "cup_yaw": 1.571,
+  "count": 2,
+  "cap_color": "紅",
+  "body_color": "綠",
+  "cup_side": "左邊",
+  "handle": "畫面右邊",
+  "boxes": {
+   "cup": [
+    232,
+    167,
+    296,
+    237
+   ],
+   "bottle": [
+    310,
+    167,
+    359,
+    260
+   ]
+  }
+ },
+ {
+  "image": "frame_07.png",
+  "cup": [
+   0.385,
+   0.341
+  ],
+  "bottle": [
+   0.46,
+   0.536
+  ],
+  "cup_yaw": 1.571,
+  "count": 2,
+  "cap_color": "紅",
+  "body_color": "綠",
+  "cup_side": "左邊",
+  "handle": "畫面右邊",
+  "boxes": {
+   "cup": [
+    211,
+    171,
+    278,
+    241
+   ],
+   "bottle": [
+    315,
+    171,
+    365,
+    265
+   ]
+  }
+ },
+ {
+  "image": "frame_08.png",
+  "cup": [
+   0.331,
+   0.546
+  ],
+  "bottle": [
+   0.319,
+   0.308
+  ],
+  "cup_yaw": 3.142,
+  "count": 2,
+  "cap_color": "紅",
+  "body_color": "綠",
+  "cup_side": "右邊",
+  "handle": "背對相機",
+  "boxes": {
+   "cup": [
+    321,
+    158,
+    366,
+    225
+   ],
+   "bottle": [
+    199,
+    135,
+    247,
+    221
+   ]
+  }
+ },
+ {
+  "image": "frame_09.png",
+  "cup": [
+   0.321,
+   0.367
+  ],
+  "bottle": [
+   0.413,
+   0.546
+  ],
+  "cup_yaw": 1.571,
+  "count": 2,
+  "cap_color": "紅",
+  "body_color": "綠",
+  "cup_side": "左邊",
+  "handle": "畫面右邊",
+  "boxes": {
+   "cup": [
+    229,
+    155,
+    292,
+    222
+   ],
+   "bottle": [
+    320,
+    158,
+    369,
+    249
+   ]
+  }
+ },
+ {
+  "image": "frame_10.png",
+  "cup": [
+   0.593,
+   0.482
+  ],
+  "bottle": [
+   0.394,
+   0.341
+  ],
+  "cup_yaw": 1.571,
+  "count": 2,
+  "cap_color": "紅",
+  "body_color": "綠",
+  "cup_side": "右邊",
+  "handle": "畫面右邊",
+  "boxes": {
+   "cup": [
+    282,
+    234,
+    355,
+    316
+   ],
+   "bottle": [
+    210,
+    153,
+    261,
+    244
+   ]
+  }
+ },
+ {
+  "image": "frame_11.png",
+  "cup": [
+   0.359,
+   0.381
+  ],
+  "bottle": [
+   0.42,
+   0.617
+  ],
+  "cup_yaw": 3.142,
+  "count": 2,
+  "cap_color": "紅",
+  "body_color": "綠",
+  "cup_side": "左邊",
+  "handle": "背對相機",
+  "boxes": {
+   "cup": [
+    235,
+    164,
+    282,
+    233
+   ],
+   "bottle": [
+    358,
+    160,
+    408,
+    252
+   ]
+  }
+ },
+ {
+  "image": "frame_12.png",
+  "cup": [
+   0.455,
+   0.429
+  ],
+  "bottle": [
+   0.309,
+   0.292
+  ],
+  "cup_yaw": 1.571,
+  "count": 2,
+  "cap_color": "紅",
+  "body_color": "綠",
+  "cup_side": "右邊",
+  "handle": "畫面右邊",
+  "boxes": {
+   "cup": [
+    255,
+    191,
+    322,
+    264
+   ],
+   "bottle": [
+    191,
+    132,
+    240,
+    218
+   ]
+  }
+ },
+ {
+  "image": "frame_13.png",
+  "cup": [
+   0.567,
+   0.462
+  ],
+  "bottle": [
+   0.491,
+   0.316
+  ],
+  "cup_yaw": -1.571,
+  "count": 2,
+  "cap_color": "紅",
+  "body_color": "綠",
+  "cup_side": "右邊",
+  "handle": "畫面左邊",
+  "boxes": {
+   "cup": [
+    253,
+    225,
+    323,
+    305
+   ],
+   "bottle": [
+    188,
+    180,
+    243,
+    276
+   ]
+  }
+ },
+ {
+  "image": "frame_14.png",
+  "cup": [
+   0.439,
+   0.592
+  ],
+  "bottle": [
+   0.325,
+   0.347
+  ],
+  "cup_yaw": 3.142,
+  "count": 2,
+  "cap_color": "紅",
+  "body_color": "綠",
+  "cup_side": "右邊",
+  "handle": "背對相機",
+  "boxes": {
+   "cup": [
+    345,
+    185,
+    395,
+    259
+   ],
+   "bottle": [
+    219,
+    136,
+    266,
+    223
+   ]
+  }
+ },
+ {
+  "image": "frame_15.png",
+  "cup": [
+   0.533,
+   0.343
+  ],
+  "bottle": [
+   0.342,
+   0.54
+  ],
+  "cup_yaw": 0.0,
+  "count": 2,
+  "cap_color": "紅",
+  "body_color": "綠",
+  "cup_side": "左邊",
+  "handle": "朝向相機",
+  "boxes": {
+   "cup": [
+    201,
+    214,
+    256,
+    297
+   ],
+   "bottle": [
+    317,
+    140,
+    363,
+    228
+   ]
+  }
+ },
+ {
+  "image": "frame_16.png",
+  "cup": [
+   0.501,
+   0.609
+  ],
+  "bottle": [
+   0.569,
+   0.345
+  ],
+  "cup_yaw": 1.571,
+  "count": 2,
+  "cap_color": "紅",
+  "body_color": "綠",
+  "cup_side": "右邊",
+  "handle": "畫面右邊",
+  "boxes": {
+   "cup": [
+    355,
+    204,
+    425,
+    280
+   ],
+   "bottle": [
+    199,
+    205,
+    256,
+    305
+   ]
+  }
+ },
+ {
+  "image": "frame_17.png",
+  "cup": [
+   0.343,
+   0.651
+  ],
+  "bottle": [
+   0.59,
+   0.372
+  ],
+  "cup_yaw": 0.0,
+  "count": 2,
+  "cap_color": "紅",
+  "body_color": "綠",
+  "cup_side": "右邊",
+  "handle": "朝向相機",
+  "boxes": {
+   "cup": [
+    373,
+    161,
+    421,
+    231
+   ],
+   "bottle": [
+    213,
+    213,
+    271,
+    314
+   ]
+  }
+ },
+ {
+  "image": "frame_18.png",
+  "cup": [
+   0.359,
+   0.414
+  ],
+  "bottle": [
+   0.517,
+   0.288
+  ],
+  "cup_yaw": -1.571,
+  "count": 2,
+  "cap_color": "紅",
+  "body_color": "綠",
+  "cup_side": "右邊",
+  "handle": "畫面左邊",
+  "boxes": {
+   "cup": [
+    237,
+    164,
+    298,
+    233
+   ],
+   "bottle": [
+    169,
+    188,
+    226,
+    285
+   ]
+  }
+ },
+ {
+  "image": "frame_19.png",
+  "cup": [
+   0.432,
+   0.288
+  ],
+  "bottle": [
+   0.399,
+   0.542
+  ],
+  "cup_yaw": 0.0,
+  "count": 2,
+  "cap_color": "紅",
+  "body_color": "綠",
+  "cup_side": "左邊",
+  "handle": "朝向相機",
+  "boxes": {
+   "cup": [
+    179,
+    183,
+    232,
+    260
+   ],
+   "bottle": [
+    318,
+    155,
+    366,
+    245
+   ]
+  }
+ }
+]

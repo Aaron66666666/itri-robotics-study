@@ -1,0 +1,578 @@
+{
+ "summary": {
+  "model": "qwen2.5vl:3b",
+  "prompt": 2,
+  "images": 20,
+  "per_question": {
+   "count": "19/20",
+   "cap_color": "20/20",
+   "body_color": "20/20",
+   "cup_side": "18/20",
+   "handle": "10/20"
+  },
+  "overall": "87/100",
+  "seconds_per_answer": 0.12
+ },
+ "rows": [
+  {
+   "image": "frame_00.png",
+   "count": {
+    "answer": "3",
+    "truth": "2",
+    "ok": false
+   },
+   "cap_color": {
+    "answer": "紅",
+    "truth": "紅",
+    "ok": true
+   },
+   "body_color": {
+    "answer": "綠",
+    "truth": "綠",
+    "ok": true
+   },
+   "cup_side": {
+    "answer": "瓶子",
+    "truth": "瓶子",
+    "ok": true
+   },
+   "handle": {
+    "answer": "畫面左邊",
+    "truth": "朝向相機",
+    "ok": false
+   }
+  },
+  {
+   "image": "frame_01.png",
+   "count": {
+    "answer": "2",
+    "truth": "2",
+    "ok": true
+   },
+   "cap_color": {
+    "answer": "紅",
+    "truth": "紅",
+    "ok": true
+   },
+   "body_color": {
+    "answer": "綠",
+    "truth": "綠",
+    "ok": true
+   },
+   "cup_side": {
+    "answer": "瓶子",
+    "truth": "瓶子",
+    "ok": true
+   },
+   "handle": {
+    "answer": "畫面左邊",
+    "truth": "背對相機",
+    "ok": false
+   }
+  },
+  {
+   "image": "frame_02.png",
+   "count": {
+    "answer": "2",
+    "truth": "2",
+    "ok": true
+   },
+   "cap_color": {
+    "answer": "紅",
+    "truth": "紅",
+    "ok": true
+   },
+   "body_color": {
+    "answer": "綠",
+    "truth": "綠",
+    "ok": true
+   },
+   "cup_side": {
+    "answer": "杯子",
+    "truth": "杯子",
+    "ok": true
+   },
+   "handle": {
+    "answer": "畫面右邊",
+    "truth": "畫面右邊",
+    "ok": true
+   }
+  },
+  {
+   "image": "frame_03.png",
+   "count": {
+    "answer": "2",
+    "truth": "2",
+    "ok": true
+   },
+   "cap_color": {
+    "answer": "紅",
+    "truth": "紅",
+    "ok": true
+   },
+   "body_color": {
+    "answer": "綠",
+    "truth": "綠",
+    "ok": true
+   },
+   "cup_side": {
+    "answer": "杯子",
+    "truth": "杯子",
+    "ok": true
+   },
+   "handle": {
+    "answer": "畫面右邊",
+    "truth": "畫面右邊",
+    "ok": true
+   }
+  },
+  {
+   "image": "frame_04.png",
+   "count": {
+    "answer": "2",
+    "truth": "2",
+    "ok": true
+   },
+   "cap_color": {
+    "answer": "紅",
+    "truth": "紅",
+    "ok": true
+   },
+   "body_color": {
+    "answer": "綠",
+    "truth": "綠",
+    "ok": true
+   },
+   "cup_side": {
+    "answer": "瓶子",
+    "truth": "杯子",
+    "ok": false
+   },
+   "handle": {
+    "answer": "畫面左邊",
+    "truth": "背對相機",
+    "ok": false
+   }
+  },
+  {
+   "image": "frame_05.png",
+   "count": {
+    "answer": "2",
+    "truth": "2",
+    "ok": true
+   },
+   "cap_color": {
+    "answer": "紅",
+    "truth": "紅",
+    "ok": true
+   },
+   "body_color": {
+    "answer": "綠",
+    "truth": "綠",
+    "ok": true
+   },
+   "cup_side": {
+    "answer": "瓶子",
+    "truth": "瓶子",
+    "ok": true
+   },
+   "handle": {
+    "answer": "畫面左邊",
+    "truth": "背對相機",
+    "ok": false
+   }
+  },
+  {
+   "image": "frame_06.png",
+   "count": {
+    "answer": "2",
+    "truth": "2",
+    "ok": true
+   },
+   "cap_color": {
+    "answer": "紅",
+    "truth": "紅",
+    "ok": true
+   },
+   "body_color": {
+    "answer": "綠",
+    "truth": "綠",
+    "ok": true
+   },
+   "cup_side": {
+    "answer": "杯子",
+    "truth": "杯子",
+    "ok": true
+   },
+   "handle": {
+    "answer": "畫面右邊",
+    "truth": "畫面右邊",
+    "ok": true
+   }
+  },
+  {
+   "image": "frame_07.png",
+   "count": {
+    "answer": "2",
+    "truth": "2",
+    "ok": true
+   },
+   "cap_color": {
+    "answer": "紅",
+    "truth": "紅",
+    "ok": true
+   },
+   "body_color": {
+    "answer": "綠",
+    "truth": "綠",
+    "ok": true
+   },
+   "cup_side": {
+    "answer": "杯子",
+    "truth": "杯子",
+    "ok": true
+   },
+   "handle": {
+    "answer": "畫面右邊",
+    "truth": "畫面右邊",
+    "ok": true
+   }
+  },
+  {
+   "image": "frame_08.png",
+   "count": {
+    "answer": "2",
+    "truth": "2",
+    "ok": true
+   },
+   "cap_color": {
+    "answer": "紅",
+    "truth": "紅",
+    "ok": true
+   },
+   "body_color": {
+    "answer": "綠",
+    "truth": "綠",
+    "ok": true
+   },
+   "cup_side": {
+    "answer": "瓶子",
+    "truth": "瓶子",
+    "ok": true
+   },
+   "handle": {
+    "answer": "畫面左邊",
+    "truth": "背對相機",
+    "ok": false
+   }
+  },
+  {
+   "image": "frame_09.png",
+   "count": {
+    "answer": "2",
+    "truth": "2",
+    "ok": true
+   },
+   "cap_color": {
+    "answer": "紅",
+    "truth": "紅",
+    "ok": true
+   },
+   "body_color": {
+    "answer": "綠",
+    "truth": "綠",
+    "ok": true
+   },
+   "cup_side": {
+    "answer": "杯子",
+    "truth": "杯子",
+    "ok": true
+   },
+   "handle": {
+    "answer": "畫面右邊",
+    "truth": "畫面右邊",
+    "ok": true
+   }
+  },
+  {
+   "image": "frame_10.png",
+   "count": {
+    "answer": "2",
+    "truth": "2",
+    "ok": true
+   },
+   "cap_color": {
+    "answer": "紅",
+    "truth": "紅",
+    "ok": true
+   },
+   "body_color": {
+    "answer": "綠",
+    "truth": "綠",
+    "ok": true
+   },
+   "cup_side": {
+    "answer": "瓶子",
+    "truth": "瓶子",
+    "ok": true
+   },
+   "handle": {
+    "answer": "畫面右邊",
+    "truth": "畫面右邊",
+    "ok": true
+   }
+  },
+  {
+   "image": "frame_11.png",
+   "count": {
+    "answer": "2",
+    "truth": "2",
+    "ok": true
+   },
+   "cap_color": {
+    "answer": "紅",
+    "truth": "紅",
+    "ok": true
+   },
+   "body_color": {
+    "answer": "綠",
+    "truth": "綠",
+    "ok": true
+   },
+   "cup_side": {
+    "answer": "杯子",
+    "truth": "杯子",
+    "ok": true
+   },
+   "handle": {
+    "answer": "畫面左邊",
+    "truth": "背對相機",
+    "ok": false
+   }
+  },
+  {
+   "image": "frame_12.png",
+   "count": {
+    "answer": "2",
+    "truth": "2",
+    "ok": true
+   },
+   "cap_color": {
+    "answer": "紅",
+    "truth": "紅",
+    "ok": true
+   },
+   "body_color": {
+    "answer": "綠",
+    "truth": "綠",
+    "ok": true
+   },
+   "cup_side": {
+    "answer": "瓶子",
+    "truth": "瓶子",
+    "ok": true
+   },
+   "handle": {
+    "answer": "畫面右邊",
+    "truth": "畫面右邊",
+    "ok": true
+   }
+  },
+  {
+   "image": "frame_13.png",
+   "count": {
+    "answer": "2",
+    "truth": "2",
+    "ok": true
+   },
+   "cap_color": {
+    "answer": "紅",
+    "truth": "紅",
+    "ok": true
+   },
+   "body_color": {
+    "answer": "綠",
+    "truth": "綠",
+    "ok": true
+   },
+   "cup_side": {
+    "answer": "瓶子",
+    "truth": "瓶子",
+    "ok": true
+   },
+   "handle": {
+    "answer": "畫面左邊",
+    "truth": "畫面左邊",
+    "ok": true
+   }
+  },
+  {
+   "image": "frame_14.png",
+   "count": {
+    "answer": "2",
+    "truth": "2",
+    "ok": true
+   },
+   "cap_color": {
+    "answer": "紅",
+    "truth": "紅",
+    "ok": true
+   },
+   "body_color": {
+    "answer": "綠",
+    "truth": "綠",
+    "ok": true
+   },
+   "cup_side": {
+    "answer": "瓶子",
+    "truth": "瓶子",
+    "ok": true
+   },
+   "handle": {
+    "answer": "畫面左邊",
+    "truth": "背對相機",
+    "ok": false
+   }
+  },
+  {
+   "image": "frame_15.png",
+   "count": {
+    "answer": "2",
+    "truth": "2",
+    "ok": true
+   },
+   "cap_color": {
+    "answer": "紅",
+    "truth": "紅",
+    "ok": true
+   },
+   "body_color": {
+    "answer": "綠",
+    "truth": "綠",
+    "ok": true
+   },
+   "cup_side": {
+    "answer": "瓶子",
+    "truth": "杯子",
+    "ok": false
+   },
+   "handle": {
+    "answer": "畫面左邊",
+    "truth": "朝向相機",
+    "ok": false
+   }
+  },
+  {
+   "image": "frame_16.png",
+   "count": {
+    "answer": "2",
+    "truth": "2",
+    "ok": true
+   },
+   "cap_color": {
+    "answer": "紅",
+    "truth": "紅",
+    "ok": true
+   },
+   "body_color": {
+    "answer": "綠",
+    "truth": "綠",
+    "ok": true
+   },
+   "cup_side": {
+    "answer": "瓶子",
+    "truth": "瓶子",
+    "ok": true
+   },
+   "handle": {
+    "answer": "畫面右邊",
+    "truth": "畫面右邊",
+    "ok": true
+   }
+  },
+  {
+   "image": "frame_17.png",
+   "count": {
+    "answer": "2",
+    "truth": "2",
+    "ok": true
+   },
+   "cap_color": {
+    "answer": "紅",
+    "truth": "紅",
+    "ok": true
+   },
+   "body_color": {
+    "answer": "綠",
+    "truth": "綠",
+    "ok": true
+   },
+   "cup_side": {
+    "answer": "瓶子",
+    "truth": "瓶子",
+    "ok": true
+   },
+   "handle": {
+    "answer": "畫面左邊",
+    "truth": "朝向相機",
+    "ok": false
+   }
+  },
+  {
+   "image": "frame_18.png",
+   "count": {
+    "answer": "2",
+    "truth": "2",
+    "ok": true
+   },
+   "cap_color": {
+    "answer": "紅",
+    "truth": "紅",
+    "ok": true
+   },
+   "body_color": {
+    "answer": "綠",
+    "truth": "綠",
+    "ok": true
+   },
+   "cup_side": {
+    "answer": "瓶子",
+    "truth": "瓶子",
+    "ok": true
+   },
+   "handle": {
+    "answer": "畫面左邊",
+    "truth": "畫面左邊",
+    "ok": true
+   }
+  },
+  {
+   "image": "frame_19.png",
+   "count": {
+    "answer": "2",
+    "truth": "2",
+    "ok": true
+   },
+   "cap_color": {
+    "answer": "紅",
+    "truth": "紅",
+    "ok": true
+   },
+   "body_color": {
+    "answer": "綠",
+    "truth": "綠",
+    "ok": true
+   },
+   "cup_side": {
+    "answer": "杯子",
+    "truth": "杯子",
+    "ok": true
+   },
+   "handle": {
+    "answer": "畫面左邊",
+    "truth": "朝向相機",
+    "ok": false
+   }
+  }
+ ]
+}

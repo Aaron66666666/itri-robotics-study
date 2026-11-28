@@ -1,0 +1,175 @@
+{
+ "correct": "18/20",
+ "rows": [
+  {
+   "image": "frame_00.png",
+   "answer": "朝向相機",
+   "truth": "朝向相機",
+   "ok": true,
+   "left_px": 0,
+   "right_px": 0,
+   "edge_share": 0.108
+  },
+  {
+   "image": "frame_01.png",
+   "answer": "朝向相機",
+   "truth": "朝向相機",
+   "ok": true,
+   "left_px": 0,
+   "right_px": 0,
+   "edge_share": 0.077
+  },
+  {
+   "image": "frame_02.png",
+   "answer": "畫面右邊",
+   "truth": "畫面右邊",
+   "ok": true,
+   "left_px": 0,
+   "right_px": 406
+  },
+  {
+   "image": "frame_03.png",
+   "answer": "朝向相機",
+   "truth": "朝向相機",
+   "ok": true,
+   "left_px": 0,
+   "right_px": 0,
+   "edge_share": 0.096
+  },
+  {
+   "image": "frame_04.png",
+   "answer": "朝向相機",
+   "truth": "朝向相機",
+   "ok": true,
+   "left_px": 0,
+   "right_px": 0,
+   "edge_share": 0.119
+  },
+  {
+   "image": "frame_05.png",
+   "answer": "背對相機",
+   "truth": "背對相機",
+   "ok": true,
+   "left_px": 6,
+   "right_px": 3,
+   "edge_share": 0.033
+  },
+  {
+   "image": "frame_06.png",
+   "answer": "朝向相機",
+   "truth": "畫面右邊",
+   "ok": false,
+   "left_px": 8,
+   "right_px": 0,
+   "edge_share": 0.09
+  },
+  {
+   "image": "frame_07.png",
+   "answer": "朝向相機",
+   "truth": "朝向相機",
+   "ok": true,
+   "left_px": 0,
+   "right_px": 0,
+   "edge_share": 0.102
+  },
+  {
+   "image": "frame_08.png",
+   "answer": "背對相機",
+   "truth": "背對相機",
+   "ok": true,
+   "left_px": 9,
+   "right_px": 0,
+   "edge_share": 0.011
+  },
+  {
+   "image": "frame_09.png",
+   "answer": "畫面左邊",
+   "truth": "畫面左邊",
+   "ok": true,
+   "left_px": 479,
+   "right_px": 36
+  },
+  {
+   "image": "frame_10.png",
+   "answer": "背對相機",
+   "truth": "背對相機",
+   "ok": true,
+   "left_px": 0,
+   "right_px": 0,
+   "edge_share": 0.016
+  },
+  {
+   "image": "frame_11.png",
+   "answer": "畫面左邊",
+   "truth": "朝向相機",
+   "ok": false,
+   "left_px": 58,
+   "right_px": 45
+  },
+  {
+   "image": "frame_12.png",
+   "answer": "背對相機",
+   "truth": "背對相機",
+   "ok": true,
+   "left_px": 0,
+   "right_px": 0,
+   "edge_share": 0.003
+  },
+  {
+   "image": "frame_13.png",
+   "answer": "畫面右邊",
+   "truth": "畫面右邊",
+   "ok": true,
+   "left_px": 0,
+   "right_px": 392
+  },
+  {
+   "image": "frame_14.png",
+   "answer": "畫面右邊",
+   "truth": "畫面右邊",
+   "ok": true,
+   "left_px": 0,
+   "right_px": 412
+  },
+  {
+   "image": "frame_15.png",
+   "answer": "畫面左邊",
+   "truth": "畫面左邊",
+   "ok": true,
+   "left_px": 454,
+   "right_px": 0
+  },
+  {
+   "image": "frame_16.png",
+   "answer": "畫面右邊",
+   "truth": "畫面右邊",
+   "ok": true,
+   "left_px": 0,
+   "right_px": 509
+  },
+  {
+   "image": "frame_17.png",
+   "answer": "畫面左邊",
+   "truth": "畫面左邊",
+   "ok": true,
+   "left_px": 412,
+   "right_px": 0
+  },
+  {
+   "image": "frame_18.png",
+   "answer": "畫面右邊",
+   "truth": "畫面右邊",
+   "ok": true,
+   "left_px": 0,
+   "right_px": 76
+  },
+  {
+   "image": "frame_19.png",
+   "answer": "畫面右邊",
+   "truth": "畫面右邊",
+   "ok": true,
+   "left_px": 0,
+   "right_px": 372
+  }
+ ]
+}
