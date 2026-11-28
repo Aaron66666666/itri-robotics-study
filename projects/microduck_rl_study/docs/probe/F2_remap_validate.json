@@ -1,0 +1,673 @@
+{
+ "checkpoint": "logs/rsl_rl/velocity/2026-11-28_21-22-13_track_v3_F2_sym/model_15993.pt",
+ "rows": [
+  {
+   "target": [
+    -0.15,
+    0.0,
+    0.0
+   ],
+   "remapped_cmd": [
+    -0.1787,
+    0.0,
+    0.0
+   ],
+   "raw_achieved": [
+    -0.0691,
+    -0.0013,
+    0.0209
+   ],
+   "remap_achieved": [
+    -0.143,
+    0.0022,
+    0.047
+   ],
+   "raw_abs_err": 0.1031,
+   "remap_abs_err": 0.0562,
+   "raw_falls": 0,
+   "remap_falls": 0,
+   "main_axis": "vx"
+  },
+  {
+   "target": [
+    -0.1,
+    0.0,
+    0.0
+   ],
+   "remapped_cmd": [
+    -0.1191,
+    0.0,
+    0.0
+   ],
+   "raw_achieved": [
+    -0.0024,
+    -0.0002,
+    0.0008
+   ],
+   "remap_achieved": [
+    -0.0036,
+    -0.0001,
+    0.0046
+   ],
+   "raw_abs_err": 0.0986,
+   "remap_abs_err": 0.1011,
+   "raw_falls": 0,
+   "remap_falls": 0,
+   "main_axis": "vx"
+  },
+  {
+   "target": [
+    -0.05,
+    0.0,
+    0.0
+   ],
+   "remapped_cmd": [
+    -0.0596,
+    0.0,
+    0.0
+   ],
+   "raw_achieved": [
+    -0.0001,
+    -0.0,
+    0.0014
+   ],
+   "remap_achieved": [
+    0.0003,
+    -0.0001,
+    0.0001
+   ],
+   "raw_abs_err": 0.0513,
+   "remap_abs_err": 0.0505,
+   "raw_falls": 0,
+   "remap_falls": 0,
+   "main_axis": "vx"
+  },
+  {
+   "target": [
+    0.05,
+    0.0,
+    0.0
+   ],
+   "remapped_cmd": [
+    0.1284,
+    0.0,
+    0.0
+   ],
+   "raw_achieved": [
+    0.0002,
+    -0.0001,
+    0.0009
+   ],
+   "remap_achieved": [
+    0.0402,
+    -0.0042,
+    0.0097
+   ],
+   "raw_abs_err": 0.0508,
+   "remap_abs_err": 0.0237,
+   "raw_falls": 0,
+   "remap_falls": 0,
+   "main_axis": "vx"
+  },
+  {
+   "target": [
+    0.1,
+    0.0,
+    0.0
+   ],
+   "remapped_cmd": [
+    0.1577,
+    0.0,
+    0.0
+   ],
+   "raw_achieved": [
+    0.0065,
+    0.0001,
+    -0.0001
+   ],
+   "remap_achieved": [
+    0.1258,
+    -0.0101,
+    0.0418
+   ],
+   "raw_abs_err": 0.0937,
+   "remap_abs_err": 0.0777,
+   "raw_falls": 0,
+   "remap_falls": 0,
+   "main_axis": "vx"
+  },
+  {
+   "target": [
+    0.15,
+    0.0,
+    0.0
+   ],
+   "remapped_cmd": [
+    0.1869,
+    0.0,
+    0.0
+   ],
+   "raw_achieved": [
+    0.1047,
+    -0.006,
+    0.0247
+   ],
+   "remap_achieved": [
+    0.157,
+    -0.0132,
+    0.0358
+   ],
+   "raw_abs_err": 0.076,
+   "remap_abs_err": 0.056,
+   "raw_falls": 0,
+   "remap_falls": 0,
+   "main_axis": "vx"
+  },
+  {
+   "target": [
+    0.2,
+    0.0,
+    0.0
+   ],
+   "remapped_cmd": [
+    0.235,
+    0.0,
+    0.0
+   ],
+   "raw_achieved": [
+    0.1596,
+    -0.0043,
+    0.0423
+   ],
+   "remap_achieved": [
+    0.1933,
+    -0.0077,
+    0.0282
+   ],
+   "raw_abs_err": 0.087,
+   "remap_abs_err": 0.0426,
+   "raw_falls": 0,
+   "remap_falls": 0,
+   "main_axis": "vx"
+  },
+  {
+   "target": [
+    0.25,
+    0.0,
+    0.0
+   ],
+   "remapped_cmd": [
+    0.2984,
+    0.0,
+    0.0
+   ],
+   "raw_achieved": [
+    0.204,
+    -0.0149,
+    0.0357
+   ],
+   "remap_achieved": [
+    0.2308,
+    -0.0131,
+    0.0288
+   ],
+   "raw_abs_err": 0.0966,
+   "remap_abs_err": 0.0611,
+   "raw_falls": 0,
+   "remap_falls": 0,
+   "main_axis": "vx"
+  },
+  {
+   "target": [
+    0.0,
+    -0.06,
+    0.0
+   ],
+   "remapped_cmd": [
+    0.0,
+    -0.1347,
+    0.0
+   ],
+   "raw_achieved": [
+    0.0002,
+    -0.0001,
+    0.0011
+   ],
+   "remap_achieved": [
+    0.0006,
+    -0.0067,
+    -0.0004
+   ],
+   "raw_abs_err": 0.0612,
+   "remap_abs_err": 0.0543,
+   "raw_falls": 0,
+   "remap_falls": 0,
+   "main_axis": "vy"
+  },
+  {
+   "target": [
+    0.0,
+    -0.03,
+    0.0
+   ],
+   "remapped_cmd": [
+    0.0,
+    -0.0673,
+    0.0
+   ],
+   "raw_achieved": [
+    0.0001,
+    -0.0,
+    0.0
+   ],
+   "remap_achieved": [
+    0.0,
+    -0.0,
+    0.0012
+   ],
+   "raw_abs_err": 0.0301,
+   "remap_abs_err": 0.0312,
+   "raw_falls": 0,
+   "remap_falls": 0,
+   "main_axis": "vy"
+  },
+  {
+   "target": [
+    0.0,
+    0.03,
+    0.0
+   ],
+   "remapped_cmd": [
+    0.0,
+    0.1317,
+    0.0
+   ],
+   "raw_achieved": [
+    0.0007,
+    -0.0002,
+    0.0007
+   ],
+   "remap_achieved": [
+    -0.0002,
+    0.0042,
+    0.0004
+   ],
+   "raw_abs_err": 0.0316,
+   "remap_abs_err": 0.0264,
+   "raw_falls": 0,
+   "remap_falls": 0,
+   "main_axis": "vy"
+  },
+  {
+   "target": [
+    0.0,
+    0.06,
+    0.0
+   ],
+   "remapped_cmd": [
+    0.0,
+    0.1641,
+    0.0
+   ],
+   "raw_achieved": [
+    0.0002,
+    0.0,
+    0.0009
+   ],
+   "remap_achieved": [
+    0.0087,
+    0.058,
+    0.0155
+   ],
+   "raw_abs_err": 0.0611,
+   "remap_abs_err": 0.0262,
+   "raw_falls": 0,
+   "remap_falls": 0,
+   "main_axis": "vy"
+  },
+  {
+   "target": [
+    0.0,
+    0.09,
+    0.0
+   ],
+   "remapped_cmd": [
+    0.0,
+    0.1965,
+    0.0
+   ],
+   "raw_achieved": [
+    0.001,
+    -0.0001,
+    0.0002
+   ],
+   "remap_achieved": [
+    0.0101,
+    0.0889,
+    0.022
+   ],
+   "raw_abs_err": 0.0913,
+   "remap_abs_err": 0.0332,
+   "raw_falls": 0,
+   "remap_falls": 0,
+   "main_axis": "vy"
+  },
+  {
+   "target": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "remapped_cmd": [
+    0.0,
+    0.0,
+    -1.0508
+   ],
+   "raw_achieved": [
+    0.0147,
+    -0.0008,
+    -1.0082
+   ],
+   "remap_achieved": [
+    0.0079,
+    0.0031,
+    -1.0514
+   ],
+   "raw_abs_err": 0.0237,
+   "remap_abs_err": 0.0624,
+   "raw_falls": 0,
+   "remap_falls": 0,
+   "main_axis": "wz"
+  },
+  {
+   "target": [
+    0.0,
+    0.0,
+    -0.6
+   ],
+   "remapped_cmd": [
+    0.0,
+    0.0,
+    -0.6972
+   ],
+   "raw_achieved": [
+    0.003,
+    -0.0002,
+    -0.5079
+   ],
+   "remap_achieved": [
+    0.0056,
+    0.0029,
+    -0.6085
+   ],
+   "raw_abs_err": 0.0953,
+   "remap_abs_err": 0.017,
+   "raw_falls": 0,
+   "remap_falls": 0,
+   "main_axis": "wz"
+  },
+  {
+   "target": [
+    0.0,
+    0.0,
+    -0.3
+   ],
+   "remapped_cmd": [
+    0.0,
+    0.0,
+    -0.4545
+   ],
+   "raw_achieved": [
+    0.0002,
+    -0.0001,
+    -0.0789
+   ],
+   "remap_achieved": [
+    0.0005,
+    -0.0011,
+    -0.2847
+   ],
+   "raw_abs_err": 0.2214,
+   "remap_abs_err": 0.0169,
+   "raw_falls": 0,
+   "remap_falls": 0,
+   "main_axis": "wz"
+  },
+  {
+   "target": [
+    0.0,
+    0.0,
+    -0.15
+   ],
+   "remapped_cmd": [
+    0.0,
+    0.0,
+    -0.3394
+   ],
+   "raw_achieved": [
+    -0.0,
+    0.0001,
+    -0.0064
+   ],
+   "remap_achieved": [
+    0.0004,
+    -0.0005,
+    -0.1376
+   ],
+   "raw_abs_err": 0.1437,
+   "remap_abs_err": 0.0133,
+   "raw_falls": 0,
+   "remap_falls": 0,
+   "main_axis": "wz"
+  },
+  {
+   "target": [
+    0.0,
+    0.0,
+    0.15
+   ],
+   "remapped_cmd": [
+    0.0,
+    0.0,
+    0.3238
+   ],
+   "raw_achieved": [
+    -0.0001,
+    -0.0001,
+    0.0109
+   ],
+   "remap_achieved": [
+    -0.0014,
+    -0.0037,
+    0.1619
+   ],
+   "raw_abs_err": 0.1393,
+   "remap_abs_err": 0.017,
+   "raw_falls": 0,
+   "remap_falls": 0,
+   "main_axis": "wz"
+  },
+  {
+   "target": [
+    0.0,
+    0.0,
+    0.3
+   ],
+   "remapped_cmd": [
+    0.0,
+    0.0,
+    0.4235
+   ],
+   "raw_achieved": [
+    -0.0008,
+    -0.0038,
+    0.1302
+   ],
+   "remap_achieved": [
+    -0.0008,
+    -0.0055,
+    0.303
+   ],
+   "raw_abs_err": 0.1744,
+   "remap_abs_err": 0.0093,
+   "raw_falls": 0,
+   "remap_falls": 0,
+   "main_axis": "wz"
+  },
+  {
+   "target": [
+    0.0,
+    0.0,
+    0.6
+   ],
+   "remapped_cmd": [
+    0.0,
+    0.0,
+    0.6305
+   ],
+   "raw_achieved": [
+    0.0025,
+    -0.0125,
+    0.5483
+   ],
+   "remap_achieved": [
+    0.0035,
+    -0.012,
+    0.5739
+   ],
+   "raw_abs_err": 0.0667,
+   "remap_abs_err": 0.0416,
+   "raw_falls": 0,
+   "remap_falls": 0,
+   "main_axis": "wz"
+  },
+  {
+   "target": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "remapped_cmd": [
+    0.0,
+    0.0,
+    0.9844
+   ],
+   "raw_achieved": [
+    0.0045,
+    -0.0131,
+    0.9959
+   ],
+   "remap_achieved": [
+    -0.0002,
+    -0.0165,
+    1.0041
+   ],
+   "raw_abs_err": 0.0217,
+   "remap_abs_err": 0.0208,
+   "raw_falls": 0,
+   "remap_falls": 0,
+   "main_axis": "wz"
+  },
+  {
+   "target": [
+    0.15,
+    0.0,
+    0.3
+   ],
+   "remapped_cmd": [
+    0.1869,
+    0.0,
+    0.4235
+   ],
+   "raw_achieved": [
+    0.123,
+    -0.0097,
+    0.3011
+   ],
+   "remap_achieved": [
+    0.161,
+    -0.0079,
+    0.4304
+   ],
+   "raw_abs_err": 0.0378,
+   "remap_abs_err": 0.1493,
+   "raw_falls": 0,
+   "remap_falls": 0,
+   "main_axis": "vx"
+  },
+  {
+   "target": [
+    0.1,
+    0.0,
+    -0.3
+   ],
+   "remapped_cmd": [
+    0.1577,
+    0.0,
+    -0.4545
+   ],
+   "raw_achieved": [
+    0.0312,
+    -0.0015,
+    -0.1373
+   ],
+   "remap_achieved": [
+    0.132,
+    -0.0054,
+    -0.3918
+   ],
+   "raw_abs_err": 0.233,
+   "remap_abs_err": 0.1292,
+   "raw_falls": 0,
+   "remap_falls": 0,
+   "main_axis": "vx"
+  },
+  {
+   "target": [
+    0.15,
+    0.03,
+    0.0
+   ],
+   "remapped_cmd": [
+    0.1869,
+    0.1317,
+    0.0
+   ],
+   "raw_achieved": [
+    0.1207,
+    0.005,
+    0.0307
+   ],
+   "remap_achieved": [
+    0.14,
+    0.0523,
+    0.0148
+   ],
+   "raw_abs_err": 0.085,
+   "remap_abs_err": 0.0471,
+   "raw_falls": 0,
+   "remap_falls": 0,
+   "main_axis": "vx"
+  }
+ ],
+ "summary": {
+  "vx": {
+   "raw_mean_abs_err": 0.0821,
+   "remap_mean_abs_err": 0.0586,
+   "falls_raw": 0,
+   "falls_remap": 0
+  },
+  "vy": {
+   "raw_mean_abs_err": 0.0551,
+   "remap_mean_abs_err": 0.0343,
+   "falls_raw": 0,
+   "falls_remap": 0
+  },
+  "wz": {
+   "raw_mean_abs_err": 0.1108,
+   "remap_mean_abs_err": 0.0248,
+   "falls_raw": 0,
+   "falls_remap": 0
+  }
+ }
+}
