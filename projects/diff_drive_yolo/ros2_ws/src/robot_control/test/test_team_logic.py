@@ -208,6 +208,22 @@ def test_approach_stop_only_for_people_walking_up_to_the_vehicle():
                   approach_stop=True)['risk'] == 'SLOW'
 
 
+def test_standing_person_beside_the_path_does_not_stop_the_vehicle():
+    # A person standing ~0.6 m beside the body: the tracker's velocity for them is
+    # noise (here a 0.05 m/s drift towards the vehicle, below STILL_SPEED). Taken
+    # at face value it predicts them walking into the body and stops the vehicle
+    # for good; that left it stuck next to a standing person after a detour
+    # (2026-11-29, walk-in scenario). A standing person is predicted standing.
+    pose = (0.0, 0.0, 0.0)
+    tr = PersonTracker()
+    for i in range(30):
+        tr.update_lidar([(0.0, 1.45 - 0.005 * i)], i * 0.1)
+    track = next(iter(tr.tracks.values()))
+    assert track.still_since is not None
+    r = assess(tr.tracks.values(), 2.9, pose, 0.05, near_clearance=0.75, approach_stop=True)
+    assert r['risk'] == 'SLOW', r['reason']
+
+
 def test_static_map_obstacles_are_not_people():
     pose = (0.0, 0.0, 0.0)
     pillar = (0.0, 1.0)                      # beside the vehicle, gap 0.25 m

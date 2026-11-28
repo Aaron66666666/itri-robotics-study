@@ -1,0 +1,27 @@
+[02:08:21] check_noperson: SUCCEEDED 20.1 0.2 clearance=0.193 walkin= decisions=CLEAR (no person near the path)|
+[02:08:21] ALL DONE
+[02:11:41] walkin_nodetour_1: UNKNOWN 150.0 4.977 clearance=0.193 walkin={"start": [1.0, 2.4], "end": [1.0, 4.0], "trigger_m": 3.0, "walk_start": 1795889345.54, "vehicle_at_trigger": [-1.97, 3.999, -0.003], "walk_end": 1795889347.54, "min_body_gap_to_person_m": 2.226} decisions=CLEAR (no person near the path)|STOP (object 4 predicted in the path in |
+[02:14:55] walkin_detour_1: UNKNOWN 150.0 1.907 clearance=0.156 walkin={"start": [1.0, 2.4], "end": [1.0, 4.0], "trigger_m": 3.0, "walk_start": 1795889539.41, "vehicle_at_trigger": [-1.974, 3.999, -0.003], "walk_end": 1795889543.42, "min_body_gap_to_person_m": 0.625} decisions=CLEAR (no person near the path)|STOP (object 4 predicted in the path in |DETOUR (around a person standing in the |CLEAR (no person near the path)|SLOW (new object 22 1.5 m away, velocity|CLEAR (no person near the path)|SLOW (object 22 1.0 m from the vehicle)|STOP (object 25 0.7 m away, coming to 0.|
+[02:18:09] walkin_detour_2: UNKNOWN 150.0 1.811 clearance=0.150 walkin={"start": [1.0, 2.4], "end": [1.0, 4.0], "trigger_m": 3.0, "walk_start": 1795889733.19, "vehicle_at_trigger": [-1.98, 3.999, -0.003], "walk_end": 1795889735.19, "min_body_gap_to_person_m": 0.608} decisions=CLEAR (no person near the path)|STOP (object 4 predicted in the path in |CLEAR (no person near the path)|STOP (object 4 is in the path 2.5 m ahea|DETOUR (around a person standing in the |CLEAR (no person near the path)|SLOW (new object 23 1.5 m away, velocity|CLEAR (no person near the path)|SLOW (ob
+[02:18:10] ALL DONE
+[02:23:00] walkin_detour_fix_1: FAILED 69.2 3.894 clearance=0.115 walkin=Traceback (most recent call last):
+  File "/home/yulin/robot_ws/tools/team/walk_in_person.py", line 115, in <module>
+    main()
+  File "/home/yulin/robot_ws/tools/team/walk_in_person.py", line 110, in main
+    time.sleep(0.2)
+  File "/home/yulin/robot_ws/tools/team/walk_in_person.py", line 79, in finish
+    out.flush()
+  File "/home/yulin/robot_ws/tools/team/walk_in_person.py", line 79, in finish
+    out.flush()
+RuntimeError: reentrant call inside <_io.BufferedWriter name='/home/yulin/runs_2026-11-29/walkin/walkin_detour_fix_1.walkin.csv'> decisions=CLEAR (no person near the path)|STOP (object 4 predicted in the path in |DETOUR (around a person standing in the |CLEAR (no person near the path)|DETOUR (around a person standing in the |STOP (object 4 is in the path 1.6 m ahea|DETOUR (around a person standing in the |STOP (object 4 is in the path 1
+[02:26:13] walkin_detour_fix_2: UNKNOWN 150.0 3.746 clearance=0.193 walkin=Traceback (most recent call last):
+  File "/home/yulin/robot_ws/tools/team/walk_in_person.py", line 115, in <module>
+    main()
+  File "/home/yulin/robot_ws/tools/team/walk_in_person.py", line 110, in main
+    time.sleep(0.2)
+  File "/home/yulin/robot_ws/tools/team/walk_in_person.py", line 79, in finish
+    out.flush()
+  File "/home/yulin/robot_ws/tools/team/walk_in_person.py", line 79, in finish
+    out.flush()
+RuntimeError: reentrant call inside <_io.BufferedWriter name='/home/yulin/runs_2026-11-29/walkin/walkin_detour_fix_2.walkin.csv'> decisions=CLEAR (no person near the path)|STOP (object 4 predicted in the path in |CLEAR (no person near the path)|STOP (object 4 predicted in the path in |DETOUR (around a person standing in the |STOP (object 4 is in the path 2.4 m ahea|DETOUR (around a person standing in the |STOP (object 4 is in the path 2
+[02:26:14] ALL DONE

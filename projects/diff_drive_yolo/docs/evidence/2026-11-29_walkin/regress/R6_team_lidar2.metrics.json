@@ -1,0 +1,13 @@
+{
+ "reached_cup_s": null,
+ "stopped_s": 69.2,
+ "min_clearance_m": 0.45,
+ "min_clearance_moving_m": 0.994,
+ "final_x": 0.456,
+ "person_stops": 0,
+ "team_decisions": [
+  "CLEAR: no person near the path",
+  "STOP: object 1 1.0 m away, coming to 0.4 m",
+  "CLEAR: no person near the path"
+ ]
+}

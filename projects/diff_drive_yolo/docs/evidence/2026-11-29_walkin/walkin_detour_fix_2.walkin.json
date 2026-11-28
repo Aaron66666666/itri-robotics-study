@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/home/yulin/robot_ws/tools/team/walk_in_person.py", line 115, in <module>
+    main()
+  File "/home/yulin/robot_ws/tools/team/walk_in_person.py", line 110, in main
+    time.sleep(0.2)
+  File "/home/yulin/robot_ws/tools/team/walk_in_person.py", line 79, in finish
+    out.flush()
+  File "/home/yulin/robot_ws/tools/team/walk_in_person.py", line 79, in finish
+    out.flush()
+RuntimeError: reentrant call inside <_io.BufferedWriter name='/home/yulin/runs_2026-11-29/walkin/walkin_detour_fix_2.walkin.csv'>

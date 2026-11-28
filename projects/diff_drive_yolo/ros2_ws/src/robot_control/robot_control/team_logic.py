@@ -435,6 +435,11 @@ def assess(tracks, t, pose, speed, horizon=3.0, step=0.1, stop_ttc=2.0, min_obs=
     people, blocking_moving, blocking_still = [], 0, 0
     for tr in tracks:
         x, y, vx, vy = tr.kf.state_at(t)
+        if getattr(tr, 'still_since', None) is not None:
+            # standing (below STILL_SPEED): the filter's velocity is noise, and
+            # taken at face value it walks the person into the body and stops
+            # the vehicle beside them for good (2026-11-29, walk-in scenario)
+            vx = vy = 0.0
         rx, ry = to_vehicle((x, y), pose)
         static = getattr(tr, 'static', False)
         name = f"{'obstacle' if static else getattr(tr, 'label', 'person')} {tr.tid}"
