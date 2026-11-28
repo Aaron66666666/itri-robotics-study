@@ -17,6 +17,7 @@ Usage:
 """
 
 import argparse
+import math
 import sys
 import time
 
@@ -70,6 +71,14 @@ GRASP_Q = 0.036          # 5 mm total squeeze beyond contact (q=0.031)
 DOWN = Quaternion(x=1.0, y=0.0, z=0.0, w=0.0)
 
 
+def down_with_yaw(yaw):
+    """Flange pointing down, turned by yaw about world z.
+
+    The fingers then close along (-sin yaw, cos yaw) instead of world y.
+    """
+    return Quaternion(x=math.cos(yaw / 2), y=math.sin(yaw / 2), z=0.0, w=0.0)
+
+
 def cylinder(name, radius, height, xyz):
     obj = box(name, (0.0, 0.0, 0.0), xyz)
     obj.primitives = [SolidPrimitive(type=SolidPrimitive.CYLINDER,
@@ -96,6 +105,7 @@ class PickPlace(Node):
     def __init__(self, args):
         super().__init__('pick_place_demo')
         self.args = args
+        self.down = down_with_yaw(args.grasp_yaw)
         # Finger joint q where a finger touches an object: inner face at
         # 0.07 - q - 0.009 = radius (half-width) -> squeeze 5 mm past contact.
         if args.grasp_q is not None:
@@ -243,7 +253,7 @@ class PickPlace(Node):
         ps = PoseStamped()
         ps.header.frame_id = FRAME
         ps.pose.position.x, ps.pose.position.y, ps.pose.position.z = xyz
-        ps.pose.orientation = DOWN
+        ps.pose.orientation = self.down
         req.ik_request.pose_stamped = ps
         res = self.wait(self.ik_cli.call_async(req))
         if res.error_code.val != 1:
@@ -276,7 +286,7 @@ class PickPlace(Node):
         oc = OrientationConstraint()
         oc.header.frame_id = FRAME
         oc.link_name = EE_LINK
-        oc.orientation = DOWN
+        oc.orientation = self.down
         oc.absolute_x_axis_tolerance = 0.02
         oc.absolute_y_axis_tolerance = 0.02
         # Yaw must match the Cartesian segments (which use DOWN exactly) and
@@ -301,7 +311,7 @@ class PickPlace(Node):
         req.max_acceleration_scaling_factor = self.args.speed
         target = Pose()
         target.position.x, target.position.y, target.position.z = xyz
-        target.orientation = DOWN
+        target.orientation = self.down
         req.waypoints = [target]
         res = self.wait(self.cart_cli.call_async(req))
         if res.fraction < 0.99:
@@ -432,6 +442,9 @@ def main():
     parser.add_argument('--object-shape', choices=['box', 'cylinder'], default='box')
     parser.add_argument('--object-radius', type=float, default=0.045)
     parser.add_argument('--object-height', type=float, default=0.105)
+    parser.add_argument('--grasp-yaw', type=float, default=0.0,
+                        help='turn the gripper about the vertical (rad); '
+                             '0 = fingers close along world y')
     parser.add_argument('--grasp-q', type=float, default=None,
                         help='finger joint target for the grasp (default: from size)')
     parser.add_argument('--obstacle', action='append',

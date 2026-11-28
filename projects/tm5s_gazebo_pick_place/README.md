@@ -82,8 +82,12 @@ bash ~/itri-robotics-study/projects/tm5s_gazebo_pick_place/scripts/start_vision.
 cd ~/itri-robotics-study/projects/tm5s_gazebo_pick_place/scripts && source /opt/ros/jazzy/setup.bash
 python3 detect_objects.py --truth --annotated /tmp/detect.png   # 偵測 + 定位
 python3 vision_pick_trials.py --trials 10 --out /tmp/trials.json
+# 杯子任意轉向：依把手方向轉夾爪、瞄準杯口中心（2026-11-29：原本 8/10 → 10/10）
+python3 vision_pick_trials.py --trials 10 --seed 21 --target cup --cup-yaw random --handle-aware --body-centre --out /tmp/handle.json
 bash stop_all.sh
 ```
+
+把手方向判斷（`scripts/cup_handle.py`，傳統影像處理）和本機視覺語言模型的比較見 `docs/three_agents_results.md` 第十三節；單元測試：`python3 -m pytest -q tests`。
 
 ## 中文指令展示（三代理，錄影用）
 

@@ -1,0 +1,409 @@
+{
+ "rows": [
+  {
+   "trial": 1,
+   "target": "cup",
+   "placed": {
+    "cup": [
+     0.563,
+     0.539
+    ],
+    "bottle": [
+     0.31,
+     0.418
+    ]
+   },
+   "cup_yaw": -0.015,
+   "est": [
+    0.5696,
+    0.5395
+   ],
+   "loc_err_cm": 0.66,
+   "place": [
+    0.3,
+    0.65
+   ],
+   "handle": "\u671d\u5411\u76f8\u6a5f",
+   "grasp_yaw": 0.0,
+   "pick_seconds": 24.6,
+   "script_ok": true,
+   "place_err_cm": 0.73,
+   "upright": true,
+   "final": [
+    0.2934,
+    0.6469,
+    0.7
+   ],
+   "other_moved_cm": 0.0,
+   "success": true
+  },
+  {
+   "trial": 2,
+   "target": "cup",
+   "placed": {
+    "cup": [
+     0.327,
+     0.62
+    ],
+    "bottle": [
+     0.306,
+     0.348
+    ]
+   },
+   "cup_yaw": 1.435,
+   "est": [
+    0.328,
+    0.6367
+   ],
+   "loc_err_cm": 1.67,
+   "place": [
+    0.45,
+    0.5
+   ],
+   "handle": "\u756b\u9762\u53f3\u908a",
+   "grasp_yaw": 1.571,
+   "est_body": [
+    0.3294,
+    0.6212
+   ],
+   "loc_err_body_cm": 0.27,
+   "pick_seconds": 22.3,
+   "script_ok": true,
+   "place_err_cm": 0.27,
+   "upright": true,
+   "final": [
+    0.4476,
+    0.4988,
+    0.7
+   ],
+   "other_moved_cm": 0.0,
+   "success": true
+  },
+  {
+   "trial": 3,
+   "target": "cup",
+   "placed": {
+    "cup": [
+     0.445,
+     0.359
+    ],
+    "bottle": [
+     0.311,
+     0.644
+    ]
+   },
+   "cup_yaw": -1.666,
+   "est": [
+    0.445,
+    0.3417
+   ],
+   "loc_err_cm": 1.73,
+   "place": [
+    0.55,
+    0.3
+   ],
+   "handle": "\u756b\u9762\u5de6\u908a",
+   "grasp_yaw": 1.571,
+   "est_body": [
+    0.4444,
+    0.3559
+   ],
+   "loc_err_body_cm": 0.32,
+   "pick_seconds": 19.1,
+   "script_ok": true,
+   "place_err_cm": 0.42,
+   "upright": true,
+   "final": [
+    0.5473,
+    0.3031,
+    0.7
+   ],
+   "other_moved_cm": 0.0,
+   "success": true
+  },
+  {
+   "trial": 4,
+   "target": "cup",
+   "placed": {
+    "cup": [
+     0.529,
+     0.524
+    ],
+    "bottle": [
+     0.519,
+     0.331
+    ]
+   },
+   "cup_yaw": -0.149,
+   "est": [
+    0.5359,
+    0.5239
+   ],
+   "loc_err_cm": 0.69,
+   "place": [
+    0.35,
+    0.35
+   ],
+   "handle": "\u671d\u5411\u76f8\u6a5f",
+   "grasp_yaw": 0.0,
+   "pick_seconds": 25.6,
+   "script_ok": true,
+   "place_err_cm": 0.76,
+   "upright": true,
+   "final": [
+    0.3431,
+    0.3468,
+    0.7
+   ],
+   "other_moved_cm": 0.0,
+   "success": true
+  },
+  {
+   "trial": 5,
+   "target": "cup",
+   "placed": {
+    "cup": [
+     0.36,
+     0.668
+    ],
+    "bottle": [
+     0.566,
+     0.452
+    ]
+   },
+   "cup_yaw": -0.847,
+   "est": [
+    0.3621,
+    0.6629
+   ],
+   "loc_err_cm": 0.55,
+   "place": [
+    0.5,
+    0.6
+   ],
+   "handle": "\u756b\u9762\u5de6\u908a",
+   "grasp_yaw": 1.571,
+   "est_body": [
+    0.3606,
+    0.6705
+   ],
+   "loc_err_body_cm": 0.26,
+   "pick_seconds": 20.8,
+   "script_ok": true,
+   "place_err_cm": 0.34,
+   "upright": true,
+   "final": [
+    0.4977,
+    0.5976,
+    0.7
+   ],
+   "other_moved_cm": 0.0,
+   "success": true
+  },
+  {
+   "trial": 6,
+   "target": "cup",
+   "placed": {
+    "cup": [
+     0.301,
+     0.309
+    ],
+    "bottle": [
+     0.48,
+     0.499
+    ]
+   },
+   "cup_yaw": 0.449,
+   "est": [
+    0.3025,
+    0.3079
+   ],
+   "loc_err_cm": 0.19,
+   "place": [
+    0.55,
+    0.3
+   ],
+   "handle": "\u671d\u5411\u76f8\u6a5f",
+   "grasp_yaw": 0.0,
+   "pick_seconds": 22.5,
+   "script_ok": true,
+   "place_err_cm": 0.39,
+   "upright": true,
+   "final": [
+    0.5485,
+    0.2964,
+    0.7
+   ],
+   "other_moved_cm": 0.0,
+   "success": true
+  },
+  {
+   "trial": 7,
+   "target": "cup",
+   "placed": {
+    "cup": [
+     0.467,
+     0.542
+    ],
+    "bottle": [
+     0.354,
+     0.351
+    ]
+   },
+   "cup_yaw": -0.954,
+   "est": [
+    0.4663,
+    0.5305
+   ],
+   "loc_err_cm": 1.15,
+   "place": [
+    0.55,
+    0.3
+   ],
+   "handle": "\u756b\u9762\u5de6\u908a",
+   "grasp_yaw": 1.571,
+   "est_body": [
+    0.4667,
+    0.5419
+   ],
+   "loc_err_body_cm": 0.03,
+   "pick_seconds": 23.4,
+   "script_ok": true,
+   "place_err_cm": 0.31,
+   "upright": true,
+   "final": [
+    0.5469,
+    0.3001,
+    0.7
+   ],
+   "other_moved_cm": 0.0,
+   "success": true
+  },
+  {
+   "trial": 8,
+   "target": "cup",
+   "placed": {
+    "cup": [
+     0.404,
+     0.531
+    ],
+    "bottle": [
+     0.392,
+     0.323
+    ]
+   },
+   "cup_yaw": -2.729,
+   "est": [
+    0.403,
+    0.5308
+   ],
+   "loc_err_cm": 0.1,
+   "place": [
+    0.3,
+    0.65
+   ],
+   "handle": "\u756b\u9762\u53f3\u908a",
+   "grasp_yaw": 1.571,
+   "est_body": [
+    0.4028,
+    0.5275
+   ],
+   "loc_err_body_cm": 0.37,
+   "pick_seconds": 21.2,
+   "script_ok": true,
+   "place_err_cm": 0.26,
+   "upright": true,
+   "final": [
+    0.2974,
+    0.6504,
+    0.7
+   ],
+   "other_moved_cm": 0.0,
+   "success": true
+  },
+  {
+   "trial": 9,
+   "target": "cup",
+   "placed": {
+    "cup": [
+     0.321,
+     0.618
+    ],
+    "bottle": [
+     0.532,
+     0.483
+    ]
+   },
+   "cup_yaw": 2.117,
+   "est": [
+    0.3224,
+    0.6284
+   ],
+   "loc_err_cm": 1.05,
+   "place": [
+    0.55,
+    0.3
+   ],
+   "handle": "\u671d\u5411\u76f8\u6a5f",
+   "grasp_yaw": 0.0,
+   "pick_seconds": 24.2,
+   "script_ok": true,
+   "place_err_cm": 0.91,
+   "upright": true,
+   "final": [
+    0.5423,
+    0.2951,
+    0.7
+   ],
+   "other_moved_cm": 0.0,
+   "success": true
+  },
+  {
+   "trial": 10,
+   "target": "cup",
+   "placed": {
+    "cup": [
+     0.556,
+     0.557
+    ],
+    "bottle": [
+     0.31,
+     0.384
+    ]
+   },
+   "cup_yaw": -0.663,
+   "est": [
+    0.556,
+    0.5529
+   ],
+   "loc_err_cm": 0.41,
+   "place": [
+    0.45,
+    0.5
+   ],
+   "handle": "\u756b\u9762\u5de6\u908a",
+   "grasp_yaw": 1.571,
+   "est_body": [
+    0.5555,
+    0.5573
+   ],
+   "loc_err_body_cm": 0.06,
+   "pick_seconds": 23.8,
+   "script_ok": true,
+   "place_err_cm": 0.2,
+   "upright": true,
+   "final": [
+    0.448,
+    0.4998,
+    0.7
+   ],
+   "other_moved_cm": 0.0,
+   "success": true
+  }
+ ],
+ "summary": {
+  "success": "10/10",
+  "mean_loc_err_cm": 0.82,
+  "mean_place_err_cm_successful": 0.46
+ }
+}

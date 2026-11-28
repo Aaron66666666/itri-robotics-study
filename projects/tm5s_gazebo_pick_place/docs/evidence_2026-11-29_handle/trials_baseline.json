@@ -1,0 +1,361 @@
+{
+ "rows": [
+  {
+   "trial": 1,
+   "target": "cup",
+   "placed": {
+    "cup": [
+     0.563,
+     0.539
+    ],
+    "bottle": [
+     0.31,
+     0.418
+    ]
+   },
+   "cup_yaw": -0.015,
+   "est": [
+    0.5696,
+    0.5395
+   ],
+   "loc_err_cm": 0.66,
+   "place": [
+    0.3,
+    0.65
+   ],
+   "pick_seconds": 24.3,
+   "script_ok": true,
+   "place_err_cm": 0.74,
+   "upright": true,
+   "final": [
+    0.2934,
+    0.6466,
+    0.7
+   ],
+   "other_moved_cm": 0.0,
+   "success": true
+  },
+  {
+   "trial": 2,
+   "target": "cup",
+   "placed": {
+    "cup": [
+     0.327,
+     0.62
+    ],
+    "bottle": [
+     0.306,
+     0.348
+    ]
+   },
+   "cup_yaw": 1.435,
+   "est": [
+    0.3264,
+    0.6369
+   ],
+   "loc_err_cm": 1.69,
+   "place": [
+    0.45,
+    0.5
+   ],
+   "pick_seconds": 23.8,
+   "script_ok": false,
+   "place_err_cm": 14.14,
+   "upright": true,
+   "final": [
+    0.3722,
+    0.6181,
+    0.7
+   ],
+   "other_moved_cm": 0.0,
+   "success": false,
+   "reason": "pick script failed: [INFO] [1795887919.700120206] [pick_place_demo]: recover: back to ready: max joint error after execution 0.0049 rad"
+  },
+  {
+   "trial": 3,
+   "target": "cup",
+   "placed": {
+    "cup": [
+     0.445,
+     0.359
+    ],
+    "bottle": [
+     0.311,
+     0.644
+    ]
+   },
+   "cup_yaw": -1.666,
+   "est": [
+    0.4451,
+    0.3416
+   ],
+   "loc_err_cm": 1.74,
+   "place": [
+    0.55,
+    0.3
+   ],
+   "pick_seconds": 21.4,
+   "script_ok": false,
+   "place_err_cm": 14.12,
+   "upright": true,
+   "final": [
+    0.4335,
+    0.3799,
+    0.7
+   ],
+   "other_moved_cm": 0.0,
+   "success": false,
+   "reason": "pick script failed: [INFO] [1795887946.168567919] [pick_place_demo]: recover: back to ready: max joint error after execution 0.0048 rad"
+  },
+  {
+   "trial": 4,
+   "target": "cup",
+   "placed": {
+    "cup": [
+     0.529,
+     0.524
+    ],
+    "bottle": [
+     0.519,
+     0.331
+    ]
+   },
+   "cup_yaw": -0.149,
+   "est": [
+    0.5356,
+    0.5238
+   ],
+   "loc_err_cm": 0.66,
+   "place": [
+    0.35,
+    0.35
+   ],
+   "pick_seconds": 24.1,
+   "script_ok": true,
+   "place_err_cm": 0.73,
+   "upright": true,
+   "final": [
+    0.3434,
+    0.3468,
+    0.7
+   ],
+   "other_moved_cm": 0.0,
+   "success": true
+  },
+  {
+   "trial": 5,
+   "target": "cup",
+   "placed": {
+    "cup": [
+     0.36,
+     0.668
+    ],
+    "bottle": [
+     0.566,
+     0.452
+    ]
+   },
+   "cup_yaw": -0.847,
+   "est": [
+    0.3621,
+    0.6629
+   ],
+   "loc_err_cm": 0.55,
+   "place": [
+    0.5,
+    0.6
+   ],
+   "pick_seconds": 22.5,
+   "script_ok": true,
+   "place_err_cm": 0.37,
+   "upright": true,
+   "final": [
+    0.4979,
+    0.597,
+    0.7
+   ],
+   "other_moved_cm": 0.0,
+   "success": true
+  },
+  {
+   "trial": 6,
+   "target": "cup",
+   "placed": {
+    "cup": [
+     0.301,
+     0.309
+    ],
+    "bottle": [
+     0.48,
+     0.499
+    ]
+   },
+   "cup_yaw": 0.449,
+   "est": [
+    0.3014,
+    0.3074
+   ],
+   "loc_err_cm": 0.16,
+   "place": [
+    0.55,
+    0.3
+   ],
+   "pick_seconds": 22.5,
+   "script_ok": true,
+   "place_err_cm": 0.37,
+   "upright": true,
+   "final": [
+    0.5496,
+    0.2964,
+    0.7
+   ],
+   "other_moved_cm": 0.0,
+   "success": true
+  },
+  {
+   "trial": 7,
+   "target": "cup",
+   "placed": {
+    "cup": [
+     0.467,
+     0.542
+    ],
+    "bottle": [
+     0.354,
+     0.351
+    ]
+   },
+   "cup_yaw": -0.954,
+   "est": [
+    0.4664,
+    0.5305
+   ],
+   "loc_err_cm": 1.15,
+   "place": [
+    0.55,
+    0.3
+   ],
+   "pick_seconds": 27.1,
+   "script_ok": true,
+   "place_err_cm": 0.29,
+   "upright": true,
+   "final": [
+    0.5507,
+    0.2972,
+    0.7
+   ],
+   "other_moved_cm": 0.0,
+   "success": true
+  },
+  {
+   "trial": 8,
+   "target": "cup",
+   "placed": {
+    "cup": [
+     0.404,
+     0.531
+    ],
+    "bottle": [
+     0.392,
+     0.323
+    ]
+   },
+   "cup_yaw": -2.729,
+   "est": [
+    0.4023,
+    0.5308
+   ],
+   "loc_err_cm": 0.17,
+   "place": [
+    0.3,
+    0.65
+   ],
+   "pick_seconds": 25.2,
+   "script_ok": true,
+   "place_err_cm": 0.35,
+   "upright": true,
+   "final": [
+    0.3017,
+    0.647,
+    0.7
+   ],
+   "other_moved_cm": 0.0,
+   "success": true
+  },
+  {
+   "trial": 9,
+   "target": "cup",
+   "placed": {
+    "cup": [
+     0.321,
+     0.618
+    ],
+    "bottle": [
+     0.532,
+     0.483
+    ]
+   },
+   "cup_yaw": 2.117,
+   "est": [
+    0.3205,
+    0.6285
+   ],
+   "loc_err_cm": 1.05,
+   "place": [
+    0.55,
+    0.3
+   ],
+   "pick_seconds": 29.4,
+   "script_ok": true,
+   "place_err_cm": 0.59,
+   "upright": true,
+   "final": [
+    0.5466,
+    0.2952,
+    0.7
+   ],
+   "other_moved_cm": 0.0,
+   "success": true
+  },
+  {
+   "trial": 10,
+   "target": "cup",
+   "placed": {
+    "cup": [
+     0.556,
+     0.557
+    ],
+    "bottle": [
+     0.31,
+     0.384
+    ]
+   },
+   "cup_yaw": -0.663,
+   "est": [
+    0.5566,
+    0.5529
+   ],
+   "loc_err_cm": 0.41,
+   "place": [
+    0.45,
+    0.5
+   ],
+   "pick_seconds": 25.3,
+   "script_ok": true,
+   "place_err_cm": 0.32,
+   "upright": true,
+   "final": [
+    0.4494,
+    0.4968,
+    0.7
+   ],
+   "other_moved_cm": 0.0,
+   "success": true
+  }
+ ],
+ "summary": {
+  "success": "8/10",
+  "mean_loc_err_cm": 0.82,
+  "mean_place_err_cm_successful": 0.47
+ }
+}

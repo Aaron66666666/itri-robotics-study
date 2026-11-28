@@ -1,0 +1,379 @@
+{
+ "rows": [
+  {
+   "trial": 1,
+   "target": "cup",
+   "placed": {
+    "cup": [
+     0.563,
+     0.539
+    ],
+    "bottle": [
+     0.31,
+     0.418
+    ]
+   },
+   "cup_yaw": -0.015,
+   "est": [
+    0.5693,
+    0.5396
+   ],
+   "loc_err_cm": 0.63,
+   "place": [
+    0.3,
+    0.65
+   ],
+   "handle": "\u671d\u5411\u76f8\u6a5f",
+   "grasp_yaw": 0.0,
+   "pick_seconds": 24.4,
+   "script_ok": true,
+   "place_err_cm": 0.7,
+   "upright": true,
+   "final": [
+    0.2937,
+    0.6468,
+    0.7
+   ],
+   "other_moved_cm": 0.0,
+   "success": true
+  },
+  {
+   "trial": 2,
+   "target": "cup",
+   "placed": {
+    "cup": [
+     0.327,
+     0.62
+    ],
+    "bottle": [
+     0.306,
+     0.348
+    ]
+   },
+   "cup_yaw": 1.435,
+   "est": [
+    0.328,
+    0.6367
+   ],
+   "loc_err_cm": 1.67,
+   "place": [
+    0.45,
+    0.5
+   ],
+   "handle": "\u756b\u9762\u53f3\u908a",
+   "grasp_yaw": 1.571,
+   "pick_seconds": 22.0,
+   "script_ok": true,
+   "place_err_cm": 1.68,
+   "upright": true,
+   "final": [
+    0.4476,
+    0.4834,
+    0.7
+   ],
+   "other_moved_cm": 0.0,
+   "success": true
+  },
+  {
+   "trial": 3,
+   "target": "cup",
+   "placed": {
+    "cup": [
+     0.445,
+     0.359
+    ],
+    "bottle": [
+     0.311,
+     0.644
+    ]
+   },
+   "cup_yaw": -1.666,
+   "est": [
+    0.445,
+    0.3417
+   ],
+   "loc_err_cm": 1.73,
+   "place": [
+    0.55,
+    0.3
+   ],
+   "handle": "\u756b\u9762\u5de6\u908a",
+   "grasp_yaw": 1.571,
+   "pick_seconds": 23.4,
+   "script_ok": true,
+   "place_err_cm": 1.76,
+   "upright": true,
+   "final": [
+    0.5473,
+    0.3173,
+    0.7
+   ],
+   "other_moved_cm": 0.0,
+   "success": true
+  },
+  {
+   "trial": 4,
+   "target": "cup",
+   "placed": {
+    "cup": [
+     0.529,
+     0.524
+    ],
+    "bottle": [
+     0.519,
+     0.331
+    ]
+   },
+   "cup_yaw": -0.149,
+   "est": [
+    0.5357,
+    0.5238
+   ],
+   "loc_err_cm": 0.67,
+   "place": [
+    0.35,
+    0.35
+   ],
+   "handle": "\u671d\u5411\u76f8\u6a5f",
+   "grasp_yaw": 0.0,
+   "pick_seconds": 25.6,
+   "script_ok": true,
+   "place_err_cm": 0.75,
+   "upright": true,
+   "final": [
+    0.3433,
+    0.3466,
+    0.7
+   ],
+   "other_moved_cm": 0.0,
+   "success": true
+  },
+  {
+   "trial": 5,
+   "target": "cup",
+   "placed": {
+    "cup": [
+     0.36,
+     0.668
+    ],
+    "bottle": [
+     0.566,
+     0.452
+    ]
+   },
+   "cup_yaw": -0.847,
+   "est": [
+    0.3599,
+    0.6626
+   ],
+   "loc_err_cm": 0.54,
+   "place": [
+    0.5,
+    0.6
+   ],
+   "handle": "\u756b\u9762\u5de6\u908a",
+   "grasp_yaw": 1.571,
+   "pick_seconds": 21.5,
+   "script_ok": true,
+   "place_err_cm": 0.59,
+   "upright": true,
+   "final": [
+    0.4978,
+    0.6055,
+    0.7
+   ],
+   "other_moved_cm": 0.0,
+   "success": true
+  },
+  {
+   "trial": 6,
+   "target": "cup",
+   "placed": {
+    "cup": [
+     0.301,
+     0.309
+    ],
+    "bottle": [
+     0.48,
+     0.499
+    ]
+   },
+   "cup_yaw": 0.449,
+   "est": [
+    0.3014,
+    0.3074
+   ],
+   "loc_err_cm": 0.16,
+   "place": [
+    0.55,
+    0.3
+   ],
+   "handle": "\u671d\u5411\u76f8\u6a5f",
+   "grasp_yaw": 0.0,
+   "pick_seconds": 25.4,
+   "script_ok": true,
+   "place_err_cm": 0.37,
+   "upright": true,
+   "final": [
+    0.5496,
+    0.2964,
+    0.7
+   ],
+   "other_moved_cm": 0.0,
+   "success": true
+  },
+  {
+   "trial": 7,
+   "target": "cup",
+   "placed": {
+    "cup": [
+     0.467,
+     0.542
+    ],
+    "bottle": [
+     0.354,
+     0.351
+    ]
+   },
+   "cup_yaw": -0.954,
+   "est": [
+    0.4663,
+    0.5305
+   ],
+   "loc_err_cm": 1.15,
+   "place": [
+    0.55,
+    0.3
+   ],
+   "handle": "\u756b\u9762\u5de6\u908a",
+   "grasp_yaw": 1.571,
+   "pick_seconds": 21.4,
+   "script_ok": true,
+   "place_err_cm": 1.2,
+   "upright": true,
+   "final": [
+    0.5468,
+    0.3115,
+    0.7
+   ],
+   "other_moved_cm": 0.0,
+   "success": true
+  },
+  {
+   "trial": 8,
+   "target": "cup",
+   "placed": {
+    "cup": [
+     0.404,
+     0.531
+    ],
+    "bottle": [
+     0.392,
+     0.323
+    ]
+   },
+   "cup_yaw": -2.729,
+   "est": [
+    0.403,
+    0.5308
+   ],
+   "loc_err_cm": 0.1,
+   "place": [
+    0.3,
+    0.65
+   ],
+   "handle": "\u756b\u9762\u53f3\u908a",
+   "grasp_yaw": 1.571,
+   "pick_seconds": 20.7,
+   "script_ok": true,
+   "place_err_cm": 0.3,
+   "upright": true,
+   "final": [
+    0.2975,
+    0.6485,
+    0.7
+   ],
+   "other_moved_cm": 0.0,
+   "success": true
+  },
+  {
+   "trial": 9,
+   "target": "cup",
+   "placed": {
+    "cup": [
+     0.321,
+     0.618
+    ],
+    "bottle": [
+     0.532,
+     0.483
+    ]
+   },
+   "cup_yaw": 2.117,
+   "est": [
+    0.3224,
+    0.6284
+   ],
+   "loc_err_cm": 1.05,
+   "place": [
+    0.55,
+    0.3
+   ],
+   "handle": "\u671d\u5411\u76f8\u6a5f",
+   "grasp_yaw": 0.0,
+   "pick_seconds": 24.5,
+   "script_ok": true,
+   "place_err_cm": 0.48,
+   "upright": true,
+   "final": [
+    0.551,
+    0.2953,
+    0.7
+   ],
+   "other_moved_cm": 0.0,
+   "success": true
+  },
+  {
+   "trial": 10,
+   "target": "cup",
+   "placed": {
+    "cup": [
+     0.556,
+     0.557
+    ],
+    "bottle": [
+     0.31,
+     0.384
+    ]
+   },
+   "cup_yaw": -0.663,
+   "est": [
+    0.5567,
+    0.5529
+   ],
+   "loc_err_cm": 0.42,
+   "place": [
+    0.45,
+    0.5
+   ],
+   "handle": "\u756b\u9762\u5de6\u908a",
+   "grasp_yaw": 1.571,
+   "pick_seconds": 20.6,
+   "script_ok": true,
+   "place_err_cm": 0.46,
+   "upright": true,
+   "final": [
+    0.448,
+    0.5042,
+    0.7
+   ],
+   "other_moved_cm": 0.0,
+   "success": true
+  }
+ ],
+ "summary": {
+  "success": "10/10",
+  "mean_loc_err_cm": 0.81,
+  "mean_place_err_cm_successful": 0.83
+ }
+}

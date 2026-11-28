@@ -54,7 +54,11 @@ def cup_mask(crop):
 
 
 def classify(frame, box, debug=None):
-    """Return ('朝向相機'|'背對相機'|'畫面左邊'|'畫面右邊', details)."""
+    """Return ('朝向相機'|'背對相機'|'畫面左邊'|'畫面右邊', details).
+
+    details['body_u'] is the image column of the cup axis (rim centre), which
+    unlike the box centre is not pulled sideways by a handle.
+    """
     x1, y1, x2, y2 = (int(round(v)) for v in box)
     x1, y1 = max(x1 - 4, 0), max(y1 - 4, 0)
     x2, y2 = min(x2 + 4, frame.shape[1]), min(y2 + 4, frame.shape[0])
@@ -81,7 +85,8 @@ def classify(frame, box, debug=None):
     cols = np.arange(m.shape[1])
     left_px = int(band[:, cols < bl - 2].sum())
     right_px = int(band[:, cols > br + 2].sum())
-    info = {'left_px': left_px, 'right_px': right_px}
+    # rim centre column in the full image: the cup axis without the handle
+    info = {'left_px': left_px, 'right_px': right_px, 'body_u': round(x1 + (bl + br) / 2, 1)}
     if max(left_px, right_px) >= SIDE_MIN_PX:
         ans = '畫面左邊' if left_px > right_px else '畫面右邊'
     else:
