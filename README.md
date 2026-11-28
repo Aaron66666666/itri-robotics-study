@@ -6,6 +6,7 @@ ITRI Robotics Self-Study: ROS 2, Gazebo, YOLO, AI Agents and reinforcement learn
 - 問題與排除紀錄：[`docs/troubleshooting.md`](docs/troubleshooting.md)
 - 三代理（Tracker／Predictor／Commander）結果：[`docs/three_agents_results.md`](docs/three_agents_results.md)
 - ROS 2 架構筆記：[`docs/ros2-architecture.md`](docs/ros2-architecture.md)
+- 專案文件：[`ARCHITECTURE.md`](ARCHITECTURE.md)（整體架構）、[`AGENTS.md`](AGENTS.md)（給 AI 寫程式助手的規則）、[`SECURITY.md`](SECURITY.md)（金鑰、授權、機器人安全規則）、[`DESIGN-SYSTEM.md`](DESIGN-SYSTEM.md)（報告、圖表、展示畫面的風格）
 
 ## 各階段的程式、測試與原始紀錄
 
