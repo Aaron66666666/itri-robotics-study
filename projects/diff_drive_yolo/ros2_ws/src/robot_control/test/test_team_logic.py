@@ -2,9 +2,10 @@
 
 import math
 
-from robot_control.team_logic import (assess, BODY_DEPTH, cluster_scan, CommanderLogic,
+from robot_control.team_logic import (assess, AXLE_X, BODY_DEPTH, cluster_scan, CommanderLogic,
                                       DETOUR_WAIT, FRONT, in_corridor, KalmanCV, lidar_to_odom,
-                                      LIDAR_X, measure, PersonTracker, RANGE_K, StaticMap,
+                                      LIDAR_X, measure, path_min_gap, people_disc_points,
+                                      PEOPLE_LAYER_R, PersonTracker, RANGE_K, StaticMap,
                                       swept_min_gap, to_odom, transform_2d)
 
 
@@ -321,3 +322,114 @@ def test_detour_only_around_a_person_standing_still():
         fresh.update_lidar([(FRONT + 1.2, 0.3)], i * 0.1)
     assert not assess(fresh.tracks.values(), 0.4, pose, 0.0)['detour_possible']
     assert CommanderLogic().detour is False              # off unless asked (camera controller)
+
+
+def standing(point, seconds=DETOUR_WAIT + 1.0):
+    """Tracker with one person standing at an odometry-frame point for `seconds`."""
+    tr = PersonTracker()
+    n = int(seconds / 0.1)
+    for i in range(n):
+        tr.update_lidar([point], i * 0.1)
+    return tr, (n - 1) * 0.1
+
+
+def axle_path(side, length=4.0, bend=1.5, step=0.05):
+    """Return a path shifting `side` m to the left over `bend` m, then straight."""
+    # as Nav2's controller publishes it: wheel-axle poses (x, y, yaw), axle frame
+    pts = []
+    for k in range(int(round(length / step)) + 1):
+        x = k * step
+        s = min(x / bend, 1.0)
+        slope = side * (6 * s - 6 * s * s) / bend if x < bend else 0.0
+        pts.append((x, side * (3 * s * s - 2 * s ** 3), math.atan(slope)))
+    return pts
+
+
+def test_detour_follows_the_nav2_path_around_a_standing_person():
+    # Walk-in run 2026-11-29 (fix 2), Gazebo truth: wheel axle (-0.916, 4.507),
+    # yaw 0.057, person standing at (1.0, 4.0), 1.6 m ahead and 0.6 m to the right
+    # in the straight corridor. Nav2's path bends left around them, but its
+    # controller first turns gently (0.05 rad/s), so after 2 s the vehicle still
+    # points at the person and the "heading clear" rule refused the detour: stuck
+    # for 150 s. The check now follows Nav2's path instead.
+    yaw = 0.057
+    pose = (-0.916 - AXLE_X * math.cos(yaw), 4.507 - AXLE_X * math.sin(yaw), yaw)
+    tr, t = standing((1.0, 4.0))
+    r = assess(tr.tracks.values(), t, pose, 0.0, near_clearance=0.75, approach_stop=True,
+               static_stop=False)
+    assert r['risk'] == 'STOP' and r['detour_possible']
+    around, through = axle_path(0.75), axle_path(0.0)
+    assert path_min_gap(around, r['pose'], r['people']) > 0.5
+    assert path_min_gap(through, r['pose'], r['people']) < 0.0
+    c = CommanderLogic(detour=True)
+    c.mode = 'STOP'
+    assert c.decide(0.3, 0.05, r, t, t)[:2] == (0.0, 0.0)        # no path: as before
+    lin, ang, _ = c.decide(0.3, 0.05, r, t, t, path=around)
+    assert c.mode == 'DETOUR' and (lin, ang) == (0.15, 0.05), c.reason
+    # a path through the person is refused even when the turn itself is clear
+    c.mode = 'STOP'
+    assert c.decide(0.3, 0.3, r, t, t, path=through)[:2] == (0.0, 0.0)
+    assert c.mode == 'STOP' and 'Nav2 path' in c.reason, c.reason
+
+
+def test_detour_releases_a_held_stop_beside_a_standing_person():
+    # After a stop, SLOW does not release it (scenario S4). With a person standing
+    # 0.55 m beside the body that is a dead end: they stay within near_clearance,
+    # so the prediction never turns CLEAR. A detour past them is allowed when the
+    # path keeps DETOUR_GAP; a person walking there still holds the stop.
+    pose = (0.0, 0.0, 0.0)
+    tr, t = standing((0.0, 1.3))
+    r = assess(tr.tracks.values(), t, pose, 0.0, near_clearance=0.75, approach_stop=True)
+    assert r['risk'] == 'SLOW' and r['detour_possible'], r
+    c = CommanderLogic(detour=True)
+    c.mode = 'STOP'
+    lin, _, _ = c.decide(0.3, 0.0, r, t, t, path=axle_path(0.0))
+    assert c.mode == 'DETOUR' and lin == 0.15, c.reason
+    walker_tr = PersonTracker()
+    for i in range(30):                                  # walking past at 0.5 m/s
+        walker_tr.update_lidar([(-1.5 + 0.05 * i, 1.3)], i * 0.1)
+    r = assess(walker_tr.tracks.values(), 2.9, pose, 0.0, near_clearance=0.75,
+               approach_stop=True)
+    assert r['risk'] == 'SLOW' and not r['detour_possible'], r
+    c.mode = 'STOP'
+    assert c.decide(0.3, 0.0, r, 2.9, 2.9, path=axle_path(0.0))[:2] == (0.0, 0.0)
+
+
+def test_people_layer_disc_keeps_nav2_at_the_detour_gap():
+    # Nav2 marks only the lidar-visible front of a standing person, so its path
+    # came within the team's 0.5 m and the detour was refused for good (walk-in
+    # runs, 2026-11-29: path gap -0.05 to -0.25 m). The team gives Nav2 a filled
+    # disc around each standing person instead, shrunk near the vehicle so Nav2
+    # never sees the vehicle itself in collision.
+    pose = (0.0, 0.0, 0.0)
+    far = people_disc_points([(4.0, 0.0)], pose)
+    assert far and max(math.hypot(x - 4.0, y) for x, y in far) <= PEOPLE_LAYER_R + 1e-9
+    assert min(math.hypot(x - 4.0, y) for x, y in far) < 0.05          # filled, not a ring
+    assert PEOPLE_LAYER_R - 0.25 >= 0.5                                # person radius + gap
+    # 0.7 m beside the axle-frame footprint (half width 0.55): shrunk to 0.6 m
+    near = people_disc_points([(0.0, 1.25)], pose)
+    assert near and max(math.hypot(x, y - 1.25) for x, y in near) <= 0.6 + 1e-9
+    assert people_disc_points([(0.0, 0.9)], pose) == []                # touching: left out
+    assert people_disc_points([], pose) == []
+
+
+def test_turning_the_long_body_towards_a_near_person_is_stopped():
+    # SLOW halves the forward speed but kept any turn. Nav2's spin recovery then
+    # swung the 2.1 m body about the axle towards a person standing 0.6 m from
+    # the rear corner, to 0.49 m (walk-in run with the people layer, 2026-11-29,
+    # walkin_w_people_5). With Nav2 driving (detour on), a command whose swept
+    # body comes within PASS_GAP of a person, and closer than now, is stopped.
+    pose = (0.0, 0.0, 0.0)
+    tr, t = standing((-1.0, -1.35))                        # 0.6 m right of the rear
+    r = assess(tr.tracks.values(), t, pose, 0.0, near_clearance=0.75, approach_stop=True)
+    assert r['risk'] == 'SLOW', r['reason']
+    c = CommanderLogic(detour=True)
+    c.mode = 'SLOW'
+    assert c.decide(0.0, 0.5, r, t, t)[:2] == (0.0, 0.0)   # left: the rear swings right
+    assert c.mode == 'STOP' and 'swept' in c.reason, c.reason
+    c = CommanderLogic(detour=True)
+    c.mode = 'SLOW'
+    assert c.decide(0.0, -0.5, r, t, t)[:2] == (0.0, -0.5)  # right: the rear swings away
+    c = CommanderLogic()                                    # camera controller: unchanged
+    c.mode = 'SLOW'
+    assert c.decide(0.0, 0.5, r, t, t)[:2] == (0.0, 0.5)

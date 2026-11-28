@@ -12,6 +12,9 @@ forwards it to the vehicle). Regenerate after changing anything here.
   make_nav2_params.py --smac     -> nav2_vehicle_smac.yaml (Smac Hybrid-A*: plans
                                     with the footprint and the heading, so the
                                     path arrives already facing the goal)
+  make_nav2_params.py --smac --people -> nav2_vehicle_smac_people.yaml (plus a
+                                    costmap layer with a disc around each standing
+                                    person, from the team predictor)
 """
 import argparse
 from pathlib import Path
@@ -34,11 +37,28 @@ def scan_layer():
                      'raytrace_max_range': 10.0, 'raytrace_min_range': 0.0}}
 
 
+def people_layer():
+    # team_predictor publishes a filled disc (team_logic.PEOPLE_LAYER_R) around each
+    # standing person, and a ring 6 m around the vehicle that clears this layer
+    # each update (clearing runs before marking), so people who walk off do not
+    # stay on the map. Only this layer is cleared: walls stay in obstacle_layer.
+    common = {'data_type': 'PointCloud2', 'sensor_frame': BASE, 'expected_update_rate': 0.0,
+              'observation_persistence': 0.0, 'max_obstacle_height': 2.0, 'min_obstacle_height': 0.0,
+              'obstacle_max_range': 6.5, 'obstacle_min_range': 0.0,
+              'raytrace_max_range': 6.5, 'raytrace_min_range': 0.0, 'inf_is_valid': False}
+    return {'plugin': 'nav2_costmap_2d::ObstacleLayer', 'enabled': True,
+            'observation_sources': 'people people_clear',
+            'people': dict(common, topic='/team/people_cloud', marking=True, clearing=False),
+            'people_clear': dict(common, topic='/team/people_clear', marking=False, clearing=True)}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--smac', action='store_true')
+    ap.add_argument('--people', action='store_true')
     args = ap.parse_args()
-    dst = DST.with_name('nav2_vehicle_smac.yaml') if args.smac else DST
+    dst = DST.with_name('nav2_vehicle' + ('_smac' if args.smac else '')
+                        + ('_people' if args.people else '') + '.yaml')
     d = yaml.safe_load(SRC.read_text())
     p = lambda k: d[k]['ros__parameters']  # noqa: E731
     a = p('amcl')
@@ -77,6 +97,9 @@ def main():
         else:
             cm['plugins'] = ['static_layer', 'obstacle_layer', 'inflation_layer']
             cm['track_unknown_space'] = False
+        if args.people:
+            cm['people_layer'] = people_layer()
+            cm['plugins'].insert(cm['plugins'].index('inflation_layer'), 'people_layer')
     p('planner_server')['GridBased'].update(tolerance=0.3, allow_unknown=False)
     if args.smac:
         # Hybrid-A* with Dubins curves (RPP does not reverse); the vehicle can

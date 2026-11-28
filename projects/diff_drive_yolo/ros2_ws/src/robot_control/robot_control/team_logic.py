@@ -43,11 +43,13 @@ MAP_RES = 0.1            # static map cells (m), odometry frame
 STATIC_MAX_SPEED = 0.3   # m/s: a track faster than this is not a pillar or a wall
 # Detour (Nav2 only): a person standing still in the path for DETOUR_WAIT s may
 # be passed if the commanded motion keeps DETOUR_GAP from every person for the
-# next DETOUR_HORIZON s. The vehicle turns about its wheel axle (AXLE_X, model frame).
+# next DETOUR_HORIZON s, and so does Nav2's local path for DETOUR_PATH_LEN m.
+# The vehicle turns about its wheel axle (AXLE_X, model frame).
 STILL_SPEED = 0.2
 DETOUR_WAIT = 4.0
 DETOUR_GAP = 0.5
 DETOUR_HORIZON = 2.0
+DETOUR_PATH_LEN = 4.0
 AXLE_X = 0.554
 
 
@@ -398,6 +400,61 @@ def end_pose(lin, ang, pose, horizon=DETOUR_HORIZON, step=0.1):
     return ax - AXLE_X * math.cos(yaw), ay - AXLE_X * math.sin(yaw), yaw
 
 
+def path_min_gap(path, pose, people, length=DETOUR_PATH_LEN):
+    """Return the smallest body gap to any person along the first `length` m of path."""
+    # path: wheel-axle poses (x, y, yaw) in the vehicle's axle frame, as Nav2's
+    # controller publishes its local plan (base_link = the axle); pose: the
+    # model-origin pose (x, y, yaw) the path is relative to.
+    if not people:
+        return math.inf
+    px, py, yaw = pose
+    ax, ay = px + AXLE_X * math.cos(yaw), py + AXLE_X * math.sin(yaw)
+    c, s = math.cos(yaw), math.sin(yaw)
+    best, travelled, prev = math.inf, 0.0, None
+    for bx, by, byaw in path:
+        if prev is not None:
+            travelled += math.hypot(bx - prev[0], by - prev[1])
+            if travelled > length:
+                break
+        prev = (bx, by)
+        wx, wy, wyaw = ax + bx * c - by * s, ay + bx * s + by * c, yaw + byaw
+        model = (wx - AXLE_X * math.cos(wyaw), wy - AXLE_X * math.sin(wyaw), wyaw)
+        for p in people:
+            best = min(best, footprint_distance(*to_vehicle(p, model)) - PERSON_R)
+    return best
+
+
+# Nav2 costmap layer for standing people (make_nav2_params.py --people): Nav2's
+# own obstacle layer only has the lidar-visible front of a person, so its path
+# came closer than the detour check allows and the detour was refused for good
+# (walk-in runs, 2026-11-29). A filled disc of PEOPLE_LAYER_R around each
+# standing person keeps Nav2's footprint (axle frame, 5 cm larger than the
+# body) DETOUR_GAP from the person's body.
+PEOPLE_LAYER_R = PERSON_R + DETOUR_GAP + 0.05
+NAV2_FRONT, NAV2_REAR, NAV2_HALF = 0.35, -1.76, 0.55   # Nav2 footprint, axle frame
+
+
+def people_disc_points(people, pose, radius=PEOPLE_LAYER_R, step=0.05):
+    """Return points filling a disc around each person (odometry frame) for Nav2."""
+    # Near the vehicle the disc is shrunk to stay 0.1 m off Nav2's footprint:
+    # a disc over the footprint looks like a collision to Nav2 and stops it
+    # from planning at all; then only its lidar layer has the person.
+    out = []
+    n = int(radius / step)
+    for p in people:
+        rx, ry = to_vehicle(p, pose)
+        ax = rx - AXLE_X
+        d = math.hypot(max(0.0, ax - NAV2_FRONT, NAV2_REAR - ax), max(0.0, abs(ry) - NAV2_HALF))
+        r = min(radius, d - 0.1)
+        if r <= PERSON_R:
+            continue
+        for i in range(-n, n + 1):
+            for j in range(-n, n + 1):
+                if math.hypot(i * step, j * step) <= r:
+                    out.append((p[0] + i * step, p[1] + j * step))
+    return out
+
+
 def footprint_distance(rx, ry):
     """Distance (m) from a vehicle-frame point to the vehicle footprint."""
     ex = max(0.0, rx - FRONT, REAR - rx)
@@ -423,8 +480,14 @@ def assess(tracks, t, pose, speed, horizon=3.0, step=0.1, stop_ttc=2.0, min_obs=
     worst = {'risk': 'CLEAR', 'ttc': None, 'track': None, 'reason': 'no person near the path'}
     rank = {'CLEAR': 0, 'SLOW': 1, 'STOP': 2}
 
-    def take(risk, ttc, tid, reason):
-        nonlocal worst
+    def take(risk, ttc, tid, reason, still=None):
+        nonlocal worst, blocking_moving, blocking_still
+        # still: True/False for a person (standing for DETOUR_WAIT s or not)
+        if still is not None and risk != 'CLEAR':
+            if still:
+                blocking_still += 1
+            else:
+                blocking_moving += 1
         sooner = (risk == worst['risk'] and ttc is not None
                   and (worst['ttc'] is None or ttc < worst['ttc']))
         if rank[risk] > rank[worst['risk']] or sooner:
@@ -443,6 +506,8 @@ def assess(tracks, t, pose, speed, horizon=3.0, step=0.1, stop_ttc=2.0, min_obs=
         rx, ry = to_vehicle((x, y), pose)
         static = getattr(tr, 'static', False)
         name = f"{'obstacle' if static else getattr(tr, 'label', 'person')} {tr.tid}"
+        still = None if static else (
+            getattr(tr, 'still_for', lambda now: 0.0)(t) >= DETOUR_WAIT and tr.n >= min_obs)
         dist = footprint_distance(rx, ry)
         gap = dist - PERSON_R
         if not static:
@@ -451,22 +516,18 @@ def assess(tracks, t, pose, speed, horizon=3.0, step=0.1, stop_ttc=2.0, min_obs=
         elif not static_stop:
             continue
         if in_corridor(rx, ry):
-            take('STOP', 0.0, tr.tid, f'{name} is in the path {rx - FRONT:.1f} m ahead')
-            still_for = getattr(tr, 'still_for', lambda now: 0.0)(t)
-            if not static and still_for >= DETOUR_WAIT:
-                blocking_still += 1
-            elif not static:
-                blocking_moving += 1
+            take('STOP', 0.0, tr.tid, f'{name} is in the path {rx - FRONT:.1f} m ahead', still)
             continue
         if static:  # a pillar or a wall beside the path does not walk into it
             continue
         # Conservative mode: stop whenever a person is this close, wherever.
         if dist < stop_radius:
-            take('STOP', None, tr.tid, f'{name} within {dist:.1f} m (stop radius)')
+            take('STOP', None, tr.tid, f'{name} within {dist:.1f} m (stop radius)', still)
             continue
         if tr.n < min_obs:  # too new to trust a velocity: be conservative
             if dist < 3.0:
-                take('SLOW', None, tr.tid, f'new {name} {dist:.1f} m away, velocity unknown')
+                take('SLOW', None, tr.tid, f'new {name} {dist:.1f} m away, velocity unknown',
+                     False)
             continue
         ttc = None
         k = 1
@@ -479,21 +540,25 @@ def assess(tracks, t, pose, speed, horizon=3.0, step=0.1, stop_ttc=2.0, min_obs=
                 break
             k += 1
         if ttc is not None and ttc <= stop_ttc:
-            take('STOP', ttc, tr.tid, f'{name} predicted in the path in {ttc:.1f} s')
+            take('STOP', ttc, tr.tid, f'{name} predicted in the path in {ttc:.1f} s', still)
         elif ttc is not None:
-            take('SLOW', ttc, tr.tid, f'{name} may enter the path in {ttc:.1f} s')
+            take('SLOW', ttc, tr.tid, f'{name} may enter the path in {ttc:.1f} s', still)
         elif gap < near_clearance:
             ahead = (min_predicted_gap((x, y, vx, vy), pose, speed, horizon, step)
                      if approach_stop else gap)
             if ahead < min(gap, PASS_GAP):
                 take('STOP', None, tr.tid,
-                     f'{name} {max(0.0, gap):.1f} m away, coming to {max(0.0, ahead):.1f} m')
+                     f'{name} {max(0.0, gap):.1f} m away, coming to {max(0.0, ahead):.1f} m',
+                     still)
             else:
-                take('SLOW', None, tr.tid, f'{name} {max(0.0, gap):.1f} m from the vehicle')
+                take('SLOW', None, tr.tid, f'{name} {max(0.0, gap):.1f} m from the vehicle',
+                     still)
     worst['min_gap'] = None if min_gap is None else round(min_gap, 2)
-    # Only people standing still for DETOUR_WAIT s block the path: a planner may
-    # take the vehicle around them (CommanderLogic(detour=True) checks the motion).
-    worst['detour_possible'] = (worst['risk'] == 'STOP' and blocking_still > 0
+    # Only people standing still for DETOUR_WAIT s stop or slow the vehicle: a
+    # planner may take it around them (CommanderLogic(detour=True) checks the
+    # motion and the path). SLOW counts too: it does not release a held STOP, and
+    # a person standing within near_clearance would otherwise hold it for good.
+    worst['detour_possible'] = (worst['risk'] != 'CLEAR' and blocking_still > 0
                                 and blocking_moving == 0 and worst['reason'].split()[0] != 'new')
     worst['people'] = [[round(x, 3), round(y, 3)] for x, y in people]
     worst['pose'] = [round(v, 4) for v in pose]
@@ -515,8 +580,11 @@ class CommanderLogic:
         self.mode = 'STOP'
         self.reason = 'no prediction yet'
         self.clear_since = None
+        self.detour_check = None   # last detour evaluation (for the log)
 
-    def decide(self, lin, ang, prediction, pred_time, now):
+    def decide(self, lin, ang, prediction, pred_time, now, path=None):
+        # path: Nav2's local plan as wheel-axle poses in the axle frame (see
+        # path_min_gap), or None when there is none (fresh) to check against.
         if prediction is None or now - pred_time > self.stale_after:
             mode, reason = 'STOP', 'prediction missing or stale (fail-safe)'
         else:
@@ -534,16 +602,49 @@ class CommanderLogic:
                 and (abs(lin) > 1e-3 or abs(ang) > 1e-3)):
             gap = swept_min_gap(lin * self.slow_factor, ang, prediction['pose'],
                                 prediction['people'])
-            # around, not towards: driving (not only turning) is allowed once the
-            # heading after the horizon no longer points at anyone. Driving straight
-            # at a person 1.2 m away kept 0.65 m over 2 s and was let through by the
-            # gap check alone (first version).
-            after = end_pose(lin * self.slow_factor, ang, prediction['pose'])
-            heading_clear = abs(lin) < 0.05 or not any(
-                in_corridor(*to_vehicle(p, after)) for p in prediction['people'])
-            if gap >= DETOUR_GAP and heading_clear:
+            if path:
+                # where the motion goes after the horizon: along Nav2's path. Its
+                # controller turns gently at first, so after 2 s the vehicle may
+                # still point at the person although the path bends around them;
+                # the heading rule below refused that and left the vehicle stuck
+                # (2026-11-29, walk-in scenario).
+                path_gap = path_min_gap(path, prediction['pose'], prediction['people'])
+                ahead_ok = path_gap >= DETOUR_GAP
+                if not ahead_ok:
+                    reason = f'{reason}; Nav2 path passes {max(0.0, path_gap):.1f} m from a person'
+            else:
+                # around, not towards: driving (not only turning) is allowed once the
+                # heading after the horizon no longer points at anyone. Driving straight
+                # at a person 1.2 m away kept 0.65 m over 2 s and was let through by the
+                # gap check alone (first version).
+                after = end_pose(lin * self.slow_factor, ang, prediction['pose'])
+                ahead_ok = abs(lin) < 0.05 or not any(
+                    in_corridor(*to_vehicle(p, after)) for p in prediction['people'])
+            self.detour_check = {'t': now, 'swept_gap': round(min(gap, 99.0), 2),
+                                 'path_gap': round(path_gap, 2) if path else None,
+                                 'path_poses': len(path) if path else 0,
+                                 'ok': bool(gap >= DETOUR_GAP and ahead_ok)}
+            if gap >= DETOUR_GAP and ahead_ok:
                 mode = 'DETOUR'
                 reason = f'around a person standing in the path (keeps {gap:.1f} m)'
+                if path:
+                    reason = f'{reason[:-1]}, {path_gap:.1f} m along the Nav2 path)'
+        if (self.detour and mode in ('CLEAR', 'SLOW') and prediction
+                and prediction.get('people') and prediction.get('pose')):
+            # SLOW halves the forward speed but keeps any turn, and the straight-
+            # ahead prediction does not see a turn: Nav2's spin recovery swung the
+            # 2.1 m body about the axle to 0.49 m of a person standing by the rear
+            # (2026-11-29, walk-in with the people layer). Stop a command whose
+            # swept body comes within PASS_GAP of a person and closer than now;
+            # moving away stays allowed.
+            scale = 1.0 if mode == 'CLEAR' else self.slow_factor
+            people, vpose = prediction['people'], prediction['pose']
+            now_gap = swept_min_gap(0.0, 0.0, vpose, people, horizon=0.0)
+            ahead = swept_min_gap(lin * scale, ang, vpose, people)
+            if ahead < min(now_gap, PASS_GAP) - 0.01:
+                mode = 'STOP'
+                reason = (f'commanded motion: swept body would come to '
+                          f'{max(0.0, ahead):.1f} m of a person')
         changed = (mode != self.mode)
         self.mode, self.reason = mode, reason
         if mode == 'STOP':

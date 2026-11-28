@@ -6,6 +6,7 @@
 #     (then stands) when the vehicle axle comes within trigger_m of e (walk_in_person.py).
 #   GOAL="x y yaw" (base_link) overrides the goal; PARAMS=file picks the Nav2 params
 #     (e.g. config/nav2_vehicle_smac.yaml for the Smac Hybrid-A* planner).
+#   With the team on, /team/prediction and /team/tracks go to OUT/NAME.pred.txt / .tracks.txt.
 #   start = the vehicle_blue MODEL pose in the world; the goal is in front of the cup table.
 T=$(cd "$(dirname "$0")" && pwd); WS=$(cd "$T/../.." && pwd); cd "$WS"
 NAME=$1; MX=$2; MY=$3; MYAW=$4; OUT=$5; TEAM=${6:-false}; DETOUR=${7:-true}; PERSON=${PERSON:-20,20}
@@ -24,6 +25,10 @@ python3 "$T/walk_person.py" -- 0 1 "$PERSON" > /dev/null 2>&1
 PARAMS_ARG=""; [ -n "${PARAMS:-}" ] && PARAMS_ARG="params:=$PARAMS"
 setsid timeout 240 ros2 launch robot_control vehicle_nav.launch.py mode:=nav map:=$WS/maps/room.yaml team:=$TEAM detour:=$DETOUR \
   static_map:=$WS/maps/room.yaml $PARAMS_ARG > "$OUT/$NAME.launch.log" 2>&1 &
+if [ "$TEAM" = "true" ]; then   # what the team saw and decided, for diagnosis
+  timeout 235 ros2 topic echo /team/prediction std_msgs/msg/String --field data > "$OUT/$NAME.pred.txt" 2>/dev/null &
+  timeout 235 ros2 topic echo /team/tracks std_msgs/msg/String --field data > "$OUT/$NAME.tracks.txt" 2>/dev/null &
+fi
 if [ -n "${WALKIN:-}" ]; then
   read WS_ WE_ WT_ <<< "$WALKIN"
   timeout 235 python3 "$T/walk_in_person.py" -- "$WS_" "$WE_" "$WT_" "$OUT/$NAME.walkin.csv" > "$OUT/$NAME.walkin.json" 2>&1 &
@@ -32,6 +37,6 @@ sleep 15
 # base_link start = model pose + 0.554 m along the heading (the wheel axle)
 read SX SY < <(python3 -c "import math; print($MX + 0.554*math.cos($MYAW), $MY + 0.554*math.sin($MYAW))")
 timeout 200 python3 "$T/nav_trial.py" $SX $SY $MYAW $GOAL "$OUT/$NAME" 2>"$OUT/$NAME.trial.err" | tail -1
-pkill -INT -f "[w]alk_in_person.py"; sleep 1
+pkill -INT -f "[w]alk_in_person.py"; pkill -INT -f "[t]opic echo /team/"; sleep 1
 pkill -INT -f "[v]ehicle_nav.launch"; sleep 4; pkill -f "$PAT"; sleep 2; pkill -9 -f "$PAT"
 rm -f $WORLD

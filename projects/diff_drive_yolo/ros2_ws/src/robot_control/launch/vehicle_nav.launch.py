@@ -90,7 +90,10 @@ def generate_launch_description():
              parameters=[{'near_clearance': 1.0, 'approach_stop': True, 'require_lidar': True,
                           'odom_reference_x': 0.554,
                           # Nav2 avoids static obstacles; the team watches people
-                          'static_in_path_stop': False}]),
+                          'static_in_path_stop': False,
+                          # standing people for Nav2's people layer (used only by
+                          # params made with make_nav2_params.py --people)
+                          'people_cloud': True}]),
         # detour: Nav2 may take the vehicle around a person standing in the path
         Node(package='robot_control', executable='team_commander', name='team_commander',
              output='screen', parameters=[{'detour': ParameterValue(
