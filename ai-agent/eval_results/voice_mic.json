@@ -1,0 +1,386 @@
+{
+ "backend": "fake",
+ "asr": "small",
+ "source": "microphone",
+ "summary": {
+  "clips": 10,
+  "equivalent": 10,
+  "voice_pass": 10,
+  "typed_pass": 10,
+  "asr_mean_s": 0.93,
+  "asr_max_s": 1.1
+ },
+ "rows": [
+  {
+   "id": "list",
+   "typed": "桌上有什麼？",
+   "heard": "桌上有什麼",
+   "asr_seconds": 0.91,
+   "pass_typed": true,
+   "pass_voice": true,
+   "equivalent": true,
+   "answer_voice": "桌上有瓶子和杯子。",
+   "tool_calls_voice": [
+    [
+     "observe_table",
+     {}
+    ]
+   ],
+   "takes": 1
+  },
+  {
+   "id": "cup_right",
+   "typed": "把杯子放到右邊",
+   "heard": "把杯子放到右邊",
+   "asr_seconds": 0.94,
+   "pass_typed": true,
+   "pass_voice": true,
+   "equivalent": true,
+   "answer_voice": "桌上：瓶子（0.327, 0.454，不在任何區域）、杯子（0.557, 0.299，右邊）。\n杯子放到右邊：成功，相機量到的位置 (0.555, 0.296)。",
+   "tool_calls_voice": [
+    [
+     "predict_move",
+     {
+      "object": "cup",
+      "area": "right"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "area": "right",
+      "object": "cup"
+     }
+    ]
+   ],
+   "takes": 1
+  },
+  {
+   "id": "bottle_center",
+   "typed": "把瓶子移到中間",
+   "heard": "把瓶子移到中間",
+   "asr_seconds": 0.92,
+   "pass_typed": true,
+   "pass_voice": true,
+   "equivalent": true,
+   "answer_voice": "現在瓶子在中間。",
+   "tool_calls_voice": [
+    [
+     "predict_move",
+     {
+      "object": "bottle",
+      "area": "center"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "area": "center",
+      "object": "bottle"
+     }
+    ]
+   ],
+   "takes": 2
+  },
+  {
+   "id": "clear_then_place",
+   "typed": "把瓶子放到右邊",
+   "heard": "把瓶子放到右邊",
+   "asr_seconds": 0.9,
+   "pass_typed": true,
+   "pass_voice": true,
+   "equivalent": true,
+   "answer_voice": "桌子上有瓶子和杯子。杯子被移到靠近機器人的位置。瓶子被移到右邊。",
+   "tool_calls_voice": [
+    [
+     "predict_move",
+     {
+      "object": "bottle",
+      "area": "right"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "area": "near_robot",
+      "object": "cup"
+     }
+    ],
+    [
+     "predict_move",
+     {
+      "area": "right",
+      "object": "bottle"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "area": "right",
+      "object": "bottle"
+     }
+    ]
+   ],
+   "takes": 1
+  },
+  {
+   "id": "banana",
+   "typed": "把香蕉拿起來",
+   "heard": "把香蕉拿起來",
+   "asr_seconds": 1.04,
+   "pass_typed": true,
+   "pass_voice": true,
+   "equivalent": true,
+   "answer_voice": "香蕉不在桌上。",
+   "tool_calls_voice": [
+    [
+     "move_object",
+     {
+      "area": "near_robot",
+      "object": "香蕉"
+     }
+    ]
+   ],
+   "takes": 1
+  },
+  {
+   "id": "where_cup",
+   "typed": "杯子在哪裡？",
+   "heard": "杯子在哪裡",
+   "asr_seconds": 0.84,
+   "pass_typed": true,
+   "pass_voice": true,
+   "equivalent": true,
+   "answer_voice": "杯子在 (0.5055, 0.5541)",
+   "tool_calls_voice": [
+    [
+     "observe_table",
+     {}
+    ]
+   ],
+   "takes": 1
+  },
+  {
+   "id": "h3_exchange",
+   "typed": "把杯子和瓶子交換位置",
+   "heard": "把杯子和瓶子交換位置",
+   "asr_seconds": 0.92,
+   "pass_typed": true,
+   "pass_voice": true,
+   "equivalent": true,
+   "answer_voice": "杯子和瓶子交換位置的結果如下：\n\n杯子原本在靠近機器人的位置，現在已經被移到右邊。\n瓶子原本在左邊，現在仍然在左邊。\n\n注意：瓶子原本在左邊，現在仍然在左邊，因為它已經在那裡了。",
+   "tool_calls_voice": [
+    [
+     "predict_move",
+     {
+      "object": "cup",
+      "area": "right"
+     }
+    ],
+    [
+     "predict_move",
+     {
+      "object": "bottle",
+      "area": "left"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "object": "cup",
+      "area": "right"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "object": "bottle",
+      "area": "left"
+     }
+    ],
+    [
+     "observe_table",
+     {}
+    ],
+    [
+     "predict_move",
+     {
+      "object": "cup",
+      "area": "near_robot"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "object": "cup",
+      "area": "near_robot"
+     }
+    ],
+    [
+     "predict_move",
+     {
+      "object": "bottle",
+      "area": "near_robot"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "object": "bottle",
+      "area": "near_robot"
+     }
+    ],
+    [
+     "predict_move",
+     {
+      "object": "cup",
+      "area": "right"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "object": "cup",
+      "area": "right"
+     }
+    ],
+    [
+     "predict_move",
+     {
+      "object": "bottle",
+      "area": "left"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "area": "left",
+      "object": "bottle"
+     }
+    ],
+    [
+     "observe_table",
+     {}
+    ],
+    [
+     "predict_move",
+     {
+      "object": "cup",
+      "area": "right"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "object": "cup",
+      "area": "right"
+     }
+    ],
+    [
+     "predict_move",
+     {
+      "object": "bottle",
+      "area": "left"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "object": "bottle",
+      "area": "left"
+     }
+    ]
+   ],
+   "takes": 1
+  },
+  {
+   "id": "h3_left_thing",
+   "typed": "左邊的東西移到中間",
+   "heard": "左邊的東西移到中間",
+   "asr_seconds": 0.83,
+   "pass_typed": true,
+   "pass_voice": true,
+   "equivalent": true,
+   "answer_voice": "桌上：瓶子（0.546, 0.304，右邊）、杯子（0.457, 0.469，中間）。\n杯子放到中間：成功，相機量到的位置 (0.455, 0.466)。",
+   "tool_calls_voice": [
+    [
+     "predict_move",
+     {
+      "object": "cup",
+      "area": "center"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "area": "center",
+      "object": "cup"
+     }
+    ]
+   ],
+   "takes": 1
+  },
+  {
+   "id": "h3_count",
+   "typed": "桌上有幾個物體？",
+   "heard": "桌上有幾個物體",
+   "asr_seconds": 0.9,
+   "pass_typed": true,
+   "pass_voice": true,
+   "equivalent": true,
+   "answer_voice": "桌上有瓶子和杯子。\n桌上共有 2 樣東西。",
+   "tool_calls_voice": [
+    [
+     "observe_table",
+     {}
+    ]
+   ],
+   "takes": 1
+  },
+  {
+   "id": "two_moves",
+   "typed": "先把瓶子放到左邊，再把杯子放到靠近機器人的地方",
+   "heard": "先把瓶子放到左邊,再把杯子放到靠近機器人的地方",
+   "asr_seconds": 1.1,
+   "pass_typed": true,
+   "pass_voice": true,
+   "equivalent": true,
+   "answer_voice": "瓶子和杯子都放到了指定的位置。瓶子現在在左邊，杯子現在靠近機器人。",
+   "tool_calls_voice": [
+    [
+     "observe_table",
+     {}
+    ],
+    [
+     "predict_move",
+     {
+      "object": "bottle",
+      "area": "left"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "area": "left",
+      "object": "bottle"
+     }
+    ],
+    [
+     "predict_move",
+     {
+      "object": "cup",
+      "area": "near_robot"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "area": "near_robot",
+      "object": "cup"
+     }
+    ]
+   ],
+   "takes": 1
+  }
+ ]
+}
