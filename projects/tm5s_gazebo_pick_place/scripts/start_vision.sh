@@ -27,5 +27,13 @@ for c in joint_state_broadcaster tmr_arm_controller parallel_gripper_controller;
     sleep 2
   done
 done
-timeout 10 ros2 topic echo --once /joint_states > /dev/null 2>&1 || { echo "no /joint_states"; exit 1; }
+# Give the type: without it, echo asks the ROS 2 daemon, and a daemon that has just
+# (re)started may not know the topic yet, so echo quits at once (2026-11-29, twice).
+for try in 1 2 3; do
+  timeout 10 ros2 topic echo --once /joint_states sensor_msgs/msg/JointState \
+    > /dev/null 2>> "$LOG_DIR/joint_states_check.log" && break
+  echo "try $try: no /joint_states (exit $?) at $(date +%T)" >> "$LOG_DIR/joint_states_check.log"
+  [ "$try" = 3 ] && { echo "no /joint_states, see $LOG_DIR/joint_states_check.log"; exit 1; }
+  sleep 3
+done
 echo "ready ($WORLD)"

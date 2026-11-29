@@ -185,6 +185,41 @@ def test_fact_check_catches_a_wrong_location():
     assert not t.fact_check("杯子放到右邊失敗，因為右邊被占用。")
 
 
+def test_fact_check_catches_a_left_out_object_and_a_camera_position():
+    # Llama's report in the 2026-11-28/29 demo, after the cup went to the right
+    # with the bottle still near the robot.
+    t = team({"cup": AREAS["right"][0], "bottle": (0.32, 0.36)}, "把杯子放到右邊")
+    t.observe_table()
+    problems = t.fact_check("目前桌面上的物品有杯子。杯子被成功放到右邊。")
+    assert any("leaves out the bottle" in p for p in problems)
+    assert any("camera's position" in p for p in t.fact_check("目前攝影機的位置是右邊。"))
+    for fine in ("桌上有瓶子和杯子。", "桌子上的東西：瓶子、杯子", "桌上有 2 樣東西。",
+                 "桌上沒有手機。", "桌上的杯子在右邊。", "相機確認杯子現在在右邊。"):
+        assert not t.fact_check(fine), fine
+
+
+def test_fact_report_says_an_object_is_already_there():
+    # held-out 3 「h3_already」: the replaced report listed the table only.
+    t = team({"cup": AREAS["right"][0], "bottle": AREAS["left"][0]}, "把杯子放到右邊")
+    t.observe_table()
+    t.predict_move("cup", "right")
+    t.predict_move("cup", "right")
+    report = t.fact_report()
+    assert report.count("杯子已經在右邊，不需要移動。") == 1 and "瓶子" in report
+
+
+def test_fact_check_catches_a_moved_object_called_unmovable():
+    # 2026-11-29 demo, 「把瓶子放到右邊」: the cup was cleared to the centre, then
+    # the bottle went right; Llama added 「杯子原本在右邊，不能移動。」
+    t = team({"cup": AREAS["right"][0], "bottle": (0.32, 0.36)}, "把瓶子放到右邊")
+    t.observe_table()
+    t.move_object("cup", "center")
+    t.move_object("bottle", "right")
+    assert any("could not move" in p for p in t.fact_check("瓶子被放到右邊，杯子被放到中間。杯子原本在右邊，不能移動。"))
+    assert not t.fact_check("瓶子被放到右邊，杯子被放到中間。")
+    assert not t.fact_check("杯子一開始不能直接移，先移到中間後成功。")   # also says it succeeded
+
+
 def test_place_references_and_swaps():
     from robot_agent.arm_tools import resolve_request
     pos = {"cup": AREAS["left"][0], "bottle": AREAS["right"][0]}
@@ -217,3 +252,12 @@ def test_generic_word_as_object_means_the_one_requested():
     assert t.policy("move_object", args) is None and args["object"] == "cup"
     two = team({"cup": AREAS["left"][0], "bottle": AREAS["right"][0]}, "把杯子和瓶子交換位置")
     assert "no '東西'" in two.policy("move_object", {"object": "東西", "area": "center"})   # ambiguous: refused
+
+
+def test_demo_says_why_a_report_was_replaced():
+    from demo_team import describe
+    from robot_agent.team.blackboard import Note
+    note = Note(0, 0.0, "reporter", "user", "report",
+                {"text": "…", "replaced_because": ["lists the table but leaves out the bottle",
+                                                   "calls an object's position the camera's position"]})
+    assert describe(note) == "Commander 的回報漏了瓶子、把物體的位置說成攝影機的位置，改用相機和手臂的實際結果"

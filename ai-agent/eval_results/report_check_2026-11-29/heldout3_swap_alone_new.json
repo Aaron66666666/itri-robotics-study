@@ -1,0 +1,321 @@
+{
+ "backend": "fake",
+ "model": "llama3.1:8b",
+ "set": "heldout3",
+ "summary": {
+  "team": {
+   "passed": "2/2",
+   "mean_tool_calls": 19.0,
+   "mean_seconds": 12.4,
+   "failed": []
+  }
+ },
+ "rows": [
+  {
+   "id": "h3_swap_places",
+   "mode": "team",
+   "rep": 0,
+   "task": "把左邊那個和右邊那個對調",
+   "seconds": 12.8,
+   "tool_calls": [
+    [
+     "predict_move",
+     {
+      "object": "cup",
+      "area": "left"
+     }
+    ],
+    [
+     "predict_move",
+     {
+      "object": "cup",
+      "area": "right"
+     }
+    ],
+    [
+     "predict_move",
+     {
+      "area": "left",
+      "object": "bottle"
+     }
+    ],
+    [
+     "predict_move",
+     {
+      "object": "bottle",
+      "area": "right"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "object": "cup",
+      "area": "right"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "object": "bottle",
+      "area": "left"
+     }
+    ],
+    [
+     "observe_table",
+     {}
+    ],
+    [
+     "predict_move",
+     {
+      "area": "left",
+      "object": "cup"
+     }
+    ],
+    [
+     "predict_move",
+     {
+      "object": "cup",
+      "area": "near_robot"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "object": "cup",
+      "area": "left"
+     }
+    ],
+    [
+     "predict_move",
+     {
+      "area": "right",
+      "object": "bottle"
+     }
+    ],
+    [
+     "predict_move",
+     {
+      "object": "bottle",
+      "area": "right"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "object": "bottle",
+      "area": "right"
+     }
+    ],
+    [
+     "predict_move",
+     {
+      "object": "cup",
+      "area": "near_robot"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "object": "cup",
+      "area": "near_robot"
+     }
+    ],
+    [
+     "predict_move",
+     {
+      "object": "bottle",
+      "area": "left"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "object": "bottle",
+      "area": "left"
+     }
+    ],
+    [
+     "predict_move",
+     {
+      "object": "cup",
+      "area": "right"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "object": "cup",
+      "area": "right"
+     }
+    ]
+   ],
+   "n_tool_calls": 19,
+   "refused": [
+    "first do the clearing move the Predictor suggested: move the cup to near_robot; after it the blocked requests can be don",
+    "first do the clearing move the Predictor suggested: move the cup to near_robot; after it the blocked requests can be don"
+   ],
+   "moves": 7,
+   "answer": "左邊有個杯子，右邊有個瓶子。然後把杯子移到靠近機器人的地方，然後把瓶子移到左邊，最後把杯子移到右邊。所有的動作都成功完成了。",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": "[01 +   0.0s]       user -> commander  request     {\"task\": \"把左邊那個和右邊那個對調\", \"objects\": [], \"areas\": [\"left\", \"right\"], \"keep\": []}\n[02 +   3.6s]    tracker -> all        observation {\"version\": 1, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.5487, \"y\": 0.2961, \"confidence\": 0.95, \"area\": \"right\", \"moved_since_last_look_cm\": 0.0, \"stable\": false, \"looks\": \n[03 +   3.6s]     parser -> commander  decision    {\"objects\": [\"bottle\", \"cup\"], \"areas\": [\"left\", \"right\"], \"requested\": {\"bottle\": \"left\", \"cup\": \"right\"}}\n[04 +   3.6s]  predictor -> commander  prediction  {\"object\": \"cup\", \"area\": \"left\", \"table_version\": 1, \"feasible\": true, \"reason\": \"already_there\", \"move_needed\": false, \"detail\": \"cup is already in left\"}\n[05 +   3.6s]  predictor -> commander  prediction  {\"object\": \"cup\", \"area\": \"right\", \"table_version\": 1, \"feasible\": false, \"reason\": \"area_occupied\", \"blocking\": [\"bottle\"], \"suggested_clearing\": {\"move\": \"bottle\", \"to_area\": \"ne\n[06 +   3.6s]  predictor -> commander  prediction  {\"object\": \"bottle\", \"area\": \"left\", \"table_version\": 1, \"feasible\": false, \"reason\": \"area_occupied\", \"blocking\": [\"cup\"], \"suggested_clearing\": {\"move\": \"cup\", \"to_area\": \"near_r\n[07 +   3.6s]  predictor -> commander  prediction  {\"object\": \"bottle\", \"area\": \"right\", \"table_version\": 1, \"feasible\": true, \"reason\": \"already_there\", \"move_needed\": false, \"detail\": \"bottle is already in right\"}\n[08 +   3.6s]  predictor -> commander  prediction  {\"object\": \"cup\", \"area\": \"right\", \"table_version\": 1, \"feasible\": false, \"reason\": \"area_occupied\", \"blocking\": [\"bottle\"], \"suggested_clearing\": {\"move\": \"bottle\", \"to_area\": \"ne\n[09 +   3.6s]  commander -> arm        refusal     {\"object\": \"cup\", \"area\": \"right\", \"reason\": \"area_occupied\"}\n[10 +   3.6s]  predictor -> commander  prediction  {\"object\": \"bottle\", \"area\": \"left\", \"table_version\": 1, \"feasible\": false, \"reason\": \"area_occupied\", \"blocking\": [\"cup\"], \"suggested_clearing\": {\"move\": \"cup\", \"to_area\": \"near_r\n[11 +   3.6s]  commander -> arm        refusal     {\"object\": \"bottle\", \"area\": \"left\", \"reason\": \"area_occupied\"}\n[12 +   4.8s]    tracker -> all        observation {\"version\": 1, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.5545, \"y\": 0.2969, \"confidence\": 0.95, \"area\": \"right\", \"moved_since_last_look_cm\": 0.6, \"stable\": true, \"looks\": 2\n[13 +   4.8s]  predictor -> commander  prediction  {\"object\": \"bottle\", \"area\": \"left\", \"table_version\": 1, \"feasible\": false, \"reason\": \"area_occupied\", \"blocking\": [\"cup\"], \"suggested_clearing\": {\"move\": \"cup\", \"to_area\": \"near_r\n[14 +   4.8s]  predictor -> commander  prediction  {\"object\": \"cup\", \"area\": \"right\", \"table_version\": 1, \"feasible\": false, \"reason\": \"area_occupied\", \"blocking\": [\"bottle\"], \"suggested_clearing\": {\"move\": \"bottle\", \"to_area\": \"ne\n[15 +   4.8s] supervisor -> commander  decision    {\"still_open_and_feasible\": [[\"cup\", \"near_robot\"]]}\n[16 +  11.0s]    tracker -> all        observation {\"version\": 1, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.5565, \"y\": 0.3001, \"confidence\": 0.95, \"area\": \"right\", \"moved_since_last_look_cm\": 0.4, \"stable\": true, \"looks\": 3\n[17 +  11.0s]  predictor -> commander  prediction  {\"object\": \"cup\", \"area\": \"left\", \"table_version\": 1, \"feasible\": true, \"reason\": \"already_there\", \"move_needed\": false, \"detail\": \"cup is already in left\"}\n[18 +  11.0s]  predictor -> commander  prediction  {\"object\": \"cup\", \"area\": \"near_robot\", \"table_version\": 1, \"feasible\": true, \"reason\": \"ok\", \"move_needed\": true, \"target\": [0.32, 0.36], \"p_success\": 0.95, \"expected_seconds\": 26\n[19 +  11.0s]     policy -> commander  refusal     {\"object\": \"cup\", \"area\": \"left\", \"reason\": \"first do the clearing move the Predictor suggested: move the cup to near_robot; after it the blocked requests can be done\"}\n[20 +  11.0s]  predictor -> commander  prediction  {\"object\": \"bottle\", \"area\": \"right\", \"table_version\": 1, \"feasible\": true, \"reason\": \"already_there\", \"move_needed\": false, \"detail\": \"bottle is already in right\"}\n[21 +  11.0s]  predictor -> commander  prediction  {\"object\": \"bottle\", \"area\": \"right\", \"table_version\": 1, \"feasible\": true, \"reason\": \"already_there\", \"move_needed\": false, \"detail\": \"bottle is already in right\"}\n[22 +  11.0s]     policy -> commander  refusal     {\"object\": \"bottle\", \"area\": \"right\", \"reason\": \"first do the clearing move the Predictor suggested: move the cup to near_robot; after it the blocked requests can be done\"}\n[23 +  11.0s]  predictor -> commander  prediction  {\"object\": \"cup\", \"area\": \"near_robot\", \"table_version\": 1, \"feasible\": true, \"reason\": \"ok\", \"move_needed\": true, \"target\": [0.32, 0.36], \"p_success\": 0.95, \"expected_seconds\": 26\n[24 +  11.0s]  commander -> arm        action      {\"object\": \"cup\", \"area\": \"near_robot\", \"from\": [0.38, 0.621], \"to\": [0.32, 0.36]}\n[25 +  11.0s]    tracker -> all        observation {\"version\": 2, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.5566, \"y\": 0.3077, \"confidence\": 0.95, \"area\": \"right\", \"moved_since_last_look_cm\": 0.8, \"stable\": true, \"looks\": 4\n[26 +  11.0s]        arm -> commander  result      {\"success\": true, \"object\": \"cup\", \"requested_area\": \"near_robot\", \"arm_message\": \"ok\", \"camera_after\": [0.3197, 0.3586], \"area_after\": \"near_robot\", \"still_to_do\": [{\"object\": \"bo\n[27 +  11.0s]  predictor -> commander  prediction  {\"object\": \"bottle\", \"area\": \"left\", \"table_version\": 2, \"feasible\": true, \"reason\": \"ok\", \"move_needed\": true, \"target\": [0.38, 0.62], \"p_success\": 0.95, \"expected_seconds\": 26.0,\n[28 +  11.0s]  commander -> arm        action      {\"object\": \"bottle\", \"area\": \"left\", \"from\": [0.557, 0.308], \"to\": [0.38, 0.62]}\n[29 +  11.0s]    tracker -> all        observation {\"version\": 3, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.3895, \"y\": 0.627, \"confidence\": 0.95, \"area\": \"left\", \"moved_since_last_look_cm\": 36.0, \"stable\": false, \"looks\": 5\n[30 +  11.0s]        arm -> commander  result      {\"success\": true, \"object\": \"bottle\", \"requested_area\": \"left\", \"arm_message\": \"ok\", \"camera_after\": [0.3895, 0.627], \"area_after\": \"left\", \"still_to_do\": [{\"object\": \"cup\", \"area\"\n[31 +  11.0s]  predictor -> commander  prediction  {\"object\": \"cup\", \"area\": \"right\", \"table_version\": 3, \"feasible\": true, \"reason\": \"ok\", \"move_needed\": true, \"target\": [0.55, 0.3], \"p_success\": 0.95, \"expected_seconds\": 26.0, \"b\n[32 +  11.0s]  commander -> arm        action      {\"object\": \"cup\", \"area\": \"right\", \"from\": [0.315, 0.366], \"to\": [0.55, 0.3]}\n[33 +  11.0s]    tracker -> all        observation {\"version\": 4, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.3897, \"y\": 0.6315, \"confidence\": 0.95, \"area\": \"left\", \"moved_since_last_look_cm\": 0.5, \"stable\": true, \"looks\": 6}\n[34 +  11.0s]        arm -> commander  result      {\"success\": true, \"object\": \"cup\", \"requested_area\": \"right\", \"arm_message\": \"ok\", \"camera_after\": [0.5487, 0.2978], \"area_after\": \"right\"}\n[35 +  12.8s]    tracker -> all        observation {\"version\": 4, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.3793, \"y\": 0.6289, \"confidence\": 0.95, \"area\": \"left\", \"moved_since_last_look_cm\": 1.1, \"stable\": true, \"looks\": 7}\n[36 +  12.8s]  commander -> reporter   report      {\"text\": \"左邊有個杯子，右邊有個瓶子。然後把杯子移到靠近機器人的地方，然後把瓶子移到左邊，最後把杯子移到右邊。所有的動作都成功完成了。\", \"problems\": []}"
+  },
+  {
+   "id": "h3_swap_places",
+   "mode": "team",
+   "rep": 1,
+   "task": "把左邊那個和右邊那個對調",
+   "seconds": 12.1,
+   "tool_calls": [
+    [
+     "predict_move",
+     {
+      "object": "cup",
+      "area": "left"
+     }
+    ],
+    [
+     "predict_move",
+     {
+      "area": "right",
+      "object": "cup"
+     }
+    ],
+    [
+     "predict_move",
+     {
+      "area": "left",
+      "object": "bottle"
+     }
+    ],
+    [
+     "predict_move",
+     {
+      "area": "right",
+      "object": "bottle"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "object": "cup",
+      "area": "right"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "object": "bottle",
+      "area": "left"
+     }
+    ],
+    [
+     "observe_table",
+     {}
+    ],
+    [
+     "predict_move",
+     {
+      "object": "cup",
+      "area": "left"
+     }
+    ],
+    [
+     "predict_move",
+     {
+      "object": "cup",
+      "area": "near_robot"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "object": "cup",
+      "area": "left"
+     }
+    ],
+    [
+     "predict_move",
+     {
+      "object": "bottle",
+      "area": "right"
+     }
+    ],
+    [
+     "predict_move",
+     {
+      "object": "bottle",
+      "area": "right"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "object": "bottle",
+      "area": "right"
+     }
+    ],
+    [
+     "predict_move",
+     {
+      "object": "cup",
+      "area": "near_robot"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "object": "cup",
+      "area": "near_robot"
+     }
+    ],
+    [
+     "predict_move",
+     {
+      "object": "bottle",
+      "area": "left"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "object": "bottle",
+      "area": "left"
+     }
+    ],
+    [
+     "predict_move",
+     {
+      "object": "cup",
+      "area": "right"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "object": "cup",
+      "area": "right"
+     }
+    ]
+   ],
+   "n_tool_calls": 19,
+   "refused": [
+    "first do the clearing move the Predictor suggested: move the cup to near_robot; after it the blocked requests can be don",
+    "first do the clearing move the Predictor suggested: move the cup to near_robot; after it the blocked requests can be don"
+   ],
+   "moves": 7,
+   "answer": "左邊有個杯子，右邊有個瓶子。然後把杯子移到靠近機器人的地方，然後把瓶子移到左邊，最後把杯子移到右邊。所有的動作都成功完成了。",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": "[01 +   0.0s]       user -> commander  request     {\"task\": \"把左邊那個和右邊那個對調\", \"objects\": [], \"areas\": [\"left\", \"right\"], \"keep\": []}\n[02 +   3.0s]    tracker -> all        observation {\"version\": 1, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.5542, \"y\": 0.2961, \"confidence\": 0.95, \"area\": \"right\", \"moved_since_last_look_cm\": 0.0, \"stable\": false, \"looks\": \n[03 +   3.0s]     parser -> commander  decision    {\"objects\": [\"bottle\", \"cup\"], \"areas\": [\"left\", \"right\"], \"requested\": {\"bottle\": \"left\", \"cup\": \"right\"}}\n[04 +   3.0s]  predictor -> commander  prediction  {\"object\": \"cup\", \"area\": \"left\", \"table_version\": 1, \"feasible\": true, \"reason\": \"already_there\", \"move_needed\": false, \"detail\": \"cup is already in left\"}\n[05 +   3.0s]  predictor -> commander  prediction  {\"object\": \"cup\", \"area\": \"right\", \"table_version\": 1, \"feasible\": false, \"reason\": \"area_occupied\", \"blocking\": [\"bottle\"], \"suggested_clearing\": {\"move\": \"bottle\", \"to_area\": \"ne\n[06 +   3.0s]  predictor -> commander  prediction  {\"object\": \"bottle\", \"area\": \"left\", \"table_version\": 1, \"feasible\": false, \"reason\": \"area_occupied\", \"blocking\": [\"cup\"], \"suggested_clearing\": {\"move\": \"cup\", \"to_area\": \"near_r\n[07 +   3.0s]  predictor -> commander  prediction  {\"object\": \"bottle\", \"area\": \"right\", \"table_version\": 1, \"feasible\": true, \"reason\": \"already_there\", \"move_needed\": false, \"detail\": \"bottle is already in right\"}\n[08 +   3.0s]  predictor -> commander  prediction  {\"object\": \"cup\", \"area\": \"right\", \"table_version\": 1, \"feasible\": false, \"reason\": \"area_occupied\", \"blocking\": [\"bottle\"], \"suggested_clearing\": {\"move\": \"bottle\", \"to_area\": \"ne\n[09 +   3.0s]  commander -> arm        refusal     {\"object\": \"cup\", \"area\": \"right\", \"reason\": \"area_occupied\"}\n[10 +   3.0s]  predictor -> commander  prediction  {\"object\": \"bottle\", \"area\": \"left\", \"table_version\": 1, \"feasible\": false, \"reason\": \"area_occupied\", \"blocking\": [\"cup\"], \"suggested_clearing\": {\"move\": \"cup\", \"to_area\": \"near_r\n[11 +   3.0s]  commander -> arm        refusal     {\"object\": \"bottle\", \"area\": \"left\", \"reason\": \"area_occupied\"}\n[12 +   4.1s]    tracker -> all        observation {\"version\": 1, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.5524, \"y\": 0.3046, \"confidence\": 0.95, \"area\": \"right\", \"moved_since_last_look_cm\": 0.9, \"stable\": true, \"looks\": 2\n[13 +   4.1s]  predictor -> commander  prediction  {\"object\": \"bottle\", \"area\": \"left\", \"table_version\": 1, \"feasible\": false, \"reason\": \"area_occupied\", \"blocking\": [\"cup\"], \"suggested_clearing\": {\"move\": \"cup\", \"to_area\": \"near_r\n[14 +   4.1s]  predictor -> commander  prediction  {\"object\": \"cup\", \"area\": \"right\", \"table_version\": 1, \"feasible\": false, \"reason\": \"area_occupied\", \"blocking\": [\"bottle\"], \"suggested_clearing\": {\"move\": \"bottle\", \"to_area\": \"ne\n[15 +   4.1s] supervisor -> commander  decision    {\"still_open_and_feasible\": [[\"cup\", \"near_robot\"]]}\n[16 +  10.3s]    tracker -> all        observation {\"version\": 1, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.5554, \"y\": 0.2989, \"confidence\": 0.95, \"area\": \"right\", \"moved_since_last_look_cm\": 0.6, \"stable\": true, \"looks\": 3\n[17 +  10.3s]  predictor -> commander  prediction  {\"object\": \"cup\", \"area\": \"left\", \"table_version\": 1, \"feasible\": true, \"reason\": \"already_there\", \"move_needed\": false, \"detail\": \"cup is already in left\"}\n[18 +  10.3s]  predictor -> commander  prediction  {\"object\": \"cup\", \"area\": \"near_robot\", \"table_version\": 1, \"feasible\": true, \"reason\": \"ok\", \"move_needed\": true, \"target\": [0.32, 0.36], \"p_success\": 0.95, \"expected_seconds\": 26\n[19 +  10.3s]     policy -> commander  refusal     {\"object\": \"cup\", \"area\": \"left\", \"reason\": \"first do the clearing move the Predictor suggested: move the cup to near_robot; after it the blocked requests can be done\"}\n[20 +  10.3s]  predictor -> commander  prediction  {\"object\": \"bottle\", \"area\": \"right\", \"table_version\": 1, \"feasible\": true, \"reason\": \"already_there\", \"move_needed\": false, \"detail\": \"bottle is already in right\"}\n[21 +  10.3s]  predictor -> commander  prediction  {\"object\": \"bottle\", \"area\": \"right\", \"table_version\": 1, \"feasible\": true, \"reason\": \"already_there\", \"move_needed\": false, \"detail\": \"bottle is already in right\"}\n[22 +  10.3s]     policy -> commander  refusal     {\"object\": \"bottle\", \"area\": \"right\", \"reason\": \"first do the clearing move the Predictor suggested: move the cup to near_robot; after it the blocked requests can be done\"}\n[23 +  10.3s]  predictor -> commander  prediction  {\"object\": \"cup\", \"area\": \"near_robot\", \"table_version\": 1, \"feasible\": true, \"reason\": \"ok\", \"move_needed\": true, \"target\": [0.32, 0.36], \"p_success\": 0.95, \"expected_seconds\": 26\n[24 +  10.3s]  commander -> arm        action      {\"object\": \"cup\", \"area\": \"near_robot\", \"from\": [0.373, 0.613], \"to\": [0.32, 0.36]}\n[25 +  10.3s]    tracker -> all        observation {\"version\": 2, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.5457, \"y\": 0.3071, \"confidence\": 0.95, \"area\": \"right\", \"moved_since_last_look_cm\": 1.3, \"stable\": true, \"looks\": 4\n[26 +  10.3s]        arm -> commander  result      {\"success\": true, \"object\": \"cup\", \"requested_area\": \"near_robot\", \"arm_message\": \"ok\", \"camera_after\": [0.3217, 0.3586], \"area_after\": \"near_robot\", \"still_to_do\": [{\"object\": \"bo\n[27 +  10.3s]  predictor -> commander  prediction  {\"object\": \"bottle\", \"area\": \"left\", \"table_version\": 2, \"feasible\": true, \"reason\": \"ok\", \"move_needed\": true, \"target\": [0.38, 0.62], \"p_success\": 0.95, \"expected_seconds\": 26.0,\n[28 +  10.3s]  commander -> arm        action      {\"object\": \"bottle\", \"area\": \"left\", \"from\": [0.546, 0.307], \"to\": [0.38, 0.62]}\n[29 +  10.3s]    tracker -> all        observation {\"version\": 3, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.391, \"y\": 0.6134, \"confidence\": 0.95, \"area\": \"left\", \"moved_since_last_look_cm\": 34.3, \"stable\": false, \"looks\": 5\n[30 +  10.3s]        arm -> commander  result      {\"success\": true, \"object\": \"bottle\", \"requested_area\": \"left\", \"arm_message\": \"ok\", \"camera_after\": [0.391, 0.6134], \"area_after\": \"left\", \"still_to_do\": [{\"object\": \"cup\", \"area\"\n[31 +  10.3s]  predictor -> commander  prediction  {\"object\": \"cup\", \"area\": \"right\", \"table_version\": 3, \"feasible\": true, \"reason\": \"ok\", \"move_needed\": true, \"target\": [0.55, 0.3], \"p_success\": 0.95, \"expected_seconds\": 26.0, \"b\n[32 +  10.3s]  commander -> arm        action      {\"object\": \"cup\", \"area\": \"right\", \"from\": [0.315, 0.356], \"to\": [0.55, 0.3]}\n[33 +  10.3s]    tracker -> all        observation {\"version\": 4, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.383, \"y\": 0.6152, \"confidence\": 0.95, \"area\": \"left\", \"moved_since_last_look_cm\": 0.8, \"stable\": true, \"looks\": 6},\n[34 +  10.3s]        arm -> commander  result      {\"success\": true, \"object\": \"cup\", \"requested_area\": \"right\", \"arm_message\": \"ok\", \"camera_after\": [0.5396, 0.2948], \"area_after\": \"right\"}\n[35 +  12.1s]    tracker -> all        observation {\"version\": 4, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.3795, \"y\": 0.6147, \"confidence\": 0.95, \"area\": \"left\", \"moved_since_last_look_cm\": 0.4, \"stable\": true, \"looks\": 7}\n[36 +  12.1s]  commander -> reporter   report      {\"text\": \"左邊有個杯子，右邊有個瓶子。然後把杯子移到靠近機器人的地方，然後把瓶子移到左邊，最後把杯子移到右邊。所有的動作都成功完成了。\", \"problems\": []}"
+  }
+ ]
+}

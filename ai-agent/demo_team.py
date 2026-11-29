@@ -47,7 +47,13 @@ POLICY = [(r"^there is no", "桌上沒有這個東西"), (r"is not an area", "�
 REASON = {"area_occupied": "目標位置被占住", "out_of_reach": "超出手臂可及範圍（0.80 m）",
           "not_on_table": "桌上沒有這個東西", "already_there": "已經在那裡", "ok": "可行"}
 WHO = {"user": "使用者", "tracker": "Tracker", "predictor": "Predictor", "commander": "Commander",
-       "arm": "手臂", "policy": "安全規則", "supervisor": "Supervisor"}
+       "arm": "手臂", "policy": "安全規則", "supervisor": "Supervisor", "reporter": "事實檢查"}
+# TableTeam.fact_check problems, for the line shown when a report is replaced
+PROBLEM = [(r"leaves out the (\w+)", "漏了{}"), (r"camera's position", "把物體的位置說成攝影機的位置"),
+           (r"says the (\w+) could not move", "說{}不能移動，其實已經移好"),
+           (r"says the (\w+) is in", "說錯{}在哪裡"), (r"claims a move of the (\w+)", "說{}移好了，其實沒有"),
+           (r"numbers not in", "有不是量到的數字"), (r"mentions tools", "提到工具名稱"),
+           (r"no final answer", "沒有寫出回報")]
 
 
 def zh(v):
@@ -67,9 +73,20 @@ def pad(text, width):
     return " " * max(0, width - cols) + text
 
 
+def problem_zh(problem):
+    for pattern, text in PROBLEM:
+        m = re.search(pattern, problem)
+        if m:
+            return text.format(*(zh(g) for g in m.groups()))
+    return "內容和結果不符"
+
+
 def describe(note):
     """One readable Chinese line per message on the board (None: not shown)."""
     c, k = note.content, note.kind
+    if k == "report" and note.sender == "reporter" and c.get("replaced_because"):
+        why = "、".join(dict.fromkeys(problem_zh(p) for p in c["replaced_because"]))
+        return f"Commander 的回報{why}，改用相機和手臂的實際結果"
     if k == "request":
         return f"指令：{c['task']}"
     if k == "observation":
@@ -102,14 +119,17 @@ def describe(note):
 
 
 def watch(board, stop):
-    shown = 0
+    shown, last = 0, None
     while not stop.is_set() or shown < len(board.notes):
         while shown < len(board.notes):
             note = board.notes[shown]
             shown += 1
             line = describe(note)
             if line:
-                print(f"  {pad(WHO.get(note.sender, note.sender), 10)} │ {line}", flush=True)
+                out = f"  {pad(WHO.get(note.sender, note.sender), 10)} │ {line}"
+                if out != last:   # the same check twice in a row reads like a glitch on screen
+                    print(out, flush=True)
+                last = out
         time.sleep(0.2)
 
 

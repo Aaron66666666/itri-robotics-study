@@ -257,6 +257,8 @@ class TableTeam:
                 where = f"，相機量到的位置 ({pos[0]:.3f}, {pos[1]:.3f})" if pos else ""
                 parts.append(f"{zo(c['object'])}放到{za(c['requested_area'])}："
                              + ("成功" if c["success"] else f"失敗（{c.get('arm_message', '')}）") + where + "。")
+            elif n.kind == "prediction" and n.content.get("reason") == "already_there":
+                parts.append(f"{zo(n.content['object'])}已經在{za(n.content['area'])}，不需要移動。")
             elif n.kind == "prediction" and not n.content.get("feasible"):
                 c = n.content
                 b = "、".join(zo(x) for x in c.get("blocking", [])) or "其他物體"
@@ -307,12 +309,35 @@ class TableTeam:
                 said = {a for a, w in self.AREA_WORDS.items() if any(x in rest for x in w)}
                 if said and now[o] not in said:
                     problems.append(f"says the {o} is in {sorted(said)}, the camera sees it in {now[o]}")
+        # 「桌面上的物品有杯子」 must name everything the camera sees (Llama left out
+        # the bottle in the 2026-11-28/29 demo).
+        for sentence in re.split(r"[。！\n；;]", text):
+            if not re.search(r"(桌上|桌面上|桌子上)(的物品|的東西|的物體)?(有|是|：|:)", sentence):
+                continue
+            named = {o for o, zh in self.ZH_OBJ.items() if zh in sentence}
+            missing = sorted(o for o in now if o in self.ZH_OBJ and o not in named)
+            if named and missing:
+                problems.append(f"lists the table but leaves out the {', '.join(missing)}")
+        # The camera is fixed; a position next to it is an object's (same demo:
+        # 「目前攝影機的位置是 (0.5511, 0.2838)」, the cup's position).
+        if re.search(r"(攝影機|相機|鏡頭)的?(位置|座標)", text):
+            problems.append("calls an object's position the camera's position")
         ok_objs = {n.content["object"] for n in self.board.notes if n.kind == "result" and n.content["success"]}
         for o, zh in self.ZH_OBJ.items():
             for sentence in re.split(r"[。！\n；;]", text):
                 if zh in sentence and re.search(moved, sentence) and not re.search(negated, sentence) \
                         and o not in ok_objs:
                     problems.append(f"claims a move of the {o} without a successful move")
+                    break
+        # ...and the other way round: 「杯子原本在右邊，不能移動」 after the cup was moved
+        # (2026-11-29 demo). A sentence that also says it worked in the end is fine.
+        unmoved = r"(不能|無法|沒有|沒能|未能|不可以)(被)?(移動|移|動|搬|放)"
+        for o, zh in self.ZH_OBJ.items():
+            if o not in ok_objs:
+                continue
+            for sentence in re.split(r"[。！\n；;]", text):
+                if zh in sentence and re.search(unmoved, sentence) and not re.search(moved + r"|後來|之後|最後", sentence):
+                    problems.append(f"says the {o} could not move, but it was moved")
                     break
         return problems
 
