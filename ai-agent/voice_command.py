@@ -14,10 +14,7 @@ demo_team.py.
 """
 
 import argparse
-import shutil
-import subprocess
 import sys
-import tempfile
 import threading
 import time
 from pathlib import Path
@@ -25,20 +22,10 @@ from pathlib import Path
 HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE))
 from demo_team import TM5S, watch  # noqa: E402
-from eval_voice import transcribe  # noqa: E402
+from eval_voice import record, transcribe  # noqa: E402
 from robot_agent.arm_tools import FakeArm, GazeboArm  # noqa: E402
 from robot_agent.llm import OllamaChat  # noqa: E402
 from robot_agent.team.commander import TableTeam  # noqa: E402
-
-
-def record(seconds: float) -> str:
-    if not shutil.which("parecord"):
-        sys.exit("parecord not found: sudo apt install pulseaudio-utils")
-    path = tempfile.mktemp(suffix=".wav")
-    print(f"錄音 {seconds:.0f} 秒，請說話……", flush=True)
-    subprocess.run(["timeout", "-s", "INT", str(seconds), "parecord", "--channels=1", "--rate=16000",
-                    "--format=s16le", "--file-format=wav", path])
-    return path
 
 
 def main():

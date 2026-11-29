@@ -451,6 +451,7 @@ Gazebo 實機（相機 + YOLO + 真的夾取，每句 1 次，12:15–13:00）�
 
 - **語音辨識**（`ai-agent/robot_agent/voice.py`）：faster-whisper small，在本機 CPU 執行（獨立的 `~/voice_venv`，不和 Gazebo、訓練搶顯示卡）；把桌面用詞（杯子、瓶子、左邊……）當提示詞，輸出轉成正體字。faster-whisper 內建的音檔讀取和 PyAV 版本不相容，改成自己讀 WAV 並轉成 16 kHz。
 - **使用**：`voice_command.py --mic 4`（WSLg 的麥克風，`parecord` 錄音）或 `--wav 檔案`；`--asr-only` 只顯示辨識結果，用來測麥克風。
+  - ⚠ 更正（2026-11-29）：`--mic` 後面的數字是錄音秒數，不是裝置編號。原本的錄音方式在「請說話」之後才開始等 `parecord` 啟動，`parecord` 啟動慢時會少錄開頭（實測一次：要求 2 秒只錄到 0.78 秒，之後幾次沒有再出現）；改成等聲音開始進來才顯示「請說話」，錄到幾乎靜音時提醒檢查 Windows 的麥克風權限。真人 10 句測試：`eval_voice.py --record 資料夾`。
 - **測試音檔**：Windows 內建的中文語音（Microsoft Hanhan，zh-TW）合成 10 句指令（`voice_clips/`），涵蓋原本的指令和交換、用位置指物體、數量。
 
 ### 結果（`eval_voice.py`，假桌面）

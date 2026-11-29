@@ -261,3 +261,21 @@ def test_demo_says_why_a_report_was_replaced():
                 {"text": "…", "replaced_because": ["lists the table but leaves out the bottle",
                                                    "calls an object's position the camera's position"]})
     assert describe(note) == "Commander 的回報漏了瓶子、把物體的位置說成攝影機的位置，改用相機和手臂的實際結果"
+
+
+def test_voice_silence_check(tmp_path):
+    import array
+    import wave
+    from eval_voice import SILENT_PEAK, wav_peak
+
+    def wav(name, samples):
+        with wave.open(str(tmp_path / name), "w") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(16000)
+            w.writeframes(array.array("h", samples).tobytes())
+        return tmp_path / name
+    assert wav_peak(wav("zeros.wav", [0] * 1600)) == 0
+    assert wav_peak(wav("empty.wav", [])) == 0
+    assert wav_peak(wav("noise.wav", [120, -200, 90] * 500)) < SILENT_PEAK
+    assert wav_peak(wav("speech.wav", [0, 6000, -32768, 4000] * 400)) == 32768 > SILENT_PEAK
