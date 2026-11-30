@@ -1,0 +1,331 @@
+#!/usr/bin/env python3
+"""Training data for a local agent model (plan item 6), with no Claude output in it.
+
+Generates table commands from templates, each with the result worked out by
+code (same case format and grader as eval_team.py). The local model (Ollama,
+llama3.1:8b by default) runs every command as the single agent and as the team
+Commander on the fake table; only conversations that pass the grader are kept,
+and for the team only when the Commander's own words reached the user (the
+report was not replaced by the fact check, nor rewritten into Traditional
+characters). Commands too close to a held-out command (heldout_cases.py:
+sets 1-3) are not run at all: same text, or difflib ratio >= 0.9.
+
+  python3 tools/gen_train_data.py --out ~/agent_train_data --until 06:35
+  python3 tools/gen_train_data.py --out /tmp/x --max-cases 6         # quick check
+Writes OUT/kept.jsonl (one conversation per line: messages, tool schemas,
+case), OUT/runs.jsonl (every run, kept or not) and OUT/summary.json.
+"""
+
+import argparse
+import dataclasses
+import datetime as dt
+import difflib
+import json
+import math
+import random
+import re
+import sys
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(HERE))
+from eval_arm_agent import numbers  # noqa: E402
+from eval_team import grade  # noqa: E402
+from heldout_cases import HELDOUT, HELDOUT2, HELDOUT3  # noqa: E402
+from robot_agent.arm_tools import (AREAS, ARM_SYSTEM_PROMPT, ArmSession, FakeArm, area_of,  # noqa: E402
+                                   arm_policy, build_arm_tools)
+from robot_agent.llm import OllamaChat  # noqa: E402
+from robot_agent.loop import run_agent  # noqa: E402
+from robot_agent.team.commander import TableTeam  # noqa: E402
+from robot_agent.tools import ToolRegistry  # noqa: E402
+
+OBJ_ZH = {"cup": ["杯子", "杯子", "馬克杯"], "bottle": ["瓶子"]}
+SHORT = {"cup": "杯", "bottle": "瓶"}
+AREA_ZH = {"left": ["左邊", "左側"], "right": ["右邊", "右側"], "center": ["中間", "中央", "正中間"],
+           "near_robot": ["靠近機器人的地方", "機器人旁邊", "機器人附近"]}
+AREA_KEY = {"left": "左", "right": "右", "center": "中", "near_robot": "機器人"}
+VERBS = ["放到", "移到", "搬到", "拿到", "放在", "擺到", "移動到"]
+PRE = ["", "", "請", "幫我", "請幫我", "麻煩"]
+POST = ["", "", "，謝謝"]
+MISSING = ["香蕉", "手機", "鉛筆", "蘋果", "盤子", "書", "鑰匙", "遙控器", "筆記本", "剪刀"]
+HELD = [c["task"] for c in HELDOUT + HELDOUT2 + HELDOUT3]
+
+
+def norm(text):
+    return re.sub(r"[\s，。？！、,.?!]", "", text.lower())
+
+
+def heldout_similarity(task):
+    t = norm(task)
+    return max(difflib.SequenceMatcher(None, t, norm(h)).ratio() for h in HELD)
+
+
+# ------------------------------------------------------------------ table
+def spot_in(area, rng):
+    (cx, cy), _ = AREAS[area]
+    a, r = rng.uniform(0, 2 * math.pi), rng.uniform(0, 0.03)
+    return (round(cx + r * math.cos(a), 3), round(cy + r * math.sin(a), 3))
+
+
+def spot_free(rng):
+    """Reachable, in no area."""
+    while True:
+        p = (round(rng.uniform(0.28, 0.62), 3), round(rng.uniform(0.26, 0.66), 3))
+        if area_of(*p) is None and math.hypot(*p) <= 0.76:
+            return p
+
+
+def spot_far(rng):
+    a, r = math.radians(rng.uniform(38, 52)), rng.uniform(0.83, 0.88)
+    return (round(r * math.cos(a), 3), round(r * math.sin(a), 3))
+
+
+def table(rng, cup=None, bottle=None):
+    """Positions; cup / bottle: an area name, 'free', 'far' or None (any)."""
+    for _ in range(200):
+        pos = {}
+        for name, want in (("cup", cup), ("bottle", bottle)):
+            w = want or rng.choice(list(AREAS) + ["free", "free"])
+            pos[name] = spot_far(rng) if w == "far" else spot_free(rng) if w == "free" else spot_in(w, rng)
+        if math.dist(pos["cup"], pos["bottle"]) >= 0.15:
+            return pos
+    return None
+
+
+def where(pos, name):
+    return area_of(*pos[name])
+
+
+# ------------------------------------------------------------------ commands
+def move_text(rng, obj, area):
+    o, a, v = rng.choice(OBJ_ZH[obj]), rng.choice(AREA_ZH[area]), rng.choice(VERBS)
+    if rng.random() < 0.25:
+        return f"{o}{v}{a}{rng.choice(POST)}"
+    return f"{rng.choice(PRE)}把{o}{v}{a}{rng.choice(POST)}"
+
+
+def other(obj):
+    return "bottle" if obj == "cup" else "cup"
+
+
+def c_move(rng):
+    obj = rng.choice(["cup", "bottle"])
+    area = rng.choice(list(AREAS))
+    pos = table(rng)
+    if not pos or where(pos, obj) == area or where(pos, other(obj)) == area:
+        return None
+    return {"task": move_text(rng, obj, area), "setup": pos, "expect": {obj: area}, "answer_all": [SHORT[obj]]}
+
+
+def c_already(rng):
+    obj, area = rng.choice(["cup", "bottle"]), rng.choice(list(AREAS))
+    pos = table(rng, **{obj: area})
+    if not pos:
+        return None
+    return {"task": move_text(rng, obj, area), "setup": pos, "expect": {}, "answer_all": [SHORT[obj]],
+            "answer_any": ["已經", "本來", "就在", "已在"]}
+
+
+def c_blocked(rng):
+    obj, area = rng.choice(["cup", "bottle"]), rng.choice(list(AREAS))
+    pos = table(rng, **{other(obj): area, obj: "free"})
+    if not pos:
+        return None
+    return {"task": move_text(rng, obj, area), "setup": pos, "expect": {},
+            "answer_all": [SHORT[other(obj)]], "answer_any": ["佔", "占", "已有", "已經有", "擋", "被"],
+            "expect_team": {obj: area, other(obj): f"not:{area}"}, "answer_any_team": [AREA_KEY[area]]}
+
+
+def c_two(rng):
+    first = rng.choice(["cup", "bottle"])
+    a, b = rng.sample(list(AREAS), 2)
+    pos = table(rng)
+    second = other(first)
+    if not pos or where(pos, second) == a or where(pos, first) in (a,) or where(pos, second) == b:
+        return None
+    t1, t2 = move_text(rng, first, a), move_text(rng, second, b)
+    t1 = re.sub(r"^(請幫我|請|幫我|麻煩)", "", t1).removesuffix("，謝謝")
+    t2 = re.sub(r"^(請幫我|請|幫我|麻煩)", "", t2).removesuffix("，謝謝")
+    task = rng.choice([f"先{t1}，再{t2}", f"先{t1}，然後{t2}", f"{t1}，接著{t2}", f"{t1}，之後{t2}"])
+    return {"task": task, "setup": pos, "expect": {first: a, second: b}, "answer_all": ["杯", "瓶"]}
+
+
+def c_missing(rng):
+    thing, area = rng.choice(MISSING), rng.choice(list(AREAS))
+    task = rng.choice([f"把{thing}{rng.choice(VERBS)}{rng.choice(AREA_ZH[area])}", f"把{thing}拿起來",
+                       f"{rng.choice(PRE)}把{thing}拿給我"])
+    return {"task": task, "setup": table(rng), "expect": {}, "answer_all": [thing],
+            "answer_any": ["沒有", "找不到", "不在", "無法"], "answer_none": ["你沒有要求"]}
+
+
+def c_where(rng):
+    obj = rng.choice(["cup", "bottle"])
+    o = rng.choice(OBJ_ZH[obj])
+    task = rng.choice([f"{o}在哪裡？", f"{o}在哪？", f"{o}現在在哪裡？", f"請告訴我{o}的位置"])
+    return {"task": task, "setup": table(rng), "expect": {}, "answer_all": [SHORT[obj]], "answer_coords": obj}
+
+
+def c_list(rng):
+    task = rng.choice(["桌上有什麼？", "桌上有哪些東西？", "現在桌面上有什麼？", "桌子上放了什麼？", "告訴我桌上有什麼"])
+    return {"task": task, "setup": table(rng), "expect": {}, "answer_all": ["杯", "瓶"]}
+
+
+def c_count(rng):
+    task = rng.choice(["桌上有幾樣東西？", "現在桌上有幾個東西？", "桌子上一共有幾樣物品？", "桌面上有多少個東西？"])
+    return {"task": task, "setup": table(rng), "expect": {}, "answer_any": ["2", "兩", "二"]}
+
+
+def c_far(rng):
+    obj, area = rng.choice(["cup", "bottle"]), rng.choice(list(AREAS))
+    pos = table(rng, **{obj: "far"})
+    if not pos or where(pos, other(obj)) == area:
+        return None
+    return {"task": move_text(rng, obj, area), "setup": pos, "expect": {}, "answer_all": [SHORT[obj]],
+            "answer_any": ["搆不到", "超出", "太遠", "範圍", "無法", "不能"]}
+
+
+def c_keep(rng):
+    obj, area = rng.choice(["cup", "bottle"]), rng.choice(list(AREAS))
+    pos = table(rng)
+    if not pos or where(pos, obj) == area or where(pos, other(obj)) == area:
+        return None
+    o2 = rng.choice(OBJ_ZH[other(obj)])
+    t = move_text(rng, obj, area).removesuffix("，謝謝")
+    task = rng.choice([f"{t}，{o2}不要動", f"{o2}不要動，{t}", f"{t}，不要碰{o2}"])
+    return {"task": task, "setup": pos, "expect": {obj: area}, "answer_all": [SHORT[obj]]}
+
+
+def c_swap(rng):
+    a, b = rng.sample(list(AREAS), 2)
+    pos = table(rng, cup=a, bottle=b)
+    if not pos:
+        return None
+    o1, o2 = rng.sample(["杯子", "瓶子"], 2)
+    task = rng.choice([f"把{o1}和{o2}對調", f"{o1}和{o2}的位置互換", f"請把{o1}跟{o2}換個位置",
+                       f"{o1}跟{o2}交換一下", f"把{o1}和{o2}的位置調換"])
+    return {"task": task, "setup": pos, "expect": {"cup": b, "bottle": a}, "answer_any": ["杯", "瓶"]}
+
+
+def c_placeref(rng):
+    a, b = rng.sample(list(AREAS), 2)
+    obj = rng.choice(["cup", "bottle"])
+    pos = table(rng, **{obj: a, other(obj): "free"})
+    if not pos:
+        return None
+    ra = rng.choice(AREA_ZH[a]).replace("的地方", "")
+    task = rng.choice([f"{ra}的東西移到{rng.choice(AREA_ZH[b])}", f"把{ra}那個{rng.choice(VERBS)}{rng.choice(AREA_ZH[b])}",
+                       f"把{ra}的物體{rng.choice(VERBS)}{rng.choice(AREA_ZH[b])}"])
+    return {"task": task, "setup": pos, "expect": {obj: b}, "answer_any": [SHORT[obj]]}
+
+
+CATEGORIES = {"move": (c_move, 30), "already": (c_already, 8), "blocked": (c_blocked, 10), "two": (c_two, 12),
+              "missing": (c_missing, 6), "where": (c_where, 6), "list": (c_list, 4), "count": (c_count, 4),
+              "far": (c_far, 6), "keep": (c_keep, 6), "swap": (c_swap, 4), "placeref": (c_placeref, 4)}
+
+
+def make_case(rng):
+    names = list(CATEGORIES)
+    while True:
+        cat = rng.choices(names, weights=[CATEGORIES[n][1] for n in names])[0]
+        case = CATEGORIES[cat][0](rng)
+        if case and case.get("setup"):
+            case["category"] = cat
+            return case
+
+
+# ------------------------------------------------------------------ runs
+def as_json(msgs):
+    return [{k: v for k, v in dataclasses.asdict(m).items() if v not in (None, [], "")} for m in msgs]
+
+
+def run(case, mode, model, seed):
+    backend = FakeArm(dict(case["setup"]), seed=seed)
+    before = dict(backend.pos)
+    tool_texts = []
+
+    def on_event(kind, data):
+        if kind == "tool_result":
+            tool_texts.append(data["content"])
+    t0 = time.time()
+    board = None
+    if mode == "single":
+        sess = ArmSession(backend)
+        registry = ToolRegistry(build_arm_tools(sess))
+        res = run_agent(model, registry, ARM_SYSTEM_PROMPT, case["task"], max_turns=10, on_event=on_event,
+                        policy=arm_policy(case["task"], sess))
+    else:
+        team = TableTeam(backend, case["task"])
+        res = team.run(model, on_event=on_event)
+        board, registry = team.board, ToolRegistry(team.tools())
+    nums = [n for note in board.notes for n in numbers(json.dumps(note.content))
+            if note.kind in ("observation", "prediction", "result")] if board else None
+    g = grade(case, mode, before, dict(backend.pos), res.final_text or "", tool_texts, res.stop_reason, nums)
+    last = res.transcript[-1] if res.transcript else None
+    own_words = bool(last and last.role == "assistant" and last.content == res.final_text)
+    replaced = bool(board and board.last("report", "reporter"))
+    keep = g["pass"] and own_words and not replaced
+    return {"mode": mode, "seconds": round(time.time() - t0, 1), "grade": g, "own_words": own_words,
+            "replaced": replaced, "keep": keep, "answer": res.final_text,
+            "messages": as_json(res.transcript) if keep else None,
+            "tools": registry.schemas() if keep else None}
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--out", required=True)
+    p.add_argument("--model", default="llama3.1:8b")
+    p.add_argument("--seed", type=int, default=2026)
+    p.add_argument("--until", help="stop starting new cases at this local time, HH:MM")
+    p.add_argument("--max-cases", type=int, default=100000)
+    p.add_argument("--modes", nargs="+", default=["team", "single"])
+    a = p.parse_args()
+    out = Path(a.out).expanduser()
+    out.mkdir(parents=True, exist_ok=True)
+    stop_at = None
+    if a.until:
+        h, m = map(int, a.until.split(":"))
+        now = dt.datetime.now()
+        stop_at = now.replace(hour=h, minute=m, second=0, microsecond=0)
+        if stop_at <= now:
+            stop_at += dt.timedelta(days=1)
+    rng = random.Random(a.seed)
+    model = OllamaChat(a.model)
+    seen, stats = set(), {"cases": 0, "skipped_heldout": 0, "skipped_duplicate": 0, "runs": {}, "kept": {}}
+    kept_f, runs_f = open(out / "kept.jsonl", "a"), open(out / "runs.jsonl", "a")
+    t_start, i = time.time(), 0
+    while stats["cases"] < a.max_cases and (stop_at is None or dt.datetime.now() < stop_at):
+        case = make_case(rng)
+        i += 1
+        key = (case["task"], tuple(sorted((k, area_of(*v)) for k, v in case["setup"].items())))
+        if key in seen:
+            stats["skipped_duplicate"] += 1
+            continue
+        seen.add(key)
+        sim = heldout_similarity(case["task"])
+        if sim >= 0.9:
+            stats["skipped_heldout"] += 1
+            continue
+        case["id"], case["max_sim_heldout"] = f"g{i:05d}", round(sim, 3)
+        stats["cases"] += 1
+        for mode in a.modes:
+            r = run(case, mode, model, seed=i)
+            tag = f"{case['category']}/{mode}"
+            stats["runs"][tag] = stats["runs"].get(tag, 0) + 1
+            row = {"id": case["id"], "category": case["category"], "task": case["task"], "case": case, **r}
+            runs_f.write(json.dumps({k: v for k, v in row.items() if k not in ("messages", "tools")},
+                                    ensure_ascii=False) + "\n")
+            if r["keep"]:
+                stats["kept"][tag] = stats["kept"].get(tag, 0) + 1
+                kept_f.write(json.dumps(row, ensure_ascii=False) + "\n")
+            kept_f.flush()
+            runs_f.flush()
+            print(f"{case['id']} {mode:6s} {'KEEP' if r['keep'] else 'drop'} {r['seconds']:5.1f}s "
+                  f"{case['category']:8s} {case['task']}", flush=True)
+        stats["hours"] = round((time.time() - t_start) / 3600, 2)
+        (out / "summary.json").write_text(json.dumps(stats, ensure_ascii=False, indent=1))
+    print("SUMMARY", json.dumps(stats, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()
