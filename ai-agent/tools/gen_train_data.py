@@ -12,6 +12,9 @@ sets 1-3) are not run at all: same text, or difflib ratio >= 0.9.
 
   python3 tools/gen_train_data.py --out ~/agent_train_data --until 06:35
   python3 tools/gen_train_data.py --out /tmp/x --max-cases 6         # quick check
+A command that fails is tried again (--retries, at --retry-temperature) so that
+hard kinds of command also get a correct example; every attempt is logged, and
+attempt 0 (temperature 0) is the model's plain ability.
 Writes OUT/kept.jsonl (one conversation per line: messages, tool schemas,
 case), OUT/runs.jsonl (every run, kept or not) and OUT/summary.json.
 """
@@ -279,6 +282,8 @@ def main():
     p.add_argument("--until", help="stop starting new cases at this local time, HH:MM")
     p.add_argument("--max-cases", type=int, default=100000)
     p.add_argument("--modes", nargs="+", default=["team", "single"])
+    p.add_argument("--retries", type=int, default=3)
+    p.add_argument("--retry-temperature", type=float, default=0.7)
     a = p.parse_args()
     out = Path(a.out).expanduser()
     out.mkdir(parents=True, exist_ok=True)
@@ -291,7 +296,9 @@ def main():
             stop_at += dt.timedelta(days=1)
     rng = random.Random(a.seed)
     model = OllamaChat(a.model)
-    seen, stats = set(), {"cases": 0, "skipped_heldout": 0, "skipped_duplicate": 0, "runs": {}, "kept": {}}
+    retry_model = OllamaChat(a.model, temperature=a.retry_temperature)
+    seen, stats = set(), {"cases": 0, "skipped_heldout": 0, "skipped_duplicate": 0, "runs": {}, "kept": {},
+                          "first_try": {}, "kept_after_retry": {}}
     kept_f, runs_f = open(out / "kept.jsonl", "a"), open(out / "runs.jsonl", "a")
     t_start, i = time.time(), 0
     while stats["cases"] < a.max_cases and (stop_at is None or dt.datetime.now() < stop_at):
@@ -306,22 +313,27 @@ def main():
         if sim >= 0.9:
             stats["skipped_heldout"] += 1
             continue
-        case["id"], case["max_sim_heldout"] = f"g{i:05d}", round(sim, 3)
+        case["id"], case["max_sim_heldout"] = f"s{a.seed}-{i:05d}", round(sim, 3)
         stats["cases"] += 1
         for mode in a.modes:
-            r = run(case, mode, model, seed=i)
             tag = f"{case['category']}/{mode}"
             stats["runs"][tag] = stats["runs"].get(tag, 0) + 1
-            row = {"id": case["id"], "category": case["category"], "task": case["task"], "case": case, **r}
-            runs_f.write(json.dumps({k: v for k, v in row.items() if k not in ("messages", "tools")},
-                                    ensure_ascii=False) + "\n")
-            if r["keep"]:
-                stats["kept"][tag] = stats["kept"].get(tag, 0) + 1
-                kept_f.write(json.dumps(row, ensure_ascii=False) + "\n")
-            kept_f.flush()
-            runs_f.flush()
-            print(f"{case['id']} {mode:6s} {'KEEP' if r['keep'] else 'drop'} {r['seconds']:5.1f}s "
-                  f"{case['category']:8s} {case['task']}", flush=True)
+            for attempt in range(1 + a.retries):
+                r = run(case, mode, model if attempt == 0 else retry_model, seed=i * 10 + attempt)
+                row = {"id": case["id"], "category": case["category"], "task": case["task"], "attempt": attempt,
+                       "case": case, **r}
+                runs_f.write(json.dumps({k: v for k, v in row.items() if k not in ("messages", "tools")},
+                                        ensure_ascii=False) + "\n")
+                runs_f.flush()
+                print(f"{case['id']} {mode:6s} #{attempt} {'KEEP' if r['keep'] else 'drop'} {r['seconds']:5.1f}s "
+                      f"{case['category']:8s} {case['task']}", flush=True)
+                if r["keep"]:
+                    stats["kept"][tag] = stats["kept"].get(tag, 0) + 1
+                    which = "first_try" if attempt == 0 else "kept_after_retry"
+                    stats[which][tag] = stats[which].get(tag, 0) + 1
+                    kept_f.write(json.dumps(row, ensure_ascii=False) + "\n")
+                    kept_f.flush()
+                    break
         stats["hours"] = round((time.time() - t_start) / 3600, 2)
         (out / "summary.json").write_text(json.dumps(stats, ensure_ascii=False, indent=1))
     print("SUMMARY", json.dumps(stats, ensure_ascii=False))
