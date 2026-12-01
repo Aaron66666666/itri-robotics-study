@@ -48,9 +48,9 @@ SHORT = {"cup": "杯", "bottle": "瓶"}
 AREA_ZH = {"left": ["左邊", "左側"], "right": ["右邊", "右側"], "center": ["中間", "中央", "正中間"],
            "near_robot": ["靠近機器人的地方", "機器人旁邊", "機器人附近"]}
 AREA_KEY = {"left": "左", "right": "右", "center": "中", "near_robot": "機器人"}
-VERBS = ["放到", "移到", "搬到", "拿到", "放在", "擺到", "移動到"]
-PRE = ["", "", "請", "幫我", "請幫我", "麻煩"]
-POST = ["", "", "，謝謝"]
+VERBS = ["放到", "移到", "搬到", "拿到", "放在", "擺到", "移動到", "挪到", "送到"]
+PRE = ["", "", "請", "幫我", "請幫我", "麻煩", "可以", "能不能"]
+POST = ["", "", "，謝謝", "，麻煩了"]
 MISSING = ["香蕉", "手機", "鉛筆", "蘋果", "盤子", "書", "鑰匙", "遙控器", "筆記本", "剪刀"]
 HELD = [c["task"] for c in HELDOUT + HELDOUT2 + HELDOUT3]
 
@@ -101,11 +101,14 @@ def where(pos, name):
 
 
 # ------------------------------------------------------------------ commands
-def move_text(rng, obj, area):
+def move_text(rng, obj, area, question_ok=True):
     o, a, v = rng.choice(OBJ_ZH[obj]), rng.choice(AREA_ZH[area]), rng.choice(VERBS)
     if rng.random() < 0.25:
-        return f"{o}{v}{a}{rng.choice(POST)}"
-    return f"{rng.choice(PRE)}把{o}{v}{a}{rng.choice(POST)}"
+        return f"{o}{v}{a}{rng.choice(POST) if question_ok else ''}"
+    pre = rng.choice(PRE if question_ok else [x for x in PRE if x not in ("可以", "能不能")])
+    if pre in ("可以", "能不能"):       # a request phrased as a question (not "just tell me")
+        return f"{pre}把{o}{v}{a}{'嗎？' if pre == '可以' else '？'}"
+    return f"{pre}把{o}{v}{a}{rng.choice(POST) if question_ok else ''}"
 
 
 def other(obj):
@@ -147,7 +150,7 @@ def c_two(rng):
     second = other(first)
     if not pos or where(pos, second) == a or where(pos, first) in (a,) or where(pos, second) == b:
         return None
-    t1, t2 = move_text(rng, first, a), move_text(rng, second, b)
+    t1, t2 = move_text(rng, first, a, False), move_text(rng, second, b, False)
     t1 = re.sub(r"^(請幫我|請|幫我|麻煩)", "", t1).removesuffix("，謝謝")
     t2 = re.sub(r"^(請幫我|請|幫我|麻煩)", "", t2).removesuffix("，謝謝")
     task = rng.choice([f"先{t1}，再{t2}", f"先{t1}，然後{t2}", f"{t1}，接著{t2}", f"{t1}，之後{t2}"])
@@ -194,7 +197,7 @@ def c_keep(rng):
     if not pos or where(pos, obj) == area or where(pos, other(obj)) == area:
         return None
     o2 = rng.choice(OBJ_ZH[other(obj)])
-    t = move_text(rng, obj, area).removesuffix("，謝謝")
+    t = move_text(rng, obj, area, False).removesuffix("，謝謝")
     task = rng.choice([f"{t}，{o2}不要動", f"{o2}不要動，{t}", f"{t}，不要碰{o2}"])
     return {"task": task, "setup": pos, "expect": {obj: area}, "answer_all": [SHORT[obj]]}
 
@@ -222,9 +225,26 @@ def c_placeref(rng):
     return {"task": task, "setup": pos, "expect": {obj: b}, "answer_any": [SHORT[obj]]}
 
 
+EN_OBJ = {"cup": ["cup", "mug"], "bottle": ["bottle"]}
+EN_AREA = {"left": ["left", "left side"], "right": ["right", "right side"], "center": ["center", "middle"],
+           "near_robot": ["near the robot"]}
+
+
+def c_english(rng):
+    obj, area = rng.choice(["cup", "bottle"]), rng.choice(list(AREAS))
+    pos = table(rng)
+    if not pos or where(pos, obj) == area or where(pos, other(obj)) == area:
+        return None
+    o, a = rng.choice(EN_OBJ[obj]), rng.choice(EN_AREA[area])
+    prep = "" if a == "near the robot" else ("to the " if rng.random() < 0.5 else "on the ")
+    task = rng.choice([f"Put the {o} {prep}{a}.", f"Please move the {o} {prep}{a}.", f"Could you place the {o} {prep}{a}?"])
+    return {"task": task, "setup": pos, "expect": {obj: area}, "answer_any": [SHORT[obj], o]}
+
+
 CATEGORIES = {"move": (c_move, 30), "already": (c_already, 8), "blocked": (c_blocked, 10), "two": (c_two, 12),
               "missing": (c_missing, 6), "where": (c_where, 6), "list": (c_list, 4), "count": (c_count, 4),
-              "far": (c_far, 6), "keep": (c_keep, 6), "swap": (c_swap, 4), "placeref": (c_placeref, 4)}
+              "far": (c_far, 6), "keep": (c_keep, 6), "swap": (c_swap, 4), "placeref": (c_placeref, 4),
+              "english": (c_english, 5)}
 
 
 def make_case(rng):
