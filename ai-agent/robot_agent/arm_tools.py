@@ -288,8 +288,8 @@ def arm_policy(task: str, session: ArmSession):
         nonlocal objs, areas
         if resolved["done"] or not (re.search(SWAP, task, re.I) or re.search(PLACE_REF, task)):
             return
-        if not session.seen:
-            session._detect()
+        if not session.seen:   # _detect() alone did not fill seen (2026-12-03)
+            session.seen = {n: (x, y) for n, (x, y, _) in session._detect().items()}
         o2, a2, _ = resolve_request(task, session.seen)
         objs, areas = o2 - keep, a2
         resolved["done"] = True

@@ -329,3 +329,14 @@ def test_supervisor_also_steps_in_when_the_turns_run_out():
     res = t.run(model)
     assert area_of(*t.backend.pos["bottle"]) == "right" and area_of(*t.backend.pos["cup"]) == "left"
     assert res.stop_reason == "final" and "瓶子" in res.final_text
+
+
+def test_single_agent_policy_resolves_places_without_a_prior_look():
+    # 2026-12-03: arm_policy resolved 「左邊的東西」 and swaps from session.seen,
+    # which only list_objects fills; when the model moved first, every move was
+    # refused ("the user did not ask for area ...") for the whole command.
+    from robot_agent.arm_tools import ArmSession, arm_policy
+    sess = ArmSession(FakeArm({"cup": AREAS["left"][0], "bottle": AREAS["right"][0]}, seed=1))
+    check = arm_policy("左邊的東西移到中間", sess)
+    assert check("pick_and_place", {"object": "cup", "area": "center"}) is None
+    assert check("pick_and_place", {"object": "bottle", "area": "center"}) is not None
