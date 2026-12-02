@@ -112,13 +112,23 @@ def test_full_run_clears_blocker_then_places():
 
 
 def test_fact_check_replaces_false_success():
-    t = team({"cup": (0.38, 0.62), "bottle": AREAS["right"][0]}, "把杯子放到右邊")
-    # The supervisor hands the blocked request back (with the Predictor's clearing
-    # move) up to three more times; the model keeps claiming success.
-    model = ScriptedModel([call("observe_table", "c1")] + [Message("assistant", "杯子已經放到右邊，成功。")] * 4)
+    # The cup is out of reach, so nothing can make the claim true.
+    t = team({"cup": (0.60, 0.62), "bottle": AREAS["right"][0]}, "把杯子放到左邊")
+    model = ScriptedModel([call("observe_table", "c1")] + [Message("assistant", "杯子已經放到左邊，成功。")] * 4)
     res = t.run(model)
     assert "claims a move of the cup" in t.board.last("report", "commander").content["problems"][0]
     assert "成功" not in res.final_text and "桌上" in res.final_text
+
+
+def test_supervisor_does_a_blocked_move_the_commander_only_claims():
+    # Right is taken: handed the clearing move, the model only claims success
+    # again, so the supervisor clears and places the cup; the claim is then true.
+    from robot_agent.arm_tools import area_of
+    t = team({"cup": (0.38, 0.62), "bottle": AREAS["right"][0]}, "把杯子放到右邊")
+    model = ScriptedModel([call("observe_table", "c1")] + [Message("assistant", "杯子已經放到右邊，成功。")] * 4)
+    res = t.run(model)
+    assert area_of(*t.backend.pos["cup"]) == "right" and area_of(*t.backend.pos["bottle"]) != "right"
+    assert t.board.last("report", "commander").content["problems"] == [] and "成功" in res.final_text
 
 
 def test_fact_check_catches_passive_move_claim_but_not_negation():
@@ -279,3 +289,30 @@ def test_voice_silence_check(tmp_path):
     assert wav_peak(wav("empty.wav", [])) == 0
     assert wav_peak(wav("noise.wav", [120, -200, 90] * 500)) < SILENT_PEAK
     assert wav_peak(wav("speech.wav", [0, 6000, -32768, 4000] * 400)) == 32768 > SILENT_PEAK
+
+
+def test_supervisor_finishes_a_swap_the_commander_keeps_blocking():
+    # 2026-11-29, held-out 3 「h3_swap_places」: handed the Predictor's clearing
+    # move twice, Llama kept trying the blocked direct moves (refused) until the
+    # rounds ran out.
+    from robot_agent.arm_tools import area_of
+    t = team({"cup": AREAS["left"][0], "bottle": AREAS["right"][0]}, "把左邊那個和右邊那個對調")
+    stubborn = [call("move_object", "c1", object="cup", area="right"), Message("assistant", "右邊被占住，沒辦法。")]
+    model = ScriptedModel(stubborn * 2 + [Message("assistant", "杯子到右邊、瓶子到左邊，已經對調。")])
+    res = t.run(model)
+    assert area_of(*t.backend.pos["cup"]) == "right" and area_of(*t.backend.pos["bottle"]) == "left"
+    assert any(n.kind == "decision" and n.content.get("done_by_supervisor") for n in t.board.notes)
+    assert res.stop_reason == "final"
+
+
+def test_ollama_caps_the_reply_length(monkeypatch):
+    # The same run ended with a 300 s timeout: nothing stopped a runaway reply.
+    from robot_agent import llm
+    sent = {}
+
+    def fake(url, payload, timeout):
+        sent.update(payload)
+        return {"message": {"role": "assistant", "content": "好"}}
+    monkeypatch.setattr(llm, "_http_json", fake)
+    llm.OllamaChat("x", base_url="http://h").chat([Message("user", "hi")], [])
+    assert sent["options"]["num_predict"] == 2048

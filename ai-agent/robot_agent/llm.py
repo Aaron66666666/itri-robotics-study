@@ -103,13 +103,16 @@ class OllamaChat(ChatModel):
 
     def __init__(self, model: str = 'qwen2.5:7b', base_url: str | None = None,
                  temperature: float = 0.0, timeout: float = 300.0,
-                 num_ctx: int = 8192):
+                 num_ctx: int = 8192, num_predict: int = 2048):
         self.model = model
         self.name = f'ollama:{model}'
         self.base_url = (base_url or find_ollama()).rstrip('/')
         self.temperature = temperature
         self.timeout = timeout
         self.num_ctx = num_ctx
+        # A cap on the reply: a runaway reply once ran into the 300 s timeout
+        # (2026-11-29); the longest kept agent reply is ~1200 tokens.
+        self.num_predict = num_predict
 
     # neutral -> Ollama
     @staticmethod
@@ -164,7 +167,7 @@ class OllamaChat(ChatModel):
             'tools': self.tools_to_wire(tools),
             'stream': False,
             'options': {'temperature': self.temperature,
-                        'num_ctx': self.num_ctx},
+                        'num_ctx': self.num_ctx, 'num_predict': self.num_predict},
         }
         try:
             data = _http_json(f'{self.base_url}/api/chat', payload,
@@ -191,7 +194,7 @@ class OllamaChat(ChatModel):
             'model': self.model, 'messages': self.to_wire(messages),
             'format': schema, 'stream': False,
             'options': {'temperature': self.temperature,
-                        'num_ctx': self.num_ctx},
+                        'num_ctx': self.num_ctx, 'num_predict': self.num_predict},
         }
         try:
             data = _http_json(f'{self.base_url}/api/chat', payload,

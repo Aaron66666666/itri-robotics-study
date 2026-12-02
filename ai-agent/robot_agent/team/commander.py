@@ -368,16 +368,44 @@ class TableTeam:
             out.append(clear)
         return out
 
+    def finish_open_requests(self, limit: int = 4) -> list[tuple[str, str]]:
+        """Do the open, feasible requests and the Predictor's clearing moves in code."""
+        done = []
+        for _ in range(limit):
+            todo = self.open_requests()
+            if not todo:
+                break
+            for o, a in todo:
+                if self.move_object(o, a).get("success"):
+                    done.append((o, a))
+        self.board.post("supervisor", "arm", "decision", {"done_by_supervisor": done})
+        return done
+
     def run(self, model, max_turns: int = 14, on_event=None, max_rounds: int = 4):
         """Run the Commander; if it stops while a requested move is open and now
         feasible, hand it back with a note (at most max_rounds rounds)."""
-        task = self.task
-        for rnd in range(max_rounds):
+        task, handed, rnd = self.task, None, 0
+        while True:
             result = run_agent(model, ToolRegistry(self.tools()), COMMANDER_PROMPT, task,
                                max_turns=max_turns, on_event=on_event, policy=self.policy)
+            rnd += 1
             todo = self.open_requests() if result.stop_reason == "final" else []
-            if not todo or rnd == max_rounds - 1:
+            if not todo:
                 break
+            if todo == handed:
+                # Handed these moves last round and did none of them (2026-11-29,
+                # 「h3_swap_places」: Llama kept trying the blocked direct moves).
+                # They were parsed and judged feasible by code, so the supervisor
+                # does them, then the Commander only reports.
+                done = self.finish_open_requests()
+                if done:
+                    handed = None
+                    task = (f"{self.task}\n（系統提醒：Commander 沒有完成交回的要求，Supervisor 已經依 Predictor 的判斷完成："
+                            + "、".join(f"{o} -> {a}" for o, a in done) + "。請先 observe_table，再回報全部結果，不要再移動。）")
+                    continue
+            if rnd >= max_rounds:
+                break
+            handed = todo
             note = "、".join(f"{o} -> {a}" + ("（Predictor 建議的清空移動，讓被擋住的要求能完成）"
                                              if self.requested.get(o) != a else "") for o, a in todo)
             self.board.post("supervisor", "commander", "decision", {"still_open_and_feasible": todo})
