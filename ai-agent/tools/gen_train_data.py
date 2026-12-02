@@ -304,6 +304,7 @@ def main():
     p.add_argument("--modes", nargs="+", default=["team", "single"])
     p.add_argument("--retries", type=int, default=3)
     p.add_argument("--retry-temperature", type=float, default=0.7)
+    p.add_argument("--categories", nargs="+", help="only these kinds of command (e.g. swap)")
     a = p.parse_args()
     out = Path(a.out).expanduser()
     out.mkdir(parents=True, exist_ok=True)
@@ -315,8 +316,15 @@ def main():
         if stop_at <= now:
             stop_at += dt.timedelta(days=1)
     rng = random.Random(a.seed)
-    model = OllamaChat(a.model)
-    retry_model = OllamaChat(a.model, temperature=a.retry_temperature)
+    if a.model.startswith("hf:"):   # a fine-tuned model (round 2: it tries again by itself)
+        import copy
+        from robot_agent.hf_chat import HFChat
+        model = HFChat(a.model[3:])
+        retry_model = copy.copy(model)    # same weights, sampling instead of greedy
+        retry_model.temperature = a.retry_temperature
+    else:
+        model = OllamaChat(a.model)
+        retry_model = OllamaChat(a.model, temperature=a.retry_temperature)
     seen, stats = set(), {"cases": 0, "skipped_heldout": 0, "skipped_duplicate": 0, "runs": {}, "kept": {},
                           "first_try": {}, "kept_after_retry": {}}
     kept_f, runs_f = open(out / "kept.jsonl", "a"), open(out / "runs.jsonl", "a")
@@ -324,6 +332,8 @@ def main():
     while stats["cases"] < a.max_cases and (stop_at is None or dt.datetime.now() < stop_at):
         case = make_case(rng)
         i += 1
+        if a.categories and case["category"] not in a.categories:
+            continue
         key = (case["task"], tuple(sorted((k, area_of(*v)) for k, v in case["setup"].items())))
         if key in seen:
             stats["skipped_duplicate"] += 1

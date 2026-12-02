@@ -20,7 +20,7 @@ from sft_format import parse_reply, to_hf  # noqa: E402
 
 
 class HFChat(ChatModel):
-    def __init__(self, spec: str, max_new_tokens: int = 1024):
+    def __init__(self, spec: str, max_new_tokens: int = 1024, temperature: float = 0.0):
         import torch
         from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
         base, _, adapter = spec.partition("+")
@@ -36,6 +36,7 @@ class HFChat(ChatModel):
             model = PeftModel.from_pretrained(model, str(Path(adapter).expanduser()))
         self.model = model.eval()
         self.max_new_tokens = max_new_tokens
+        self.temperature = temperature   # 0: greedy
         self.torch = torch
 
     def _generate(self, msgs, tools=None) -> str:
@@ -44,8 +45,10 @@ class HFChat(ChatModel):
         text = self.tok.apply_chat_template(msgs, tools=tools, add_generation_prompt=True, tokenize=False)
         enc = self.tok(text, return_tensors="pt", add_special_tokens=False).to(self.model.device)
         with self.torch.no_grad():
-            out = self.model.generate(**enc, max_new_tokens=self.max_new_tokens, do_sample=False,
-                                      pad_token_id=self.tok.eos_token_id)
+            sampling = ({"do_sample": True, "temperature": self.temperature, "top_p": 0.95}
+                        if self.temperature > 0 else {"do_sample": False})
+            out = self.model.generate(**enc, max_new_tokens=self.max_new_tokens, pad_token_id=self.tok.eos_token_id,
+                                      **sampling)
         return self.tok.decode(out[0, enc["input_ids"].shape[1]:], skip_special_tokens=False)
 
     def chat(self, messages: list[Message], tools: list[dict]) -> Message:
