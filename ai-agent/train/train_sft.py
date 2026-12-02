@@ -90,10 +90,11 @@ def main():
     model.print_trainable_parameters()
     args = TrainingArguments(output_dir=str(out), num_train_epochs=a.epochs, learning_rate=a.lr,
                              per_device_train_batch_size=1, per_device_eval_batch_size=1,
-                             gradient_accumulation_steps=a.accum, lr_scheduler_type="cosine", warmup_ratio=0.03,
+                             gradient_accumulation_steps=a.accum, lr_scheduler_type="cosine",
+                             warmup_steps=max(1, int(0.03 * a.epochs * len(train) / a.accum)),
                              logging_steps=10, eval_strategy="epoch", save_strategy="epoch", bf16=True,
                              gradient_checkpointing=True, report_to=[], remove_unused_columns=False,
-                             group_by_length=False, save_total_limit=3)
+                             save_total_limit=3)
     t0 = time.time()
     trainer = Trainer(model=model, args=args, train_dataset=train, eval_dataset=val,
                       data_collator=collate(tok.pad_token_id or tok.eos_token_id))
