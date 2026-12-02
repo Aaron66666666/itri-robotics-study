@@ -316,3 +316,16 @@ def test_ollama_caps_the_reply_length(monkeypatch):
     monkeypatch.setattr(llm, "_http_json", fake)
     llm.OllamaChat("x", base_url="http://h").chat([Message("user", "hi")], [])
     assert sent["options"]["num_predict"] == 2048
+
+
+def test_supervisor_also_steps_in_when_the_turns_run_out():
+    # 2026-12-03, held-out 3 「h3_middle_one」 (把中間那個放到右邊): the parser
+    # resolved 「中間那個」 to the bottle, but Llama asked about the cup 14 times
+    # (refused each time) and stopped without an answer.
+    from robot_agent.arm_tools import area_of
+    t = team({"cup": AREAS["left"][0], "bottle": AREAS["center"][0]}, "把中間那個放到右邊")
+    wrong = call("predict_move", "c1", object="cup", area="right")
+    model = ScriptedModel([wrong] * 28 + [Message("assistant", "瓶子已經放到右邊。")])
+    res = t.run(model)
+    assert area_of(*t.backend.pos["bottle"]) == "right" and area_of(*t.backend.pos["cup"]) == "left"
+    assert res.stop_reason == "final" and "瓶子" in res.final_text

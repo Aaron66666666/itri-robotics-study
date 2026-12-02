@@ -389,7 +389,9 @@ class TableTeam:
             result = run_agent(model, ToolRegistry(self.tools()), COMMANDER_PROMPT, task,
                                max_turns=max_turns, on_event=on_event, policy=self.policy)
             rnd += 1
-            todo = self.open_requests() if result.stop_reason == "final" else []
+            # Also after running out of turns (2026-12-03, 「h3_middle_one」: 14 calls about the
+            # wrong object); not after a model error, which a new round would not fix.
+            todo = self.open_requests() if result.stop_reason in ("final", "max_turns") else []
             if not todo:
                 break
             if todo == handed:
