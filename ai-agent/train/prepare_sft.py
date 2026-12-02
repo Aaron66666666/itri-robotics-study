@@ -40,7 +40,8 @@ def main():
                                            "messages": msgs, "tools": tools}, ensure_ascii=False) + "\n")
             counts[split] += 1
             if tok and len(lengths) < 400:
-                lengths.append(len(tok.apply_chat_template(msgs, tools=tools, tokenize=True)))
+                text = tok.apply_chat_template(msgs, tools=tools, tokenize=False)
+                lengths.append(len(tok(text, add_special_tokens=False)["input_ids"]))
     summary = {"counts": counts}
     if lengths:
         summary["tokens_sample"] = {"n": len(lengths), "median": statistics.median(lengths), "max": max(lengths)}
