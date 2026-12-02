@@ -39,12 +39,14 @@ class HFChat(ChatModel):
         self.torch = torch
 
     def _generate(self, msgs, tools=None) -> str:
-        ids = self.tok.apply_chat_template(msgs, tools=tools, add_generation_prompt=True, return_tensors="pt")
-        ids = ids.to(self.model.device)
+        # Render the text first (as in training): in transformers 5 apply_chat_template
+        # with return_tensors gives a dict, not the ids.
+        text = self.tok.apply_chat_template(msgs, tools=tools, add_generation_prompt=True, tokenize=False)
+        enc = self.tok(text, return_tensors="pt", add_special_tokens=False).to(self.model.device)
         with self.torch.no_grad():
-            out = self.model.generate(ids, max_new_tokens=self.max_new_tokens, do_sample=False,
+            out = self.model.generate(**enc, max_new_tokens=self.max_new_tokens, do_sample=False,
                                       pad_token_id=self.tok.eos_token_id)
-        return self.tok.decode(out[0, ids.shape[1]:], skip_special_tokens=False)
+        return self.tok.decode(out[0, enc["input_ids"].shape[1]:], skip_special_tokens=False)
 
     def chat(self, messages: list[Message], tools: list[dict]) -> Message:
         msgs, hf_tools = to_hf([dataclasses.asdict(m) for m in messages], tools)
