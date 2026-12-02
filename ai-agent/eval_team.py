@@ -160,7 +160,11 @@ def main():
     if a.backend == "gazebo" and not shutil.which("gz"):
         # Without the ROS environment the Gazebo truth read gets nothing (2026-11-28).
         sys.exit("gz not found: source /opt/ros/jazzy/setup.bash (or the TM5S scripts/env.sh) first")
-    model = OllamaChat(a.model)
+    if a.model.startswith("hf:"):   # a fine-tuned model (plan item 6), run in ~/train_venv
+        from robot_agent.hf_chat import HFChat
+        model = HFChat(a.model[3:])
+    else:
+        model = OllamaChat(a.model)
     rows = []
     for rep in range(a.repeat):
         for case in {"dev": CASES, "heldout": HELDOUT, "heldout2": HELDOUT2, "heldout3": HELDOUT3}[a.set]:

@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+"""Kept conversations (tools/gen_train_data.py) -> train / validation sets for fine-tuning.
+
+  ~/train_venv/bin/python train/prepare_sft.py --data ~/agent_train_data ~/agent_train_data/round2 \
+      --out ~/agent_train_data/sft --tokenizer ~/models/qwen2.5-3b-instruct
+Both roles of one command go to the same split (5 % validation, by command id).
+"""
+import argparse
+import hashlib
+import json
+import statistics
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+from sft_format import to_hf  # noqa: E402
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--data", nargs="+", required=True)
+    p.add_argument("--out", required=True)
+    p.add_argument("--tokenizer")
+    p.add_argument("--val", type=float, default=0.05)
+    a = p.parse_args()
+    out = Path(a.out).expanduser()
+    out.mkdir(parents=True, exist_ok=True)
+    tok = None
+    if a.tokenizer:
+        from transformers import AutoTokenizer
+        tok = AutoTokenizer.from_pretrained(Path(a.tokenizer).expanduser())
+    files = {"train": open(out / "train.jsonl", "w"), "val": open(out / "val.jsonl", "w")}
+    counts, lengths = {"train": 0, "val": 0}, []
+    for d in a.data:
+        for line in open(Path(d).expanduser() / "kept.jsonl"):
+            r = json.loads(line)
+            msgs, tools = to_hf(r["messages"], r["tools"])
+            split = "val" if int(hashlib.md5(r["id"].encode()).hexdigest(), 16) % 1000 < a.val * 1000 else "train"
+            files[split].write(json.dumps({"id": r["id"], "mode": r["mode"], "category": r["category"],
+                                           "messages": msgs, "tools": tools}, ensure_ascii=False) + "\n")
+            counts[split] += 1
+            if tok and len(lengths) < 400:
+                lengths.append(len(tok.apply_chat_template(msgs, tools=tools, tokenize=True)))
+    summary = {"counts": counts}
+    if lengths:
+        summary["tokens_sample"] = {"n": len(lengths), "median": statistics.median(lengths), "max": max(lengths)}
+    (out / "summary.json").write_text(json.dumps(summary, indent=1))
+    print(json.dumps(summary))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+"""QLoRA fine-tuning of a small model on the kept agent conversations (plan item 6, round 1).
+
+  ~/train_venv/bin/python train/train_sft.py --base ~/models/qwen2.5-3b-instruct \
+      --data ~/agent_train_data/sft --out ~/models/agent-sft-r1
+The loss is on the assistant replies only (tool calls and final answers); the
+system prompt, the user's command and tool results are context. Long examples
+(> --max-len tokens) are dropped and counted. Saves the LoRA adapter per epoch.
+"""
+import argparse
+import json
+import sys
+import time
+from pathlib import Path
+
+import torch
+from datasets import Dataset
+from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
+from transformers import (AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig, Trainer,
+                          TrainingArguments)
+
+sys.path.insert(0, str(Path(__file__).parent))
+from sft_format import assistant_spans  # noqa: E402
+
+
+def encode(tok, ex, max_len):
+    text = tok.apply_chat_template(ex["messages"], tools=ex["tools"], tokenize=False)
+    enc = tok(text, return_offsets_mapping=True, add_special_tokens=False)
+    if len(enc["input_ids"]) > max_len:
+        return None
+    labels = [-100] * len(enc["input_ids"])
+    for a, b in assistant_spans(text):
+        for i, (s, e) in enumerate(enc["offset_mapping"]):
+            if a <= s < b:
+                labels[i] = enc["input_ids"][i]
+    return {"input_ids": enc["input_ids"], "labels": labels}
+
+
+def load(tok, path, max_len):
+    rows, dropped = [], 0
+    for line in open(path):
+        r = encode(tok, json.loads(line), max_len)
+        if r is None:
+            dropped += 1
+        else:
+            rows.append(r)
+    return Dataset.from_list(rows), dropped
+
+
+def collate(pad_id):
+    def fn(batch):
+        n = max(len(b["input_ids"]) for b in batch)
+        ids = torch.full((len(batch), n), pad_id)
+        labels = torch.full((len(batch), n), -100)
+        mask = torch.zeros((len(batch), n), dtype=torch.long)
+        for i, b in enumerate(batch):
+            k = len(b["input_ids"])
+            ids[i, :k], labels[i, :k], mask[i, :k] = torch.tensor(b["input_ids"]), torch.tensor(b["labels"]), 1
+        return {"input_ids": ids, "labels": labels, "attention_mask": mask}
+    return fn
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--base", required=True)
+    p.add_argument("--data", required=True)
+    p.add_argument("--out", required=True)
+    p.add_argument("--epochs", type=float, default=2)
+    p.add_argument("--lr", type=float, default=2e-4)
+    p.add_argument("--rank", type=int, default=16)
+    p.add_argument("--max-len", type=int, default=4096)
+    p.add_argument("--accum", type=int, default=8)
+    p.add_argument("--limit", type=int, help="first N training examples only (smoke test)")
+    a = p.parse_args()
+    base, data, out = (Path(x).expanduser() for x in (a.base, a.data, a.out))
+    tok = AutoTokenizer.from_pretrained(base)
+    train, dropped_t = load(tok, data / "train.jsonl", a.max_len)
+    val, dropped_v = load(tok, data / "val.jsonl", a.max_len)
+    if a.limit:
+        train, val = train.select(range(min(a.limit, len(train)))), val.select(range(min(max(4, a.limit // 10), len(val))))
+    print(json.dumps({"train": len(train), "val": len(val), "dropped_too_long": [dropped_t, dropped_v]}), flush=True)
+    model = AutoModelForCausalLM.from_pretrained(
+        base, device_map={"": 0}, torch_dtype=torch.bfloat16,
+        quantization_config=BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4",
+                                               bnb_4bit_compute_dtype=torch.bfloat16, bnb_4bit_use_double_quant=True))
+    model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=True)
+    model = get_peft_model(model, LoraConfig(r=a.rank, lora_alpha=2 * a.rank, lora_dropout=0.05, task_type="CAUSAL_LM",
+                                             target_modules=["q_proj", "k_proj", "v_proj", "o_proj",
+                                                             "gate_proj", "up_proj", "down_proj"]))
+    model.print_trainable_parameters()
+    args = TrainingArguments(output_dir=str(out), num_train_epochs=a.epochs, learning_rate=a.lr,
+                             per_device_train_batch_size=1, per_device_eval_batch_size=1,
+                             gradient_accumulation_steps=a.accum, lr_scheduler_type="cosine", warmup_ratio=0.03,
+                             logging_steps=10, eval_strategy="epoch", save_strategy="epoch", bf16=True,
+                             gradient_checkpointing=True, report_to=[], remove_unused_columns=False,
+                             group_by_length=False, save_total_limit=3)
+    t0 = time.time()
+    trainer = Trainer(model=model, args=args, train_dataset=train, eval_dataset=val,
+                      data_collator=collate(tok.pad_token_id or tok.eos_token_id))
+    trainer.train()
+    model.save_pretrained(out / "final")
+    tok.save_pretrained(out / "final")
+    log = {"hours": round((time.time() - t0) / 3600, 2), "train": len(train), "val": len(val),
+           "dropped_too_long": [dropped_t, dropped_v], "args": vars(a), "history": trainer.state.log_history}
+    (out / "train_log.json").write_text(json.dumps(log, indent=1, default=str))
+    print("DONE", json.dumps({k: log[k] for k in ("hours", "train", "val")}), flush=True)
+
+
+if __name__ == "__main__":
+    main()
