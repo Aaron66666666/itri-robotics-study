@@ -1,0 +1,30 @@
+{
+ "cases": 173,
+ "skipped_heldout": 1,
+ "skipped_duplicate": 41,
+ "runs": {
+  "placeref/team": 81,
+  "placeref/single": 81,
+  "where/team": 92,
+  "where/single": 92
+ },
+ "kept": {
+  "placeref/team": 54,
+  "placeref/single": 35,
+  "where/team": 92,
+  "where/single": 43
+ },
+ "first_try": {
+  "placeref/team": 17,
+  "where/team": 80,
+  "placeref/single": 7,
+  "where/single": 27
+ },
+ "kept_after_retry": {
+  "placeref/single": 28,
+  "placeref/team": 37,
+  "where/team": 12,
+  "where/single": 16
+ },
+ "hours": 1.18
+}

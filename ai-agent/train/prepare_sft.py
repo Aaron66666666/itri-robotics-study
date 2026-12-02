@@ -13,6 +13,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
+from data_quality import quality_flags  # noqa: E402
 from sft_format import to_hf  # noqa: E402
 
 
@@ -22,6 +23,7 @@ def main():
     p.add_argument("--out", required=True)
     p.add_argument("--tokenizer")
     p.add_argument("--val", type=float, default=0.05)
+    p.add_argument("--no-filter", action="store_true", help="keep conversations with quality flags (round 1)")
     a = p.parse_args()
     out = Path(a.out).expanduser()
     out.mkdir(parents=True, exist_ok=True)
@@ -30,10 +32,16 @@ def main():
         from transformers import AutoTokenizer
         tok = AutoTokenizer.from_pretrained(Path(a.tokenizer).expanduser())
     files = {"train": open(out / "train.jsonl", "w"), "val": open(out / "val.jsonl", "w")}
-    counts, lengths = {"train": 0, "val": 0}, []
+    counts, lengths, dropped = {"train": 0, "val": 0}, [], {}
     for d in a.data:
         for line in open(Path(d).expanduser() / "kept.jsonl"):
             r = json.loads(line)
+            flags = quality_flags(r["messages"], r["category"], r["mode"])
+            if flags and not a.no_filter:
+                for f in flags:
+                    key = f"{r['mode']}/{f}"
+                    dropped[key] = dropped.get(key, 0) + 1
+                continue
             msgs, tools = to_hf(r["messages"], r["tools"])
             split = "val" if int(hashlib.md5(r["id"].encode()).hexdigest(), 16) % 1000 < a.val * 1000 else "train"
             files[split].write(json.dumps({"id": r["id"], "mode": r["mode"], "category": r["category"],
@@ -42,7 +50,7 @@ def main():
             if tok and len(lengths) < 400:
                 text = tok.apply_chat_template(msgs, tools=tools, tokenize=False)
                 lengths.append(len(tok(text, add_special_tokens=False)["input_ids"]))
-    summary = {"counts": counts}
+    summary = {"counts": counts, "dropped_by_flag": dropped}
     if lengths:
         summary["tokens_sample"] = {"n": len(lengths), "median": statistics.median(lengths), "max": max(lengths)}
     (out / "summary.json").write_text(json.dumps(summary, indent=1))

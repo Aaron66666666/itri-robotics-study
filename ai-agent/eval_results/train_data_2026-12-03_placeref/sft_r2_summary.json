@@ -1,0 +1,17 @@
+{
+ "counts": {
+  "train": 2848,
+  "val": 135
+ },
+ "dropped_by_flag": {
+  "team/policy_error": 154,
+  "team/redundant_move": 85,
+  "single/policy_error": 103,
+  "single/blind_guess": 12
+ },
+ "tokens_sample": {
+  "n": 400,
+  "median": 1083.0,
+  "max": 1746
+ }
+}

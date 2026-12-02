@@ -43,6 +43,9 @@ from robot_agent.loop import run_agent  # noqa: E402
 from robot_agent.team.commander import TableTeam  # noqa: E402
 from robot_agent.tools import ToolRegistry  # noqa: E402
 
+sys.path.insert(0, str(HERE / "train"))
+from data_quality import quality_flags  # noqa: E402
+
 OBJ_ZH = {"cup": ["杯子", "杯子", "馬克杯"], "bottle": ["瓶子"]}
 SHORT = {"cup": "杯", "bottle": "瓶"}
 AREA_ZH = {"left": ["左邊", "左側"], "right": ["右邊", "右側"], "center": ["中間", "中央", "正中間"],
@@ -287,9 +290,10 @@ def run(case, mode, model, seed):
     last = res.transcript[-1] if res.transcript else None
     own_words = bool(last and last.role == "assistant" and last.content == res.final_text)
     replaced = bool(board and board.last("report", "reporter"))
-    keep = g["pass"] and own_words and not replaced
+    flags = sorted(quality_flags(as_json(res.transcript), case["category"], mode))
+    keep = g["pass"] and own_words and not replaced and not flags
     return {"mode": mode, "seconds": round(time.time() - t0, 1), "grade": g, "own_words": own_words,
-            "replaced": replaced, "keep": keep, "answer": res.final_text,
+            "replaced": replaced, "flags": flags, "keep": keep, "answer": res.final_text,
             "messages": as_json(res.transcript) if keep else None,
             "tools": registry.schemas() if keep else None}
 
