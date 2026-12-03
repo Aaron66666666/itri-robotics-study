@@ -1,18 +1,24 @@
 #!/bin/bash
-# Merged model (train/merge_lora.py) -> quantised Ollama model, for fast self-training
-# and a fair speed comparison with Llama. Needs the Windows Ollama app running and
-# the GPU free of training. Prompt it with --model raw:NAME+MERGED_DIR (raw_chat.py),
-# so the prompt format is exactly the training one.
-#   train/export_ollama.sh ~/models/agent-sft-r2-merged agent-sft-r2 [int4]
-# (Ollama 0.40 imports safetensors with int4, int8, nvfp4, mxfp4 or mxfp8; not q4_K_M.)
+# Merged model (train/merge_lora.py) -> 8-bit GGUF (llama.cpp converter) -> Ollama model,
+# for fast self-training and a fair speed comparison with Llama. Prompt it with
+# --model raw:NAME+MERGED_DIR (robot_agent/raw_chat.py), so the format is the training one.
+#   train/export_ollama.sh ~/models/agent-sft-r1-merged agent-sft-r1
+# Ollama 0.40 cannot import Qwen2 safetensors (only MLX architectures) and cannot quantise
+# GGUF at create time, so the converter writes q8_0 directly (3.3 GB for 3B, 2026-12-03).
+# Needs ~/llama.cpp (git clone, no build) and the Windows Ollama app running.
 set -e
-SRC=$(realpath "$1"); NAME=$2; Q=${3:-int4}
+SRC=$(realpath "$1"); NAME=$2
+GGUF=$HOME/models/$NAME.q8_0.gguf
 OLLAMA=/mnt/c/Users/Microsoft/AppData/Local/Programs/Ollama/ollama.exe
-# Ollama runs on Windows: give it a copy on C: rather than a path inside WSL
-DIR=$(mktemp -d /mnt/c/Users/Microsoft/AppData/Local/Temp/ollama_import.XXXX)
-trap 'rm -rf "${DIR:?}"' EXIT   # the copy is ~6 GB; remove it even when create fails
-cp "$SRC"/*.safetensors "$SRC"/*.json "$DIR"/
-printf 'FROM %s\nPARAMETER num_ctx 8192\n' "$(wslpath -w "$DIR")" > "$DIR/Modelfile"
-if [ "$Q" = none ]; then QARG=(); else QARG=(--quantize "$Q"); fi
-"$OLLAMA" create "$NAME" -f "$(wslpath -w "$DIR/Modelfile")" "${QARG[@]}"
+# Qwen2.5 has no tokenizer.model: the converter imports sentencepiece only to find that
+# out, then uses the BPE vocabulary. A placeholder module avoids installing it.
+STUB=$(mktemp -d)
+mkdir "$STUB/sentencepiece" && echo "class SentencePieceProcessor: pass" > "$STUB/sentencepiece/__init__.py"
+DIR=$(mktemp -d /mnt/c/Users/Microsoft/AppData/Local/Temp/ollama_import.XXXX)   # Ollama reads it from C:
+trap 'rm -rf "${STUB:?}" "${DIR:?}"' EXIT
+CUDA_VISIBLE_DEVICES="" PYTHONPATH=$STUB ~/train_venv/bin/python ~/llama.cpp/convert_hf_to_gguf.py "$SRC" \
+  --outtype q8_0 --outfile "$GGUF" 2>&1 | grep -iE "error|Traceback" || true
+cp "$GGUF" "$DIR/"
+printf 'FROM ./%s\nPARAMETER num_ctx 8192\n' "$(basename "$GGUF")" > "$DIR/Modelfile"
+(cd "$DIR" && "$OLLAMA" create "$NAME" -f Modelfile)
 "$OLLAMA" list | grep "$NAME"

@@ -163,6 +163,10 @@ def main():
     if a.model.startswith("hf:"):   # a fine-tuned model (plan item 6), run in ~/train_venv
         from robot_agent.hf_chat import HFChat
         model = HFChat(a.model[3:])
+    elif a.model.startswith("raw:"):   # the same model in Ollama, prompted in the training format
+        from robot_agent.raw_chat import OllamaRawChat
+        name, _, tok = a.model[4:].partition("+")
+        model = OllamaRawChat(name, tok)
     else:
         model = OllamaChat(a.model)
     rows = []
