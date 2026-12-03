@@ -181,38 +181,49 @@ class ArmSession:
 
 # 「兩個東西都」「全部」 "both": every object, when the request names none.
 ALL_OBJECTS = r"兩個|兩樣|兩件|全部|所有|每個|每樣|東西都|\bboth\b|\ball\b|everything"
+# English names, matched as whole words in any case (2026-12-03: the parser knew only
+# the bare keys, so "mug", "middle" and "near the robot" were missed).
+EN_OBJECTS = {"cup": ("cup", "mug"), "bottle": ("bottle",)}
+EN_AREAS = {"left": ("left side", "left"), "right": ("right side", "right"),
+            "center": ("center", "centre", "middle"),
+            "near_robot": ("near the robot", "near robot", "near_robot", "next to the robot",
+                           "close to the robot", "beside the robot", "by the robot", "near the arm")}
+
+
+def _first(task: str, zh: tuple, en: tuple) -> int:
+    """Index of the first of these names in the task, -1 if none: Chinese names as
+    substrings, English names as whole words (plural allowed) in any case."""
+    found = [i for i in (task.find(z) for z in zh) if i >= 0]
+    for e in en:
+        m = re.search(r"\b" + re.escape(e) + r"s?\b", task, re.I)
+        if m:
+            found.append(m.start())
+    return min(found, default=-1)
 
 
 def mentioned(task: str) -> tuple[set[str], set[str]]:
     """Objects and areas the user's request names (Chinese or English)."""
-    t = task.lower()
-    objs = {n for n, (_, _, zh) in OBJECTS.items() if n in t or any(z in task for z in zh)}
+    objs = {n for n, (_, _, zh) in OBJECTS.items() if _first(task, zh, EN_OBJECTS[n]) >= 0}
     if not objs and re.search(ALL_OBJECTS, task, re.I):
         objs = set(OBJECTS)
-    areas = set()
-    for n, (_, zh) in sorted(AREAS.items(), key=lambda kv: -max(len(z) for z in kv[1][1])):
-        if n.replace("_", " ") in t or n in t or any(z in task for z in zh):
-            areas.add(n)
     # "右" / "左" alone also match inside "靠近機器人右邊"-style phrases; that is fine.
+    areas = {n for n, (_, zh) in AREAS.items() if _first(task, zh, EN_AREAS[n]) >= 0}
     return objs, areas
 
 
 def requested_pairs(task: str) -> dict[str, str]:
     """Object -> area the user asked for, by order in the sentence: each object
-    goes to the first area named after it (「把杯子放到右邊，再把瓶子放到中間」)."""
+    goes to the first area named after it (「把杯子放到右邊，再把瓶子放到中間」,
+    "Put the cup on the left and the bottle on the right")."""
     hits = []
     for n, (_, _, zh) in OBJECTS.items():
-        for z in zh:
-            i = task.find(z)
-            if i >= 0:
-                hits.append((i, "obj", n))
-                break
+        i = _first(task, zh, EN_OBJECTS[n])
+        if i >= 0:
+            hits.append((i, "obj", n))
     for n, (_, zh) in AREAS.items():
-        for z in sorted(zh, key=len, reverse=True):
-            i = task.find(z)
-            if i >= 0:
-                hits.append((i, "area", n))
-                break
+        i = _first(task, zh, EN_AREAS[n])
+        if i >= 0:
+            hits.append((i, "area", n))
     hits.sort()
     pairs = {}
     for k, (i, kind, n) in enumerate(hits):
@@ -231,6 +242,22 @@ SWAP = r"交換|互換|對調|調換|\bswap\b|\bswitch\b|\bexchange\b"
 # An object named by where it is: 「左邊的東西」「中間那個」.
 PLACE_REF = (r"(靠近機器人|機器人旁邊|機器人附近|左邊|左側|右邊|右側|中間|中央|正中間)"
              r"(的那一個|那一個|的那個|那個|的東西|的物體)")
+# "the thing on the left", "the object near the robot" (not "the cup on the left": a
+# named object with a place is a request, not a reference).
+EN_PLACE_REF = (r"\b(?:the\s+)?(?:object|thing|item|one)\s+(?:that\s+is\s+|that's\s+|which\s+is\s+)?"
+                r"(?:on|in|at|near|by|next\s+to|close\s+to|beside)\s+the\s+"
+                r"(left side|left|right side|right|center|centre|middle|robot|arm)\b")
+
+
+def place_refs(task: str) -> list[tuple[int, int, str]]:
+    """(start, end, area) of each object named by where it is, Chinese or English."""
+    out = [(m.start(), m.end(), next(k for k, (_, zh) in AREAS.items() if m.group(1) in zh))
+           for m in re.finditer(PLACE_REF, task)]
+    for m in re.finditer(EN_PLACE_REF, task, re.I):
+        word = m.group(1).lower()
+        key = "near_robot" if word in ("robot", "arm") else next(k for k, en in EN_AREAS.items() if word in en)
+        out.append((m.start(), m.end(), key))
+    return sorted(out)
 
 
 def resolve_request(task: str, positions: dict) -> tuple[set[str], set[str], dict[str, str]]:
@@ -239,11 +266,10 @@ def resolve_request(task: str, positions: dict) -> tuple[set[str], set[str], dic
     in the left area, and a swap sends each object to the other one's area."""
     here = {n: area_of(*p) for n, p in positions.items()}
     text = task
-    for m in reversed(list(re.finditer(PLACE_REF, task))):
-        key = next(k for k, (_, zh) in AREAS.items() if m.group(1) in zh)
+    for start, end, key in reversed(place_refs(task)):
         obj = next((n for n, a in here.items() if a == key), None)
         if obj:
-            text = text[:m.start()] + OBJECTS[obj][2][0] + text[m.end():]
+            text = text[:start] + OBJECTS[obj][2][0] + text[end:]
     objs, areas = mentioned(text)
     pairs = requested_pairs(text)
     if re.search(SWAP, text, re.I):
@@ -262,18 +288,27 @@ NEGATED_VERB = r"(不要|別|不准|不可以|不能|勿)(碰到|碰|動到|移�
 
 def forbidden_objects(task: str) -> set[str]:
     """Objects the user said must not move, e.g. 「瓶子不要動」「不要碰瓶子」,
-    "don't move the bottle", 「除了杯子以外，什麼都不要動」."""
+    "don't move the bottle", "leave the mug where it is", 「除了杯子以外，什麼都不要動」."""
     out = set()
     for n, (_, _, zh) in OBJECTS.items():
-        for z in zh + (n,):
-            if re.search(re.escape(z) + r".{0,3}?(" + NEGATION + ")", task) or \
-               re.search(NEGATED_VERB + re.escape(z), task) or \
-               re.search(r"(don'?t|do not|never)\s+(move|touch)\s+(the\s+)?" + n, task.lower()):
-                out.add(n)
+        en = r"(?:the\s+)?(?:" + "|".join(EN_OBJECTS[n]) + r")s?\b"
+        if any(re.search(re.escape(z) + r".{0,3}?(" + NEGATION + ")", task) or
+               re.search(NEGATED_VERB + re.escape(z), task) for z in zh) or \
+           any(re.search(p, task, re.I) for p in (
+               r"\b(?:don['’]?t|do not|never)\s+(?:move|touch|bump|disturb)\s+" + en,
+               r"\b(?:leave|keep)\s+" + en + r"\s+(?:alone|still|where it is|in place|untouched|as it is)",
+               r"\bwithout\s+(?:moving|touching)\s+" + en,
+               r"\b" + en + r"\s+(?:must not|mustn['’]?t|should not|shouldn['’]?t|can['’]?t|cannot|may not)"
+               r"\s+(?:move|be moved|be touched)")):
+            out.add(n)
     m = re.search(r"除了(.{1,8}?)(以外|之外)", task)
     if m and re.search(r"(什麼|其他|別的|其它)(東西)?都?(不要|別|不准)(動|碰)", task):
         named = {n for n, (_, _, zh) in OBJECTS.items() if any(z in m.group(1) for z in zh)}
         out |= set(OBJECTS) - named
+    m = re.search(r"\b(?:don['’]?t|do not)\s+(?:move|touch)\s+anything\s+(?:except|but|other than)\s+(.{1,20})",
+                  task, re.I)
+    if m:   # "Don't move anything except the cup"
+        out |= set(OBJECTS) - mentioned(m.group(1))[0]
     return out
 
 
@@ -286,7 +321,7 @@ def arm_policy(task: str, session: ArmSession):
     def resolve():
         # place references and swaps need the current positions (2026-11-28)
         nonlocal objs, areas
-        if resolved["done"] or not (re.search(SWAP, task, re.I) or re.search(PLACE_REF, task)):
+        if resolved["done"] or not (re.search(SWAP, task, re.I) or place_refs(task)):
             return
         if not session.seen:   # _detect() alone did not fill seen (2026-12-03)
             session.seen = {n: (x, y) for n, (x, y, _) in session._detect().items()}

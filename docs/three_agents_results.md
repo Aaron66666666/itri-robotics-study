@@ -716,3 +716,29 @@ Gazebo 實機（相機 + YOLO + 真的夾取，每句 1 次，12:15–13:00）�
 - 單一 Agent 的分數，第 3 組的上限是 16/24。
 - 回報被改寫的次數。
 - 被安全規則擋下的次數（新指標，看篩選有沒有讓模型少犯規）。
+
+## 十八、英文指令的解析（2026-12-03 上午，第 2 輪訓練期間）
+
+**問題**：12-02 第二輪資料裡，三代理的英文指令只保留 13%（第一次嘗試 1/39）。原因在解析程式，不在模型：判斷「哪個東西要搬到哪」的程式只認中文名稱和英文的 `cup`、`bottle`、`left` 這幾個鍵值，所以認不出：
+- 「mug」（杯子）
+- 「middle」（中間）
+- 「near the robot」（靠近機器人）
+
+句子裡有兩個要求時，英文也配對不起來。三代理的安全規則因此擋下正確的動作，或事實檢查把正確的回報改寫掉。
+
+**修正**（`ai-agent/robot_agent/arm_tools.py`，先寫失敗的測試）：
+- 英文名稱用完整單字比對：「cupboard」不會被當成 cup，複數也可以。
+  - 物體：cup、mug、bottle。
+  - 區域：left (side)、right (side)、center／centre／middle、near／next to／close to／beside the robot。
+- 英文的「用位置指物體」：the thing／object／item／one on the left、in the middle、near the robot。
+  - 「the cup on the left」有說出物體名稱，仍然當成一般的搬動要求。
+- 英文的「不要動」：don't move／touch the X、leave／keep the X where it is／still、without touching the X、the X must not move、don't move anything except the X。
+  - 「don't move anything except…」不再被當成「只問不動」。
+
+**檢查**（不用顯示卡，訓練期間只跑程式）：
+- 產生器和評估題組裡全部 34 句英文指令，解析結果都和正確答案一致（修改前 2/34）。
+  - h_english_keep 刻意設計成做不到：瓶子不能動又占著左邊。解析出「瓶子不能動、杯子要到左邊」，是正確的。
+- 1377 句中文指令，解析結果和修改前完全相同。
+- 測試 111 個全部通過。
+
+**還沒驗證**：真的模型跑起來會不會因此做對更多英文指令。訓練占著顯示卡，Ollama 不能同時跑。第 2 輪訓練完成後的自動評估會用新的解析程式；評估題組裡有 4 句英文（h_english、h_english_keep、h2_english、h3_swap_en），第 1 輪也會在同樣的程式上重測。英文的訓練資料（目前三代理只有 5 段）要等下一次產生資料時補。

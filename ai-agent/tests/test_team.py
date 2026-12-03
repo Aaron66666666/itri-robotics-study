@@ -340,3 +340,47 @@ def test_single_agent_policy_resolves_places_without_a_prior_look():
     check = arm_policy("左邊的東西移到中間", sess)
     assert check("pick_and_place", {"object": "cup", "area": "center"}) is None
     assert check("pick_and_place", {"object": "bottle", "area": "center"}) is not None
+
+
+def test_english_requests_are_parsed_like_chinese():
+    # 2026-12-02 round-2 data: the team kept only 13 % of English commands because the
+    # parser knew no English words besides the bare object and area keys
+    # ("mug", "middle", "near the robot" were all missed).
+    from robot_agent.arm_tools import forbidden_objects, mentioned, requested_pairs, resolve_request
+    assert requested_pairs("Put the cup on the right side.") == {"cup": "right"}
+    assert requested_pairs("Move the bottle to the center.") == {"bottle": "center"}
+    assert requested_pairs("Could you place the mug near the robot?") == {"cup": "near_robot"}
+    assert requested_pairs("Please move the bottle to the middle.") == {"bottle": "center"}
+    assert requested_pairs("Put the cup on the left and the bottle on the right.") == {"cup": "left",
+                                                                                         "bottle": "right"}
+    assert requested_pairs("Move both objects to the left.") == {"cup": "left", "bottle": "left"}
+    assert mentioned("Could you place the mug near the robot?") == ({"cup"}, {"near_robot"})
+    assert mentioned("Put the cupboard key on the right")[0] == set()      # whole words only
+    assert forbidden_objects("Don't move the bottle. Put the cup on the left.") == {"bottle"}
+    assert forbidden_objects("Put the cup on the left, but leave the bottle where it is.") == {"bottle"}
+    assert forbidden_objects("Keep the mug still and move the bottle to the center.") == {"cup"}
+    assert forbidden_objects("Move the cup to the right without touching the bottle.") == {"bottle"}
+    assert forbidden_objects("The bottle must not move. Put the cup in the middle.") == {"bottle"}
+    assert forbidden_objects("Put the bottle on the left.") == set()
+    pos = {"cup": AREAS["left"][0], "bottle": AREAS["right"][0]}
+    assert resolve_request("Move the thing on the left to the center.", pos)[2] == {"cup": "center"}
+    assert resolve_request("Put the object on the right side near the robot.", pos)[2] == {"bottle": "near_robot"}
+    assert resolve_request("Put the cup on the right.", pos)[2] == {"cup": "right"}   # not a place reference
+
+
+def test_english_place_reference_in_team_and_single_policy():
+    from robot_agent.arm_tools import ArmSession, arm_policy
+    setup = {"cup": AREAS["left"][0], "bottle": (0.55, 0.30)}
+    t = team(setup, "Move the thing on the left to the middle.")
+    assert t.policy("move_object", {"object": "cup", "area": "center"}) is None
+    assert t.requested == {"cup": "center"}
+    check = arm_policy("Move the thing on the left to the middle.", ArmSession(FakeArm(dict(setup), seed=0)))
+    assert check("pick_and_place", {"object": "cup", "area": "center"}) is None
+    assert "did not ask to move the bottle" in check("pick_and_place", {"object": "bottle", "area": "center"})
+
+
+def test_english_except_keeps_the_others_and_is_not_a_question():
+    from robot_agent.arm_tools import forbidden_objects
+    assert forbidden_objects("Don't move anything except the cup; put it on the right.") == {"bottle"}
+    assert not team(FREE, "don't move anything except the cup; put it on the right.").ask_only
+    assert team(FREE, "don't move anything, just say where the cup is").ask_only

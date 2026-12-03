@@ -18,7 +18,7 @@ from __future__ import annotations
 import json
 import re
 
-from ..arm_tools import (AREAS, OBJECTS, PLACE_REF, SWAP, area_of, forbidden_objects, mentioned,
+from ..arm_tools import (AREAS, OBJECTS, SWAP, area_of, forbidden_objects, mentioned, place_refs,
                          requested_pairs, resolve_request)
 from ..loop import run_agent
 from ..tools import Tool, ToolRegistry
@@ -63,7 +63,8 @@ x and y from observe_table. Do not mention tool names in the report.
 Simplified Chinese characters."""
 
 
-ASK_ONLY = r"先不要動|先別動|不要動手|不用動|告訴我就好|只要告訴我|只是問|just tell me|don'?t move anything"
+ASK_ONLY = (r"先不要動|先別動|不要動手|不用動|告訴我就好|只要告訴我|只是問|just tell me|"
+            r"don['’]?t move anything(?!\s+(except|but|other than))")
 
 
 class TableTeam:
@@ -83,7 +84,7 @@ class TableTeam:
         # 「先不要動，告訴我就好」: a question, nothing may move.
         self.ask_only = bool(re.search(ASK_ONLY, task))
         # 「左邊的東西」 and swaps need the positions: resolved at the first look.
-        self.needs_positions = bool(re.search(SWAP, task, re.I) or re.search(PLACE_REF, task))
+        self.needs_positions = bool(re.search(SWAP, task, re.I) or place_refs(task))
         self.board.post("user", "commander", "request", {"task": task, "objects": sorted(self.objs),
                                                            "areas": sorted(self.areas), "keep": sorted(self.keep)})
 
