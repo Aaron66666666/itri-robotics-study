@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """QLoRA fine-tuning of a small model on the kept agent conversations (plan item 6, round 1).
 
-  ~/train_venv/bin/python train/train_sft.py --base ~/models/qwen2.5-3b-instruct \
+  ~/train_venv/bin/python train/train_sft.py --base ~/models/qwen2.5-3b-instruct --save-steps 50 \
       --data ~/agent_train_data/sft --out ~/models/agent-sft-r1
 The loss is on the assistant replies only (tool calls and final answers); the
 system prompt, the user's command and tool results are context. Long examples
-(> --max-len tokens) are dropped and counted. Saves the LoRA adapter per epoch.
+(> --max-len tokens) are dropped and counted. Saves the LoRA adapter per epoch, or every
+--save-steps steps; --resume continues a stopped run from its last checkpoint.
 """
 import argparse
 import json
@@ -71,6 +72,9 @@ def main():
     p.add_argument("--max-len", type=int, default=4096)
     p.add_argument("--accum", type=int, default=8)
     p.add_argument("--limit", type=int, help="first N training examples only (smoke test)")
+    p.add_argument("--save-steps", type=int, default=0,
+                   help="also save a checkpoint every N steps, so a stopped run loses little (0 = per epoch)")
+    p.add_argument("--resume", action="store_true", help="continue from the last checkpoint in --out")
     a = p.parse_args()
     base, data, out = (Path(x).expanduser() for x in (a.base, a.data, a.out))
     tok = AutoTokenizer.from_pretrained(base)
@@ -92,13 +96,14 @@ def main():
                              per_device_train_batch_size=1, per_device_eval_batch_size=1,
                              gradient_accumulation_steps=a.accum, lr_scheduler_type="cosine",
                              warmup_steps=max(1, int(0.03 * a.epochs * len(train) / a.accum)),
-                             logging_steps=10, eval_strategy="epoch", save_strategy="epoch", bf16=True,
+                             logging_steps=10, eval_strategy="epoch", bf16=True,
+                             save_strategy="steps" if a.save_steps else "epoch", save_steps=a.save_steps or 500,
                              gradient_checkpointing=True, report_to=[], remove_unused_columns=False,
-                             save_total_limit=3)
+                             save_total_limit=2)
     t0 = time.time()
     trainer = Trainer(model=model, args=args, train_dataset=train, eval_dataset=val,
                       data_collator=collate(tok.pad_token_id or tok.eos_token_id))
-    trainer.train()
+    trainer.train(resume_from_checkpoint=True if a.resume else None)
     model.save_pretrained(out / "final")
     tok.save_pretrained(out / "final")
     log = {"hours": round((time.time() - t0) / 3600, 2), "train": len(train), "val": len(val),
