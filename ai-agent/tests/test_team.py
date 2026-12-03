@@ -384,3 +384,16 @@ def test_english_except_keeps_the_others_and_is_not_a_question():
     assert forbidden_objects("Don't move anything except the cup; put it on the right.") == {"bottle"}
     assert not team(FREE, "don't move anything except the cup; put it on the right.").ask_only
     assert team(FREE, "don't move anything, just say where the cup is").ask_only
+
+
+def test_set4_cases_are_possible():
+    # sealed set 4 (2026-12-03): objects apart and every expected move feasible, in order
+    import math
+    from heldout_cases import HELDOUT4
+    for c in HELDOUT4:
+        assert math.dist(c["setup"]["cup"], c["setup"]["bottle"]) >= 0.15, c["id"]
+        t = team(dict(c["setup"]), c["task"])
+        t.observe_table()
+        for o, a in c["expect"].items():
+            assert t.predict_move(o, a)["feasible"], c["id"]
+            t.move_object(o, a)

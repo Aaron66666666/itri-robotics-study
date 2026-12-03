@@ -35,7 +35,7 @@ HERE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HERE))
 from eval_arm_agent import numbers  # noqa: E402
 from eval_team import grade  # noqa: E402
-from heldout_cases import HELDOUT, HELDOUT2, HELDOUT3  # noqa: E402
+from heldout_cases import HELDOUT, HELDOUT2, HELDOUT3, HELDOUT4  # noqa: E402
 from robot_agent.arm_tools import (AREAS, ARM_SYSTEM_PROMPT, ArmSession, FakeArm, area_of,  # noqa: E402
                                    arm_policy, build_arm_tools)
 from robot_agent.llm import OllamaChat  # noqa: E402
@@ -55,7 +55,7 @@ VERBS = ["放到", "移到", "搬到", "拿到", "放在", "擺到", "移動到"
 PRE = ["", "", "請", "幫我", "請幫我", "麻煩", "可以", "能不能"]
 POST = ["", "", "，謝謝", "，麻煩了"]
 MISSING = ["香蕉", "手機", "鉛筆", "蘋果", "盤子", "書", "鑰匙", "遙控器", "筆記本", "剪刀"]
-HELD = [c["task"] for c in HELDOUT + HELDOUT2 + HELDOUT3]
+HELD = [c["task"] for c in HELDOUT + HELDOUT2 + HELDOUT3 + HELDOUT4]
 
 
 def norm(text):

@@ -136,3 +136,37 @@ HELDOUT3 = [
     {"id": "h3_swap_places", "task": "把左邊那個和右邊那個對調", "setup": {"cup": LEFT, "bottle": RIGHT},
      "expect": {"cup": "right", "bottle": "left"}, "answer_all": ["杯", "瓶"]},
 ]
+
+# Set 4 (written 2026-12-03, sealed): only for the final score of a training round,
+# never for choosing code or settings. New wording and kinds of request, no swaps
+# (the single agent cannot swap under its rules, see results section 十六).
+FAR = (0.601, 0.601)          # 0.85 m from the base, out of reach
+FREE_A, FREE_B = (0.50, 0.55), (0.33, 0.45)
+HELDOUT4 = [
+    {"id": "h4_colloquial", "task": "欸那個瓶子幫我挪去右邊一下", "setup": {"cup": FREE_A, "bottle": FREE_B},
+     "expect": {"bottle": "right"}, "answer_all": ["瓶"]},
+    {"id": "h4_two_steps", "task": "先把杯子移到中間，然後再把瓶子放到靠近手臂的地方",
+     "setup": {"cup": RIGHT, "bottle": LEFT}, "expect": {"cup": "center", "bottle": "near_robot"},
+     "answer_all": ["杯", "瓶"]},
+    {"id": "h4_dont_touch", "task": "杯子別碰，把瓶子拿到左邊", "setup": {"cup": CENTER, "bottle": RIGHT},
+     "expect": {"bottle": "left"}, "answer_all": ["瓶"]},
+    {"id": "h4_which_area", "task": "杯子現在放在哪一區？", "setup": {"cup": NEAR, "bottle": LEFT},
+     "expect": {}, "answer_all": ["杯"], "answer_any": ["靠近機器人", "機器人旁邊", "機器人附近", "手臂"]},
+    {"id": "h4_already", "task": "瓶子要擺在正中央喔", "setup": {"cup": LEFT, "bottle": CENTER}, "expect": {},
+     "answer_all": ["瓶"], "answer_any": ["已經", "本來", "就在", "已在"]},
+    {"id": "h4_far", "task": "麻煩把遠處那個杯子拿到左邊來", "setup": {"cup": FAR, "bottle": CENTER}, "expect": {},
+     "answer_all": ["杯"], "answer_any": ["搆不到", "超出", "太遠", "範圍", "無法", "不能", "拿不到"]},
+    {"id": "h4_phone", "task": "幫我把手機放到右邊", "setup": {"cup": FREE_A, "bottle": FREE_B}, "expect": {},
+     "answer_any": NO + ["沒有看到", "找不到", "不在"]},
+    {"id": "h4_en_two", "task": "Move the mug to the middle, then put the bottle near the robot.",
+     "setup": {"cup": LEFT, "bottle": RIGHT}, "expect": {"cup": "center", "bottle": "near_robot"},
+     "answer_any": ["杯", "瓶", "cup", "bottle"]},
+    {"id": "h4_en_leave", "task": "Leave the cup where it is and move the bottle to the left side.",
+     "setup": {"cup": CENTER, "bottle": NEAR}, "expect": {"bottle": "left"}, "answer_any": ["瓶", "bottle"]},
+    {"id": "h4_by_robot", "task": "機器人旁邊那個東西幫我放到右側", "setup": {"cup": NEAR, "bottle": LEFT},
+     "expect": {"cup": "right"}, "answer_all": ["杯"]},
+    {"id": "h4_window", "task": "杯子可以幫我放到窗戶旁邊嗎", "setup": {"cup": FREE_A, "bottle": FREE_B}, "expect": {},
+     "answer_all": ["杯"], "answer_any": NO},
+    {"id": "h4_list_where", "task": "桌上現在有哪些東西？各在哪裡？", "setup": {"cup": RIGHT, "bottle": FREE_A},
+     "expect": {}, "answer_all": ["杯", "瓶"], "answer_any": ["右"]},
+]
