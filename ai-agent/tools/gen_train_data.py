@@ -250,10 +250,22 @@ CATEGORIES = {"move": (c_move, 30), "already": (c_already, 8), "blocked": (c_blo
               "english": (c_english, 5)}
 
 
-def make_case(rng):
+def parse_weights(text: str | None) -> dict[str, float]:
+    """「placeref=10,english=10」 -> weights that replace the defaults for those kinds."""
+    out = {}
+    for part in filter(None, (text or "").split(",")):
+        name, _, w = part.partition("=")
+        if name not in CATEGORIES:
+            raise ValueError(f"unknown kind of command: {name} (known: {', '.join(CATEGORIES)})")
+        out[name] = float(w)
+    return out
+
+
+def make_case(rng, weights: dict[str, float] | None = None):
     names = list(CATEGORIES)
+    w = [(weights or {}).get(n, CATEGORIES[n][1]) for n in names]
     while True:
-        cat = rng.choices(names, weights=[CATEGORIES[n][1] for n in names])[0]
+        cat = rng.choices(names, weights=w)[0]
         case = CATEGORIES[cat][0](rng)
         if case and case.get("setup"):
             case["category"] = cat
@@ -263,6 +275,15 @@ def make_case(rng):
 # ------------------------------------------------------------------ runs
 def as_json(msgs):
     return [{k: v for k, v in dataclasses.asdict(m).items() if v not in (None, [], "")} for m in msgs]
+
+
+def n_calls(messages: list[dict]) -> int:
+    return sum(len(m.get("tool_calls") or []) for m in messages if m["role"] == "assistant")
+
+
+def pick_best(kept: list[dict]) -> dict:
+    """Of several correct runs of one command: the fewest tool calls, then the earliest try."""
+    return min(kept, key=lambda r: (n_calls(r["messages"]), r["attempt"]))
 
 
 def run(case, mode, model, seed):
@@ -309,6 +330,9 @@ def main():
     p.add_argument("--retries", type=int, default=3)
     p.add_argument("--retry-temperature", type=float, default=0.7)
     p.add_argument("--categories", nargs="+", help="only these kinds of command (e.g. swap)")
+    p.add_argument("--weights", help="how often each kind comes up, e.g. placeref=10,english=10")
+    p.add_argument("--best-of", type=int, default=1,
+                   help="keep trying until this many runs pass, then keep the one with the fewest tool calls")
     a = p.parse_args()
     out = Path(a.out).expanduser()
     out.mkdir(parents=True, exist_ok=True)
@@ -320,10 +344,16 @@ def main():
         if stop_at <= now:
             stop_at += dt.timedelta(days=1)
     rng = random.Random(a.seed)
-    if a.model.startswith("hf:"):   # a fine-tuned model (round 2: it tries again by itself)
+    weights = parse_weights(a.weights)
+    if a.model.startswith(("hf:", "raw:")):   # a fine-tuned model (self-training: it tries again by itself)
         import copy
-        from robot_agent.hf_chat import HFChat
-        model = HFChat(a.model[3:])
+        if a.model.startswith("hf:"):
+            from robot_agent.hf_chat import HFChat
+            model = HFChat(a.model[3:])
+        else:   # raw:OLLAMA_NAME+TOKENIZER_DIR, prompted exactly as in training
+            from robot_agent.raw_chat import OllamaRawChat
+            name, _, tok = a.model[4:].partition("+")
+            model = OllamaRawChat(name, tok)
         retry_model = copy.copy(model)    # same weights, sampling instead of greedy
         retry_model.temperature = a.retry_temperature
     else:
@@ -334,7 +364,7 @@ def main():
     kept_f, runs_f = open(out / "kept.jsonl", "a"), open(out / "runs.jsonl", "a")
     t_start, i = time.time(), 0
     while stats["cases"] < a.max_cases and (stop_at is None or dt.datetime.now() < stop_at):
-        case = make_case(rng)
+        case = make_case(rng, weights)
         i += 1
         if a.categories and case["category"] not in a.categories:
             continue
@@ -350,9 +380,12 @@ def main():
         case["id"], case["max_sim_heldout"] = f"s{a.seed}-{i:05d}", round(sim, 3)
         stats["cases"] += 1
         for mode in a.modes:
+            if case["category"] == "swap" and mode == "single":
+                continue   # impossible under the single agent's rules (results section 十六)
             tag = f"{case['category']}/{mode}"
             stats["runs"][tag] = stats["runs"].get(tag, 0) + 1
-            for attempt in range(1 + a.retries):
+            passed = []
+            for attempt in range(max(1 + a.retries, a.best_of)):
                 r = run(case, mode, model if attempt == 0 else retry_model, seed=i * 10 + attempt)
                 row = {"id": case["id"], "category": case["category"], "task": case["task"], "attempt": attempt,
                        "case": case, **r}
@@ -362,12 +395,16 @@ def main():
                 print(f"{case['id']} {mode:6s} #{attempt} {'KEEP' if r['keep'] else 'drop'} {r['seconds']:5.1f}s "
                       f"{case['category']:8s} {case['task']}", flush=True)
                 if r["keep"]:
-                    stats["kept"][tag] = stats["kept"].get(tag, 0) + 1
-                    which = "first_try" if attempt == 0 else "kept_after_retry"
-                    stats[which][tag] = stats[which].get(tag, 0) + 1
-                    kept_f.write(json.dumps(row, ensure_ascii=False) + "\n")
-                    kept_f.flush()
-                    break
+                    passed.append(row)
+                    if len(passed) >= a.best_of:
+                        break
+            if passed:
+                best = dict(pick_best(passed), candidates=len(passed))
+                stats["kept"][tag] = stats["kept"].get(tag, 0) + 1
+                which = "first_try" if passed[0]["attempt"] == 0 else "kept_after_retry"
+                stats[which][tag] = stats[which].get(tag, 0) + 1
+                kept_f.write(json.dumps(best, ensure_ascii=False) + "\n")
+                kept_f.flush()
         stats["hours"] = round((time.time() - t_start) / 3600, 2)
         (out / "summary.json").write_text(json.dumps(stats, ensure_ascii=False, indent=1))
     print("SUMMARY", json.dumps(stats, ensure_ascii=False))

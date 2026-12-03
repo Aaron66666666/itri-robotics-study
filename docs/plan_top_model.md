@@ -53,3 +53,27 @@
 | 12/4 | 第 3 輪訓練和評估；還在進步就繼續，不進步了再試 7B | 訓練 |
 
 訓練、產生資料和評估都在本機跑，不用 Claude 的輸出當訓練資料。Claude 只負責寫程式和分析結果。
+
+## 4. 今晚的自我訓練（使用者 12/3 同意整晚開機）
+
+事先準備好、都已經測過的工具：
+- `train/merge_lora.py`：在 CPU 上把 LoRA 合併進模型，3B 約 35 秒。第 1 輪已合併過，在 `~/models/agent-sft-r1-merged`。
+- `train/export_ollama.sh`：合併後的模型 → Ollama 的 4 位元模型。要等顯示卡空出來才能測。
+- `robot_agent/raw_chat.py`（`--model raw:名稱+資料夾`）：用訓練時的格式產生提示，送給 Ollama 執行，回覆用同一個解析器讀。這樣可以避開 Ollama 自己的對話格式和訓練格式不同，例如幾個工具結果怎麼合併。
+- `gen_train_data.py` 兩個新選項：
+  - `--best-of 3`：每句做到 3 次正確，留下工具呼叫最少的那一次。
+  - `--weights`：讓弱的類別多出題。
+  - 另外，單一 Agent 不再跑交換（在現在的規則下做不到）。
+- `prepare_sft.py --max-per-task 4`：同一句話最多留 4 段。
+
+順序（傍晚評估完成後）：
+1. 第 4 組評估：第 1、2 輪各量一次。
+2. 選比較好的一輪合併 → 轉成 Ollama。
+3. 用開發用題組確認：轉成 Ollama 的 4 位元版本分數不比 Hugging Face 版本低，並和 Llama 比速度。
+4. 開 3 個產生器同時跑到早上：不同的隨機種子，Ollama 一次處理 4 個請求，3B 模型放得進顯示卡。指令類似：
+   ```bash
+   ~/train_venv/bin/python tools/gen_train_data.py --model raw:agent-sft-r2+~/models/agent-sft-r2-merged \
+       --out ~/agent_train_data/r3_self_a --seed 3301 --until 07:00 --best-of 3 --retries 5 \
+       --weights placeref=12,english=12,keep=10,two=14,swap=6
+   ```
+5. 早上整理成第 3 輪的資料（舊資料 + 新資料，篩選並限制每句最多 4 段），開始第 3 輪訓練。

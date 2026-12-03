@@ -60,3 +60,17 @@ def test_place_reference_needs_a_look_before_moving():
     assert quality_flags(looked, "placeref", "single") == set()
     # a named object does not need a look first: the arm checks it is there
     assert quality_flags(guess, "move", "single") == set()
+
+
+def test_prepare_caps_repeats_of_one_command(tmp_path):
+    # the most common command had 27 conversations in round 2; cap so phrasing variety counts
+    import subprocess
+    good = convo(call("pick_and_place", object="cup", area="right"), result({"success": True}))
+    rows = [{"id": f"x{i}", "mode": "single", "category": "move", "messages": good, "tools": []} for i in range(5)]
+    rows.append({"id": "y", "mode": "team", "category": "move", "messages": good, "tools": []})
+    (tmp_path / "kept.jsonl").write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n")
+    script = Path(__file__).resolve().parents[1] / "train" / "prepare_sft.py"
+    out = subprocess.run([sys.executable, str(script), "--data", str(tmp_path), "--out", str(tmp_path / "sft"),
+                          "--max-per-task", "2"], capture_output=True, text=True, check=True).stdout
+    summary = json.loads(out.strip().splitlines()[-1])
+    assert sum(summary["counts"].values()) == 3 and summary["capped"] == 3   # 2 single + 1 team
