@@ -44,7 +44,7 @@ from robot_agent.team.commander import TableTeam  # noqa: E402
 from robot_agent.tools import ToolRegistry  # noqa: E402
 
 sys.path.insert(0, str(HERE / "train"))
-from data_quality import quality_flags  # noqa: E402
+from data_quality import DROP_FLAGS, quality_flags  # noqa: E402
 
 OBJ_ZH = {"cup": ["杯子", "杯子", "馬克杯"], "bottle": ["瓶子"]}
 SHORT = {"cup": "杯", "bottle": "瓶"}
@@ -311,8 +311,9 @@ def run(case, mode, model, seed):
     last = res.transcript[-1] if res.transcript else None
     own_words = bool(last and last.role == "assistant" and last.content == res.final_text)
     replaced = bool(board and board.last("report", "reporter"))
-    flags = sorted(quality_flags(as_json(res.transcript), case["category"], mode))
-    keep = g["pass"] and own_words and not replaced and not flags
+    flags = sorted(quality_flags(as_json(res.transcript), case["category"], mode, on_table=set(case["setup"])))
+    # refused or needless steps are kept and masked when training (prepare_sft --mistakes mask)
+    keep = g["pass"] and own_words and not replaced and not set(flags) & DROP_FLAGS
     return {"mode": mode, "seconds": round(time.time() - t0, 1), "grade": g, "own_words": own_words,
             "replaced": replaced, "flags": flags, "keep": keep, "answer": res.final_text,
             "messages": as_json(res.transcript) if keep else None,

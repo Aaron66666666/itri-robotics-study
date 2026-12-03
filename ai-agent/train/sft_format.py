@@ -59,3 +59,9 @@ def assistant_spans(text):
             return spans
         spans.append((a + len(start), b + len(end)))
         i = b
+
+
+def trained_spans(text, no_loss=()):
+    """assistant_spans without the replies numbered in no_loss (0 = first assistant reply)."""
+    skip = set(no_loss)
+    return [s for k, s in enumerate(assistant_spans(text)) if k not in skip]

@@ -74,3 +74,55 @@ def test_prepare_caps_repeats_of_one_command(tmp_path):
                           "--max-per-task", "2"], capture_output=True, text=True, check=True).stdout
     summary = json.loads(out.strip().splitlines()[-1])
     assert sum(summary["counts"].values()) == 3 and summary["capped"] == 3   # 2 single + 1 team
+
+
+def test_mistake_turns_are_the_refused_or_needless_steps():
+    # round 2 (2026-12-03) dropped whole conversations with a refused step: 79 % of the
+    # single agent's "keep" examples went, and the model lost how to recover (team 72 -> 66).
+    # Keep the conversation, but train only on the steps that were right.
+    from data_quality import mistake_turns
+    msgs = convo(call("pick_and_place", object="bottle", area="right"),                          # 2: refused
+                 result({"error": "the user said the bottle must not move; do not move it"}),
+                 call("pick_and_place", object="cup", area="left"),                              # 4: informative
+                 result({"error": "area 'left' is occupied by bottle; move it first or choose another area"}),
+                 call("predict_move", object="cup", area="right"), result({"reason": "already_there"}),   # 6
+                 call("move_object", object="cup", area="right"), result({"not_moved": True}))   # 8: needless
+    assert mistake_turns(msgs) == {2, 8}
+
+
+def test_prepare_masks_mistakes_instead_of_dropping(tmp_path):
+    import subprocess
+    refused = convo(call("pick_and_place", object="bottle", area="right"),
+                    result({"error": "the user said the bottle must not move; do not move it"}),
+                    call("pick_and_place", object="cup", area="right"), result({"success": True}))
+    guess = convo(call("pick_and_place", object="bottle", area="left"), result({"success": True}),
+                  task="把右側的物體拿到左側")
+    rows = [{"id": "a", "mode": "single", "category": "keep", "messages": refused, "tools": []},
+            {"id": "b", "mode": "single", "category": "placeref", "messages": guess, "tools": []}]
+    (tmp_path / "kept.jsonl").write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n")
+    script = Path(__file__).resolve().parents[1] / "train" / "prepare_sft.py"
+    subprocess.run([sys.executable, str(script), "--data", str(tmp_path), "--out", str(tmp_path / "sft"),
+                    "--mistakes", "mask", "--val", "0"], capture_output=True, text=True, check=True)
+    out = [json.loads(line) for line in open(tmp_path / "sft" / "train.jsonl")]
+    assert [r["id"] for r in out] == ["a"]                 # the blind guess is still left out
+    assert out[0]["no_loss"] == [0]                        # first assistant reply: no loss on it
+
+
+def test_trained_spans_skip_masked_replies():
+    from sft_format import trained_spans
+    text = ("<|im_start|>user\nx<|im_end|>\n<|im_start|>assistant\nA<|im_end|>\n<|im_start|>user\ny<|im_end|>\n"
+            "<|im_start|>assistant\nB<|im_end|>\n")
+    spans = trained_spans(text, no_loss=[0])
+    assert [text[a:b] for a, b in spans] == ["B<|im_end|>"]
+
+
+def test_saying_a_seen_object_is_not_on_the_table_is_dropped():
+    # round-1 model, 2026-12-03 smoke run: 「不能移動瓶子，因為瓶子不在桌子上。」 with the bottle
+    # on the table; the grader only checks keywords, so it passed
+    from data_quality import DROP_FLAGS
+    msgs = convo(call("move_object", object="cup", area="left"), result({"success": True}))
+    msgs[-1] = {"role": "assistant", "content": "杯子被移到左邊。不能移動瓶子，因為瓶子不在桌子上。"}
+    assert quality_flags(msgs, "keep", "team", on_table={"cup", "bottle"}) == {"false_absent"}
+    assert "false_absent" in DROP_FLAGS and "blind_guess" in DROP_FLAGS and "policy_error" not in DROP_FLAGS
+    msgs[-1] = {"role": "assistant", "content": "桌上沒有蘋果，杯子已經在左邊。"}
+    assert quality_flags(msgs, "missing", "team", on_table={"cup", "bottle"}) == set()

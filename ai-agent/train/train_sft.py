@@ -21,7 +21,7 @@ from transformers import (AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfi
                           TrainingArguments)
 
 sys.path.insert(0, str(Path(__file__).parent))
-from sft_format import assistant_spans  # noqa: E402
+from sft_format import trained_spans  # noqa: E402
 
 
 def encode(tok, ex, max_len):
@@ -30,7 +30,7 @@ def encode(tok, ex, max_len):
     if len(enc["input_ids"]) > max_len:
         return None
     labels = [-100] * len(enc["input_ids"])
-    for a, b in assistant_spans(text):
+    for a, b in trained_spans(text, ex.get("no_loss", [])):   # masked: refused steps (round 3)
         for i, (s, e) in enumerate(enc["offset_mapping"]):
             if a <= s < b:
                 labels[i] = enc["input_ids"][i]

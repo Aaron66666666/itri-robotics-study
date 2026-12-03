@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from data_quality import quality_flags  # noqa: E402
+from data_quality import DROP_FLAGS, mistake_turns, quality_flags  # noqa: E402
 from sft_format import to_hf  # noqa: E402
 
 
@@ -24,6 +24,9 @@ def main():
     p.add_argument("--tokenizer")
     p.add_argument("--val", type=float, default=0.05)
     p.add_argument("--no-filter", action="store_true", help="keep conversations with quality flags (round 1)")
+    p.add_argument("--mistakes", choices=["drop", "mask"], default="drop",
+                   help="conversations with refused or needless steps: drop them (round 2) or keep them "
+                        "with no loss on those steps (round 3); blind guesses are dropped either way")
     p.add_argument("--max-per-task", type=int, default=0,
                    help="at most N conversations per (mode, command text); 0 = no cap (rounds 1-2)")
     a = p.parse_args()
@@ -34,11 +37,19 @@ def main():
         from transformers import AutoTokenizer
         tok = AutoTokenizer.from_pretrained(Path(a.tokenizer).expanduser())
     files = {"train": open(out / "train.jsonl", "w"), "val": open(out / "val.jsonl", "w")}
-    counts, lengths, dropped, per_task, capped = {"train": 0, "val": 0}, [], {}, {}, 0
+    counts, lengths, dropped, per_task, capped, masked = {"train": 0, "val": 0}, [], {}, {}, 0, 0
     for d in a.data:
         for line in open(Path(d).expanduser() / "kept.jsonl"):
             r = json.loads(line)
-            flags = quality_flags(r["messages"], r["category"], r["mode"])
+            flags = quality_flags(r["messages"], r["category"], r["mode"],
+                                  on_table=set((r.get("case") or {}).get("setup") or {}))
+            no_loss = []
+            if a.mistakes == "mask" and not a.no_filter and flags and not flags & DROP_FLAGS:
+                turns = mistake_turns(r["messages"])
+                asst = [i for i, m in enumerate(r["messages"]) if m["role"] == "assistant"]
+                no_loss = [k for k, i in enumerate(asst) if i in turns]
+                masked += 1
+                flags = set()
             if flags and not a.no_filter:
                 for f in flags:
                     key = f"{r['mode']}/{f}"
@@ -52,12 +63,13 @@ def main():
             msgs, tools = to_hf(r["messages"], r["tools"])
             split = "val" if int(hashlib.md5(r["id"].encode()).hexdigest(), 16) % 1000 < a.val * 1000 else "train"
             files[split].write(json.dumps({"id": r["id"], "mode": r["mode"], "category": r["category"],
-                                           "messages": msgs, "tools": tools}, ensure_ascii=False) + "\n")
+                                           "messages": msgs, "tools": tools, "no_loss": no_loss},
+                                          ensure_ascii=False) + "\n")
             counts[split] += 1
             if tok and len(lengths) < 400:
                 text = tok.apply_chat_template(msgs, tools=tools, tokenize=False)
                 lengths.append(len(tok(text, add_special_tokens=False)["input_ids"]))
-    summary = {"counts": counts, "dropped_by_flag": dropped, "capped": capped}
+    summary = {"counts": counts, "dropped_by_flag": dropped, "capped": capped, "masked": masked}
     if lengths:
         summary["tokens_sample"] = {"n": len(lengths), "median": statistics.median(lengths), "max": max(lengths)}
     (out / "summary.json").write_text(json.dumps(summary, indent=1))
