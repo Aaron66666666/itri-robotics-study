@@ -30,3 +30,25 @@ def test_category_weights_steer_the_mix():
         assert "nosuch" in str(e)
     else:
         raise AssertionError("unknown category accepted")
+
+
+def refused_then_done():
+    return [{"role": "assistant", "tool_calls": [{"id": "c", "name": "move_object", "arguments": {}}]},
+            {"role": "tool", "content": '{"error": "the user said the bottle must not move"}'},
+            {"role": "assistant", "content": "好了"}]
+
+
+def test_best_of_n_prefers_a_run_with_no_refused_step():
+    # round 3 (2026-12-05): over half of the team's "keep" and swap examples had a refused
+    # step (masked in training), so the model rarely saw a clean run and still made the mistake
+    cands = [{"attempt": 0, "messages": refused_then_done()}, {"attempt": 1, "messages": calls(3)}]
+    assert g.pick_best(cands)["attempt"] == 1
+
+
+def test_want_clean_keeps_trying_until_a_clean_run():
+    dirty = {"attempt": 0, "messages": refused_then_done()}
+    clean = {"attempt": 1, "messages": calls(2)}
+    assert g.done_trying([dirty], best_of=1, want_clean=False)
+    assert not g.done_trying([dirty], best_of=1, want_clean=True)
+    assert g.done_trying([dirty, clean], best_of=1, want_clean=True)
+    assert not g.done_trying([clean], best_of=2, want_clean=True)     # best-of still counts

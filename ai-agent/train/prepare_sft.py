@@ -38,6 +38,7 @@ def main():
         tok = AutoTokenizer.from_pretrained(Path(a.tokenizer).expanduser())
     files = {"train": open(out / "train.jsonl", "w"), "val": open(out / "val.jsonl", "w")}
     counts, lengths, dropped, per_task, capped, masked = {"train": 0, "val": 0}, [], {}, {}, 0, 0
+    rows = []   # (conversation, no-loss replies) that passed the quality filter
     for d in a.data:
         for line in open(Path(d).expanduser() / "kept.jsonl"):
             r = json.loads(line)
@@ -56,10 +57,19 @@ def main():
                     dropped[key] = dropped.get(key, 0) + 1
                 continue
             task = (r["mode"], next((m.get("content") for m in r["messages"] if m["role"] == "user"), ""))
-            per_task[task] = per_task.get(task, 0) + 1
-            if a.max_per_task and per_task[task] > a.max_per_task:
-                capped += 1
-                continue
+            calls = sum(len(m.get("tool_calls") or []) for m in r["messages"])
+            per_task.setdefault(task, []).append(((bool(no_loss), calls, len(rows)), len(rows)))
+            rows.append((r, no_loss))
+    # The cap keeps the cleanest conversations of each command: no refused or needless step
+    # first, then the fewest tool calls, then the order the data folders were given in.
+    keep = set(range(len(rows)))
+    if a.max_per_task:
+        for cands in per_task.values():
+            for _, i in sorted(cands)[a.max_per_task:]:
+                keep.discard(i)
+        capped = len(rows) - len(keep)
+    for i, (r, no_loss) in enumerate(rows):
+        if i in keep:
             msgs, tools = to_hf(r["messages"], r["tools"])
             split = "val" if int(hashlib.md5(r["id"].encode()).hexdigest(), 16) % 1000 < a.val * 1000 else "train"
             files[split].write(json.dumps({"id": r["id"], "mode": r["mode"], "category": r["category"],
@@ -69,7 +79,10 @@ def main():
             if tok and len(lengths) < 400:
                 text = tok.apply_chat_template(msgs, tools=tools, tokenize=False)
                 lengths.append(len(tok(text, add_special_tokens=False)["input_ids"]))
-    summary = {"counts": counts, "dropped_by_flag": dropped, "capped": capped, "masked": masked}
+    for f in files.values():
+        f.close()
+    summary = {"counts": counts, "dropped_by_flag": dropped, "capped": capped, "masked": masked,
+               "masked_kept": sum(1 for i in keep if rows[i][1])}
     if lengths:
         summary["tokens_sample"] = {"n": len(lengths), "median": statistics.median(lengths), "max": max(lengths)}
     (out / "summary.json").write_text(json.dumps(summary, indent=1))

@@ -128,3 +128,26 @@ def test_saying_a_seen_object_is_not_on_the_table_is_dropped():
     assert "false_absent" in DROP_FLAGS and "blind_guess" in DROP_FLAGS and "policy_error" not in DROP_FLAGS
     msgs[-1] = {"role": "assistant", "content": "桌上沒有蘋果，杯子已經在左邊。"}
     assert quality_flags(msgs, "missing", "team", on_table={"cup", "bottle"}) == set()
+
+
+def test_cap_keeps_the_cleanest_conversations_first(tmp_path):
+    # round 3 (2026-12-05): the team still moved a blocker it was told to leave, then reported
+    # wrongly; the cap of 4 per command kept the first 4 found, mistakes or not. Keep the ones
+    # with no refused step first, then the fewest calls.
+    import subprocess
+    refused = convo(call("move_object", object="bottle", area="near_robot"),
+                    result({"error": "the user said the bottle must not move"}),
+                    call("move_object", object="cup", area="right"), result({"success": True}))
+    long = convo(call("list_objects"), result({"objects": []}),
+                 call("move_object", object="cup", area="right"), result({"success": True}))
+    short = convo(call("move_object", object="cup", area="right"), result({"success": True}))
+    rows = [{"id": i, "mode": "team", "category": "keep", "messages": m, "tools": []}
+            for i, m in [("refused", refused), ("long", long), ("short", short)]]
+    (tmp_path / "kept.jsonl").write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n")
+    script = Path(__file__).resolve().parents[1] / "train" / "prepare_sft.py"
+    for n, want in [(1, ["short"]), (2, ["long", "short"])]:
+        subprocess.run([sys.executable, str(script), "--data", str(tmp_path), "--out", str(tmp_path / "sft"),
+                        "--mistakes", "mask", "--max-per-task", str(n), "--val", "0"],
+                       capture_output=True, text=True, check=True)
+        out = [json.loads(line)["id"] for line in open(tmp_path / "sft" / "train.jsonl")]
+        assert out == want, (n, out)
