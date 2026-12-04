@@ -7,23 +7,31 @@
 #   5. if time is left before STOP_BY: the round-1 Ollama model on the development sets
 #      (scores and speed against the Hugging Face runs)
 #   setsid nohup train/run_round3_chain.sh 03:00 11:15 > /dev/null 2>&1 &
+# After a stop during training (laptop taken out), continue from the last checkpoint:
+#   setsid nohup train/run_round3_chain.sh resume "2026-12-04 23:00" > /dev/null 2>&1 &
 cd "$(dirname "$0")/.." || exit 1
 GEN_END=$1; STOP_BY=$2
 R3=$HOME/models/agent-sft-r3; mkdir -p "$R3"; LOG=$R3/chain.log
 EVAL=eval_results/sft_r3_2026-12-04
 say() { echo "$(date '+%m-%d %H:%M') $*" >> "$LOG"; }
 stop_s=$(date -d "$STOP_BY" +%s); [ "$stop_s" -le "$(date +%s)" ] && stop_s=$((stop_s + 86400))   # tomorrow
-say "1. generation until $GEN_END"
-train/run_self_train_night.sh r1 "$GEN_END" ~/agent_train_data/r3_self
-say "   generation done: $(cat ~/agent_train_data/r3_self/w*/kept.jsonl | wc -l) conversations kept"
-say "2. round-3 data"
-~/train_venv/bin/python train/prepare_sft.py --data ~/agent_train_data ~/agent_train_data/round2 \
-  ~/agent_train_data/r2_placeref ~/agent_train_data/r3_self/w1 ~/agent_train_data/r3_self/w2 \
-  --out ~/agent_train_data/sft_r3 --mistakes mask --max-per-task 4 --tokenizer ~/models/qwen2.5-3b-instruct \
-  >> "$LOG" 2>&1 || { say "   prepare failed"; exit 1; }
-say "3. training"
+RESUME=()
+if [ "$GEN_END" = resume ]; then
+  RESUME=(--resume)
+  say "3. training: resume from $(ls -d "$R3"/checkpoint-* | sort -t- -k2 -n | tail -1)"
+else
+  say "1. generation until $GEN_END"
+  train/run_self_train_night.sh r1 "$GEN_END" ~/agent_train_data/r3_self
+  say "   generation done: $(cat ~/agent_train_data/r3_self/w*/kept.jsonl | wc -l) conversations kept"
+  say "2. round-3 data"
+  ~/train_venv/bin/python train/prepare_sft.py --data ~/agent_train_data ~/agent_train_data/round2 \
+    ~/agent_train_data/r2_placeref ~/agent_train_data/r3_self/w1 ~/agent_train_data/r3_self/w2 \
+    --out ~/agent_train_data/sft_r3 --mistakes mask --max-per-task 4 --tokenizer ~/models/qwen2.5-3b-instruct \
+    >> "$LOG" 2>&1 || { say "   prepare failed"; exit 1; }
+  say "3. training"
+fi
 ~/train_venv/bin/python train/train_sft.py --base ~/models/qwen2.5-3b-instruct --data ~/agent_train_data/sft_r3 \
-  --out "$R3" --max-len 6144 --save-steps 50 > "$R3/train.out" 2>&1 || { say "   training failed"; exit 1; }
+  --out "$R3" --max-len 6144 --save-steps 50 "${RESUME[@]}" >> "$R3/train.out" 2>&1 || { say "   training failed"; exit 1; }
 say "   $(grep DONE "$R3/train.out")"
 say "4. evaluation"
 mkdir -p "$EVAL"; cp "$R3/train_log.json" "$EVAL/"
