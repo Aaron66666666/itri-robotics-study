@@ -381,8 +381,6 @@ def main():
         case["id"], case["max_sim_heldout"] = f"s{a.seed}-{i:05d}", round(sim, 3)
         stats["cases"] += 1
         for mode in a.modes:
-            if case["category"] == "swap" and mode == "single":
-                continue   # impossible under the single agent's rules (results section 十六)
             tag = f"{case['category']}/{mode}"
             stats["runs"][tag] = stats["runs"].get(tag, 0) + 1
             passed = []

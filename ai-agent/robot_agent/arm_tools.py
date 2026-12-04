@@ -316,18 +316,38 @@ def arm_policy(task: str, session: ArmSession):
     objs, areas = mentioned(task)
     keep = forbidden_objects(task)
     objs -= keep
+    pairs = {o: a for o, a in requested_pairs(task).items() if o in objs}
     resolved = {"done": False}
+    parked: dict[str, str] = {}   # object -> free area used once during a swap
 
     def resolve():
         # place references and swaps need the current positions (2026-11-28)
-        nonlocal objs, areas
+        nonlocal objs, areas, pairs
         if resolved["done"] or not (re.search(SWAP, task, re.I) or place_refs(task)):
             return
+        look()
+        o2, a2, p2 = resolve_request(task, session.seen)
+        objs, areas = o2 - keep, a2
+        pairs = {o: a for o, a in p2.items() if o in objs}
+        resolved["done"] = True
+
+    def look():
         if not session.seen:   # _detect() alone did not fill seen (2026-12-03)
             session.seen = {n: (x, y) for n, (x, y, _) in session._detect().items()}
-        o2, a2, _ = resolve_request(task, session.seen)
-        objs, areas = o2 - keep, a2
-        resolved["done"] = True
+
+    def swap_partner(o: str) -> str | None:
+        """The object in o's target area that must itself go where o is now (a swap)."""
+        if len(pairs) < 2:
+            return None
+        look()
+        here = {n: area_of(*p) for n, p in session.seen.items()}
+        target = pairs.get(o)
+        p = next((n for n, a in here.items() if n != o and a == target and target), None)
+        return p if p and pairs.get(p) == here.get(o) and here.get(o) else None
+
+    def free_areas() -> list[str]:
+        taken = {area_of(*p) for p in session.seen.values()}
+        return [a for a in AREAS if a not in taken]
 
     # pick_and_place itself looks with the camera before moving and refuses
     # objects that are not on the table, so "only detected objects" holds
@@ -346,6 +366,16 @@ def arm_policy(task: str, session: ArmSession):
         if o not in objs:
             return (f"the user did not ask to move the {o}; do not move it. Move only what the user named, "
                     "or tell the user the requested object is not on the table")
+        # A swap (user decision 2026-12-04): both places are taken by each other, so one
+        # object may wait once in a free area. The arm would refuse the occupied area anyway.
+        partner = swap_partner(o)
+        if partner and a == pairs.get(o) and not parked:
+            return (f"area '{a}' is taken by the {partner}, which has to go where the {o} is now (a swap). "
+                    f"First put the {o} or the {partner} in a free area ({', '.join(free_areas())}), "
+                    "then move each object to its place")
+        if a not in areas and a in AREAS and partner and not parked and a in free_areas():
+            parked[o] = a
+            return None
         if a not in areas:
             return (f"the user did not ask for area '{a}'. The arm can only place objects in these areas: "
                     "左邊 (left), 右邊 (right), 中間 (center), 靠近機器人 (near_robot). If the user asked for "

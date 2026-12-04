@@ -36,7 +36,9 @@ def test_facts_only_the_arm_can_tell_are_not_mistakes():
     # trying is how the agent finds out an object is missing, out of reach or the area is taken
     for err, cat in [("there is no '蘋果' on the table: the camera only knows bottle, cup.", "missing"),
                      ("area 'left' is occupied by bottle; move it first or choose another area", "blocked"),
-                     ("bottle at (0.700, 0.100) is out of the arm's reach", "far")]:
+                     ("bottle at (0.700, 0.100) is out of the arm's reach", "far"),
+                     ("area 'right' is taken by the bottle, which has to go where the cup is now (a swap). "
+                      "First put the cup or the bottle in a free area (center, near_robot)", "swap")]:
         msgs = convo(call("pick_and_place", object="cup", area="left"), result({"error": err}))
         assert quality_flags(msgs, cat, "single") == set(), err
 

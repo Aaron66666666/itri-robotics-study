@@ -127,3 +127,31 @@ def test_loop_banana_moves_nothing():
     s = session()
     res, _ = _run("把香蕉拿起來", [call("list_objects"), Message("assistant", "桌上沒有香蕉。")], s)
     assert res.stop_reason == "final" and s.backend.moves == []
+
+
+SWAPPED = {"cup": AREAS["left"][0], "bottle": AREAS["right"][0]}
+
+
+def test_single_agent_may_park_one_object_to_swap():
+    # user decision 2026-12-04: a swap may use a free third area for one object, once
+    # (before, only areas named in the sentence were allowed, so no swap could be done)
+    for task in ("把杯子和瓶子交換位置", "把杯子放到右邊，瓶子放到左邊", "Swap the cup and the bottle."):
+        s = session(SWAPPED)
+        check = arm_policy(task, s)
+        hint = check("pick_and_place", {"object": "cup", "area": "right"})
+        assert "swap" in hint and "center" in hint, task          # both places taken: say how
+        assert check("pick_and_place", {"object": "cup", "area": "center"}) is None, task   # park
+        assert s.pick_and_place("cup", "center")["success"]
+        assert check("pick_and_place", {"object": "bottle", "area": "near_robot"}) is not None   # only once
+        assert check("pick_and_place", {"object": "bottle", "area": "left"}) is None
+        assert s.pick_and_place("bottle", "left")["success"]
+        assert check("pick_and_place", {"object": "cup", "area": "right"}) is None
+        assert s.pick_and_place("cup", "right")["success"]
+
+
+def test_no_parking_when_it_is_not_a_swap():
+    s = session({"cup": (0.50, 0.55), "bottle": AREAS["right"][0]})
+    check = arm_policy("把杯子放到右邊", s)                      # blocked by the bottle, which stays
+    assert "did not ask for area" in check("pick_and_place", {"object": "cup", "area": "center"})
+    check = arm_policy("把杯子和瓶子交換位置，瓶子不要動", session(SWAPPED))
+    assert check("pick_and_place", {"object": "cup", "area": "center"}) is not None
