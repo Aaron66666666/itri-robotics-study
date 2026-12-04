@@ -8,6 +8,7 @@
 #      better model's answers; refused steps masked
 #   4. fine-tuning (same settings as rounds 1-3, checkpoint every 50 steps)
 #   5. evaluation: development sets and sealed set 4
+#   6. round 3 on the same sets under the new swap rule (its own numbers are from the old rule)
 #   setsid nohup train/run_round4_chain.sh "raw:agent-sft-r3+$HOME/models/agent-sft-r3-merged" 07:45 > /dev/null 2>&1 &
 # After a stop during training (laptop taken out), continue from the last checkpoint:
 #   setsid nohup train/run_round4_chain.sh resume > /dev/null 2>&1 &
@@ -51,4 +52,6 @@ say "   $(grep DONE "$R4/train.out")"
 say "5. evaluation"
 mkdir -p "$EVAL"; cp "$R4/train_log.json" "$EVAL/"
 train/run_eval_round.sh r4 "$EVAL" >> "$LOG" 2>&1
+say "6. round 3 again under the new swap rule (section 20), for a fair comparison"
+train/run_eval_round.sh r3 "$EVAL/r3_new_rules" >> "$LOG" 2>&1
 say "all done"

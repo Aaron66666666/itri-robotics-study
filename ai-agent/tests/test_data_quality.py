@@ -151,3 +151,11 @@ def test_cap_keeps_the_cleanest_conversations_first(tmp_path):
                        capture_output=True, text=True, check=True)
         out = [json.loads(line)["id"] for line in open(tmp_path / "sft" / "train.jsonl")]
         assert out == want, (n, out)
+
+
+def test_swap_guidance_after_a_wrong_move_is_a_mistake():
+    # the hint for the first move into the partner's place says a fact; "swap in progress"
+    # answers a move that ignored it (park twice, or move an object to where it already is)
+    msgs = convo(call("pick_and_place", object="bottle", area="right"),
+                 result({"error": "swap in progress: the bottle is already in 'right'; in this swap it goes to 'left'."}))
+    assert quality_flags(msgs, "swap", "single") == {"policy_error"}

@@ -149,6 +149,25 @@ def test_single_agent_may_park_one_object_to_swap():
         assert s.pick_and_place("cup", "right")["success"]
 
 
+def test_swap_in_progress_names_the_next_step():
+    # round-3 model, Ollama smoke run 2026-12-05: 0/40 single-agent swaps. After parking it put
+    # the other object into the taken free area, or "moved" an object to where it already was,
+    # and got the generic "the user did not ask for area" answer
+    for task in ("把杯子和瓶子交換位置", "Swap the cup and the bottle."):
+        s = session(SWAPPED)                                                     # cup left, bottle right
+        check = arm_policy(task, s)
+        noop = check("pick_and_place", {"object": "bottle", "area": "right"})
+        assert noop and "already in 'right'" in noop and "goes to 'left'" in noop, (task, noop)
+        assert check("pick_and_place", {"object": "cup", "area": "center"}) is None
+        assert s.pick_and_place("cup", "center")["success"]
+        wrong = check("pick_and_place", {"object": "bottle", "area": "center"})   # where the cup waits
+        assert "swap in progress" in wrong and "put the bottle in 'left'" in wrong, (task, wrong)
+        assert "swap in progress" in check("pick_and_place", {"object": "cup", "area": "near_robot"})
+        assert check("pick_and_place", {"object": "bottle", "area": "left"}) is None
+        assert s.pick_and_place("bottle", "left")["success"]
+        assert check("pick_and_place", {"object": "cup", "area": "right"}) is None
+
+
 def test_no_parking_when_it_is_not_a_swap():
     s = session({"cup": (0.50, 0.55), "bottle": AREAS["right"][0]})
     check = arm_policy("把杯子放到右邊", s)                      # blocked by the bottle, which stays

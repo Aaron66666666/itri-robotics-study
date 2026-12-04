@@ -319,6 +319,7 @@ def arm_policy(task: str, session: ArmSession):
     pairs = {o: a for o, a in requested_pairs(task).items() if o in objs}
     resolved = {"done": False}
     parked: dict[str, str] = {}   # object -> free area used once during a swap
+    swap: dict[str, str] = {}     # object -> its place, once a swap is recognised
 
     def resolve():
         # place references and swaps need the current positions (2026-11-28)
@@ -349,6 +350,21 @@ def arm_policy(task: str, session: ArmSession):
         taken = {area_of(*p) for p in session.seen.values()}
         return [a for a in AREAS if a not in taken]
 
+    def where(o: str) -> str | None:
+        return area_of(*session.seen[o]) if o in session.seen else None
+
+    def next_step() -> str:
+        """What is left of a recognised swap (2026-12-05: the round-3 model lost track after parking)."""
+        if not parked:
+            a, b = list(swap)
+            return (f"first put the {a} or the {b} in a free area ({', '.join(free_areas())}), "
+                    "then move each object to its place")
+        p = next(iter(parked))
+        q = next(n for n in swap if n != p)
+        if where(q) != swap[q]:
+            return f"the {p} waits in '{parked[p]}'; next put the {q} in '{swap[q]}', then the {p} in '{swap[p]}'"
+        return f"next put the {p} in '{swap[p]}'"
+
     # pick_and_place itself looks with the camera before moving and refuses
     # objects that are not on the table, so "only detected objects" holds
     # without forcing a list_objects call first (Llama skipped it and then
@@ -369,13 +385,19 @@ def arm_policy(task: str, session: ArmSession):
         # A swap (user decision 2026-12-04): both places are taken by each other, so one
         # object may wait once in a free area. The arm would refuse the occupied area anyway.
         partner = swap_partner(o)
+        if partner and not swap:
+            swap.update({o: pairs[o], partner: pairs[partner]})
         if partner and a == pairs.get(o) and not parked:
             return (f"area '{a}' is taken by the {partner}, which has to go where the {o} is now (a swap). "
                     f"First put the {o} or the {partner} in a free area ({', '.join(free_areas())}), "
                     "then move each object to its place")
+        if o in swap and a == where(o) != swap[o]:
+            return f"swap in progress: the {o} is already in '{a}'; in this swap it goes to '{swap[o]}'. {next_step()}"
         if a not in areas and a in AREAS and partner and not parked and a in free_areas():
             parked[o] = a
             return None
+        if o in swap and a != swap[o]:
+            return f"swap in progress: {next_step()}"
         if a not in areas:
             return (f"the user did not ask for area '{a}'. The arm can only place objects in these areas: "
                     "左邊 (left), 右邊 (right), 中間 (center), 靠近機器人 (near_robot). If the user asked for "
