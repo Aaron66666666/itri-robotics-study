@@ -33,6 +33,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE / "train"))
+from data_quality import mistake_turns  # noqa: E402
 from eval_arm_agent import numbers  # noqa: E402
 from eval_team import grade  # noqa: E402
 from heldout_cases import HELDOUT, HELDOUT2, HELDOUT3, HELDOUT4  # noqa: E402
@@ -281,9 +283,21 @@ def n_calls(messages: list[dict]) -> int:
     return sum(len(m.get("tool_calls") or []) for m in messages if m["role"] == "assistant")
 
 
+def clean(row: dict) -> bool:
+    """No refused or needless step (those steps get no loss in training, data_quality.py)."""
+    return not mistake_turns(row["messages"])
+
+
 def pick_best(kept: list[dict]) -> dict:
-    """Of several correct runs of one command: the fewest tool calls, then the earliest try."""
-    return min(kept, key=lambda r: (n_calls(r["messages"]), r["attempt"]))
+    """Of several correct runs of one command: one with no refused step, then the fewest
+    tool calls, then the earliest try."""
+    return min(kept, key=lambda r: (not clean(r), n_calls(r["messages"]), r["attempt"]))
+
+
+def done_trying(passed: list[dict], best_of: int, want_clean: bool) -> bool:
+    """Enough correct runs: best_of of them, and with want_clean at least one clean run
+    (round 3, 2026-12-05: most "keep" and swap examples had a refused step)."""
+    return len(passed) >= best_of and (not want_clean or any(clean(r) for r in passed))
 
 
 def run(case, mode, model, seed):
@@ -333,7 +347,9 @@ def main():
     p.add_argument("--categories", nargs="+", help="only these kinds of command (e.g. swap)")
     p.add_argument("--weights", help="how often each kind comes up, e.g. placeref=10,english=10")
     p.add_argument("--best-of", type=int, default=1,
-                   help="keep trying until this many runs pass, then keep the one with the fewest tool calls")
+                   help="keep trying until this many runs pass, then keep the cleanest one with the fewest tool calls")
+    p.add_argument("--want-clean", action="store_true",
+                   help="if every passing run had a refused step, keep trying (up to the retries) for a clean one")
     a = p.parse_args()
     out = Path(a.out).expanduser()
     out.mkdir(parents=True, exist_ok=True)
@@ -397,7 +413,7 @@ def main():
                       f"{case['category']:8s} {case['task']}", flush=True)
                 if r["keep"]:
                     passed.append(row)
-                    if len(passed) >= a.best_of:
+                    if done_trying(passed, a.best_of, a.want_clean):
                         break
             if passed:
                 best = dict(pick_best(passed), candidates=len(passed))
