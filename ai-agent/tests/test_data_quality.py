@@ -168,3 +168,23 @@ def test_moving_straight_into_the_partners_place_in_a_swap_is_a_mistake():
                  result({"error": "area 'right' is taken by the bottle, which has to go where the cup is now "
                                   "(a swap). First put the cup or the bottle in a free area (center, near_robot)"}))
     assert quality_flags(msgs, "swap", "single") == {"policy_error"}
+
+
+def test_claiming_a_move_that_never_happened_is_dropped():
+    # round-5 generation, 2026-12-06: 「杯子不要動，瓶子擺到中央」 with the protected cup in the
+    # centre; both bottle moves were refused, yet the reply said 「瓶子被移到右邊」 and passed,
+    # since the grader checks positions and keywords only
+    from data_quality import DROP_FLAGS
+    refused = [call("pick_and_place", object="bottle", area="center"),
+               result({"error": "area 'center' is occupied by cup, which the user said must not move"})]
+    msgs = convo(*refused)
+    msgs[-1] = {"role": "assistant", "content": "杯子不能移動，因為它被要求不要動。瓶子被移到右邊。"}
+    assert quality_flags(msgs, "keep_blocked", "single", on_table={"cup", "bottle"}) == {"false_moved"}
+    assert "false_moved" in DROP_FLAGS
+    # saying it could not be moved is right; so is a move that did succeed
+    msgs[-1] = {"role": "assistant", "content": "瓶子不能被移到中間，因為杯子在那裡，而你說杯子不要動。"}
+    assert quality_flags(msgs, "keep_blocked", "single", on_table={"cup", "bottle"}) == set()
+    moved = convo(call("move_object", object="bottle", area="left"),
+                  result({"success": True, "object": "bottle", "area_after": "left"}))
+    moved[-1] = {"role": "assistant", "content": "瓶子已經移到左邊。"}
+    assert quality_flags(moved, "move", "team", on_table={"cup", "bottle"}) == set()

@@ -17,8 +17,12 @@ INFORMATIVE = ("there is no ", " is not on the table", "out of the arm's reach",
 MOVES = ("pick_and_place", "move_object")
 # Flags that make a whole conversation unusable. The others (policy_error, redundant_move)
 # only mark steps, which round 3 keeps with no loss on them (mistake_turns).
-DROP_FLAGS = {"blind_guess", "false_absent"}
+DROP_FLAGS = {"blind_guess", "false_absent", "false_moved"}
 ZH = {"cup": ("杯子", "馬克杯"), "bottle": ("瓶子",)}
+# 「瓶子被移到右邊」「杯子已經放到左邊」「瓶子移到了中間」: a reply saying an object was moved.
+# A quoted request (「你要求把杯子放到中間」) has none of 被/已/成功/了, so it does not count.
+_VERB = r"(?:移動|移|放|搬|擺|挪|送)"
+CLAIM = rf"(?:(?:已經|已)?被|已經成功|已經|已|成功地?){_VERB}(?:到|至)|{_VERB}到了"
 
 
 def _error(content: str) -> str | None:
@@ -27,6 +31,29 @@ def _error(content: str) -> str | None:
     except (TypeError, ValueError):
         return None
     return data.get("error") if isinstance(data, dict) else None
+
+
+def _moved(messages: list[dict]) -> set[str]:
+    """Objects really moved: a move call that succeeded, a clearing move the Supervisor did in code
+    (its note to the Commander), or an earlier move the policy mentions ("already put into")."""
+    out, calls = set(), []
+    for m in messages:
+        content = m.get("content") or ""
+        if m["role"] == "assistant":
+            calls += [(c["name"], c["arguments"].get("object")) for c in m.get("tool_calls") or []]
+        elif m["role"] == "user" and "Supervisor" in content:
+            out |= set(re.findall(r"\b(cup|bottle) ->", content))
+        elif m["role"] == "tool":
+            name, obj = calls.pop(0) if calls else (None, None)
+            out |= set(re.findall(r"the (cup|bottle) was already put into", content))
+            try:
+                data = json.loads(content)
+            except (TypeError, ValueError):
+                continue
+            if name in MOVES and isinstance(data, dict) and data.get("success") \
+                    and "not moved" not in str(data.get("note", "")):
+                out.add(data.get("object") or obj)
+    return out
 
 
 def quality_flags(messages: list[dict], category: str, mode: str, on_table=()) -> set[str]:
@@ -39,6 +66,13 @@ def quality_flags(messages: list[dict], category: str, mode: str, on_table=()) -
             if re.search(re.escape(z) + r"[^。，,\n]{0,4}(不在桌|沒有在桌|不在檯)", final) or \
                re.search(r"(桌上|桌子上|桌面上)(並)?沒有" + re.escape(z), final):
                 flags.add("false_absent")
+    moved = _moved(messages)
+    for o in set(on_table) - moved:
+        # round-5 generation (2026-12-06): 「瓶子被移到右邊」 after both bottle moves were refused
+        for z in ZH.get(o, ()):
+            for hit in re.finditer(re.escape(z) + f"(?:{CLAIM})", final):
+                if not re.search(r"(要求|希望|想要|請|讓)[^。，,\n]{0,6}$", final[:hit.start()]):   # a quoted request
+                    flags.add("false_moved")
     for m in messages:
         if m["role"] != "tool":
             continue
