@@ -19,7 +19,7 @@ def test_best_of_n_keeps_the_shortest_correct_conversation():
 
 
 def test_category_weights_steer_the_mix():
-    w = g.parse_weights("placeref=50,english=50,move=0")   # other kinds keep their weights (66 in all)
+    w = g.parse_weights("placeref=50,english=50,move=0")   # other kinds keep their weights (74 in all)
     rng = random.Random(1)
     cats = [g.make_case(rng, w)["category"] for _ in range(200)]
     assert "move" not in cats
@@ -52,3 +52,28 @@ def test_want_clean_keeps_trying_until_a_clean_run():
     assert not g.done_trying([dirty], best_of=1, want_clean=True)
     assert g.done_trying([dirty, clean], best_of=1, want_clean=True)
     assert not g.done_trying([clean], best_of=2, want_clean=True)     # best-of still counts
+
+
+def test_keep_blocked_puts_the_protected_object_in_the_target_area():
+    # rounds 1-4 failed 「把杯子放到右邊，瓶子不要動」 with the bottle on the right in both modes:
+    # c_keep never put the protected object there, so no example of it existed (2026-12-05)
+    rng = random.Random(3)
+    cases = [c for c in (g.c_keep_blocked(rng) for _ in range(50)) if c]
+    assert len(cases) > 30
+    for c in cases:
+        moved = next(o for o in ("cup", "bottle") if g.SHORT[o] in c["answer_all"][0])
+        kept = "bottle" if moved == "cup" else "cup"
+        area = next(a for a in g.AREAS if any(z in c["task"] for z in g.AREA_ZH[a]))
+        assert g.where(c["setup"], kept) == area and g.where(c["setup"], moved) != area, c
+        assert c["expect"] == {} and "expect_team" not in c        # nothing may move, in both modes
+
+
+def test_noarea_asks_for_a_place_that_is_not_an_area():
+    # heldout2 h2_ceiling failed in rounds 3 and 4 and no category had such a command (2026-12-05).
+    # The places differ from every evaluation word (天花板, 桌子外面, 窗), so the scores stay fair.
+    rng = random.Random(4)
+    cases = [g.c_noarea(rng) for _ in range(60)]
+    assert len({c["task"] for c in cases}) > 40
+    for c in cases:
+        assert c["expect"] == {} and not any(w in c["task"] for w in ("天花板", "外面", "窗"))
+        assert not any(z in c["task"] for words in g.AREA_ZH.values() for z in words)

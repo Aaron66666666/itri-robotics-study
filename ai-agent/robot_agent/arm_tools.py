@@ -133,6 +133,7 @@ class ArmSession:
     def __init__(self, backend):
         self.backend = backend
         self.seen: dict[str, tuple[float, float]] = {}
+        self.protected: set[str] = set()   # objects the user said must not move (set by arm_policy)
 
     def _detect(self) -> dict[str, tuple[float, float, float]]:
         return {d["class"]: (d["x"], d["y"], d["conf"]) for d in self.backend.detect()}
@@ -164,6 +165,9 @@ class ArmSession:
         spot = free_spot(area, [(ox, oy) for _, ox, oy in others])
         if spot is None:
             blocker = next((n for n, ox, oy in others if math.dist(AREAS[area][0], (ox, oy)) < MIN_CLEARANCE + 0.05), "another object")
+            if blocker in self.protected:   # "move it first" sent the model to the protected object (2026-12-05)
+                return {"error": f"area '{area}' is occupied by {blocker}, which the user said must not move, "
+                                 f"so the {object} cannot go there. Do not move the {blocker}; tell the user"}
             return {"error": f"area '{area}' is occupied by {blocker}; move it first or choose another area"}
         ok, msg = self.backend.pick(object, (x, y), spot, others)
         after = self._detect()
@@ -315,6 +319,7 @@ def forbidden_objects(task: str) -> set[str]:
 def arm_policy(task: str, session: ArmSession):
     objs, areas = mentioned(task)
     keep = forbidden_objects(task)
+    session.protected = set(keep)
     objs -= keep
     pairs = {o: a for o, a in requested_pairs(task).items() if o in objs}
     resolved = {"done": False}

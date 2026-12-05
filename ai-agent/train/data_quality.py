@@ -10,7 +10,10 @@ import re
 # Errors that tell the agent a fact it could only learn by trying (not a mistake): from the arm
 # tools (arm_tools.py) and the policies' "not on the table" answer.
 INFORMATIVE = ("there is no ", " is not on the table", "out of the arm's reach", " is occupied by ",
-               "no longer sees", "(a swap)")   # the swap hint tells which places are taken (2026-12-04)
+               "no longer sees")
+# The swap hint ("(a swap)") was a fact here from 2026-12-04; round 4 then learned to try the
+# direct move first. The command and a look at the table tell it is a swap, so parking first
+# is the right step and the hint marks a mistake (2026-12-05).
 MOVES = ("pick_and_place", "move_object")
 # Flags that make a whole conversation unusable. The others (policy_error, redundant_move)
 # only mark steps, which round 3 keeps with no loss on them (mistake_turns).

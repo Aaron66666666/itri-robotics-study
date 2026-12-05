@@ -95,7 +95,12 @@ class TableTeam:
     def predict_move(self, object: str, area: str) -> dict:  # noqa: A002
         pred = self.predictor.predict_move(object, area, self.requested)
         sug = pred.get("suggested_clearing")
-        if sug and object in self.objs and area in self.areas and sug["move"] not in self.keep:
+        kept = [b for b in pred.get("blocking") or [] if b in self.keep]
+        if kept:   # round 4 followed the suggestion to move the protected blocker (2026-12-05)
+            pred = {**pred, "suggested_clearing": None,
+                    "detail": f"{area} is occupied by the {kept[0]}, which the user said must not move, so the "
+                              f"{object} cannot go to {area}. Do not move the {kept[0]}; tell the user"}
+        elif sug and object in self.objs and area in self.areas:
             self.clearing[sug["move"]] = sug["to_area"]
         return pred
 

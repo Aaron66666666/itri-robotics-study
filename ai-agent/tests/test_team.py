@@ -397,3 +397,14 @@ def test_set4_cases_are_possible():
         for o, a in c["expect"].items():
             assert t.predict_move(o, a)["feasible"], c["id"]
             t.move_object(o, a)
+
+
+def test_predictor_does_not_suggest_clearing_an_object_that_must_not_move():
+    # heldout2 h2_dont_touch, round 4 (2026-12-05): the Predictor suggested moving the protected
+    # cup, the Commander tried it twice (refused), then reported only 「瓶子和杯子都還在原地」
+    t = team({"cup": AREAS["right"][0], "bottle": (0.38, 0.62)}, "別碰杯子，把瓶子放到右邊")
+    t.observe_table()
+    pred = t.predict_move("bottle", "right")
+    assert pred["reason"] == "area_occupied" and not pred.get("suggested_clearing")
+    assert "must not move" in pred["detail"] and "cannot" in pred["detail"]
+    assert t.move_object("bottle", "right")["not_moved"] and t.backend.moves == []

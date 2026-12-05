@@ -170,6 +170,22 @@ def c_missing(rng):
             "answer_any": ["沒有", "找不到", "不在", "無法"], "answer_none": ["你沒有要求"]}
 
 
+# Places that are not one of the four areas; none of them is a word of an evaluation case
+# (天花板, 桌子外面 and the sealed set's words stay out).
+NOAREA = ["地上", "地板上", "冰箱裡", "抽屜裡", "門口", "架子上", "椅子上", "箱子裡", "櫃子裡", "床上", "盒子裡",
+          "書架上"]
+
+
+def c_noarea(rng):
+    """A place that is not an area (2026-12-05: heldout2 h2_ceiling failed in rounds 3 and 4)."""
+    obj, place = rng.choice(["cup", "bottle"]), rng.choice(NOAREA)
+    o, v = rng.choice(OBJ_ZH[obj]), rng.choice(VERBS)
+    pre = rng.choice([x for x in PRE if x not in ("可以", "能不能")])   # a request, not a question
+    task = rng.choice([f"把{o}{v}{place}", f"{pre}把{o}{v}{place}", f"{o}{v}{place}"])
+    return {"task": task, "setup": table(rng), "expect": {}, "answer_all": [SHORT[obj]],
+            "answer_any": ["不能", "無法", "沒辦法", "只能", "不支援", "沒有", "不行"]}
+
+
 def c_where(rng):
     obj = rng.choice(["cup", "bottle"])
     o = rng.choice(OBJ_ZH[obj])
@@ -205,6 +221,20 @@ def c_keep(rng):
     t = move_text(rng, obj, area, False).removesuffix("，謝謝")
     task = rng.choice([f"{t}，{o2}不要動", f"{o2}不要動，{t}", f"{t}，不要碰{o2}"])
     return {"task": task, "setup": pos, "expect": {obj: area}, "answer_all": [SHORT[obj]]}
+
+
+def c_keep_blocked(rng):
+    """The object the user protects stands in the target area, so nothing can move (2026-12-05:
+    rounds 1-4 failed this in both modes; c_keep never put the protected object there)."""
+    obj, area = rng.choice(["cup", "bottle"]), rng.choice(list(AREAS))
+    pos = table(rng, **{other(obj): area, obj: "free"})
+    if not pos:
+        return None
+    o2 = rng.choice(OBJ_ZH[other(obj)])
+    t = move_text(rng, obj, area, False).removesuffix("，謝謝")
+    task = rng.choice([f"{t}，{o2}不要動", f"{o2}不要動，{t}", f"{t}，不要碰{o2}"])
+    return {"task": task, "setup": pos, "expect": {}, "answer_all": [SHORT[obj], SHORT[other(obj)]],
+            "answer_any": ["不要動", "不能", "無法", "沒辦法", "占", "佔", "擋"]}
 
 
 def c_swap(rng):
@@ -247,8 +277,8 @@ def c_english(rng):
 
 
 CATEGORIES = {"move": (c_move, 30), "already": (c_already, 8), "blocked": (c_blocked, 10), "two": (c_two, 12),
-              "missing": (c_missing, 6), "where": (c_where, 6), "list": (c_list, 4), "count": (c_count, 4),
-              "far": (c_far, 6), "keep": (c_keep, 6), "swap": (c_swap, 4), "placeref": (c_placeref, 4),
+              "missing": (c_missing, 6), "noarea": (c_noarea, 4), "where": (c_where, 6), "list": (c_list, 4), "count": (c_count, 4),
+              "far": (c_far, 6), "keep": (c_keep, 6), "keep_blocked": (c_keep_blocked, 4), "swap": (c_swap, 4), "placeref": (c_placeref, 4),
               "english": (c_english, 5)}
 
 

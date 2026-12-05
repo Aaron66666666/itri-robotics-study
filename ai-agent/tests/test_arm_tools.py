@@ -174,3 +174,17 @@ def test_no_parking_when_it_is_not_a_swap():
     assert "did not ask for area" in check("pick_and_place", {"object": "cup", "area": "center"})
     check = arm_policy("把杯子和瓶子交換位置，瓶子不要動", session(SWAPPED))
     assert check("pick_and_place", {"object": "cup", "area": "center"}) is not None
+
+
+def test_area_taken_by_an_object_that_must_not_move_cannot_be_used():
+    # dev keep_bottle failed in rounds 1-4: "move it first" sent the model to the bottle the user
+    # protected, and its answer then told the user to move the bottle (2026-12-05)
+    s = session({"cup": (0.40, 0.60), "bottle": AREAS["right"][0]})
+    arm_policy("把杯子放到右邊，瓶子不要動", s)
+    err = s.pick_and_place("cup", "right")["error"]
+    assert " is occupied by " in err and "must not move" in err and "move it first" not in err
+    assert s.backend.moves == []
+    # when nothing is protected, clearing the area first is still the advice
+    s2 = session({"cup": (0.40, 0.60), "bottle": AREAS["right"][0]})
+    arm_policy("把杯子放到右邊", s2)
+    assert "move it first" in s2.pick_and_place("cup", "right")["error"]

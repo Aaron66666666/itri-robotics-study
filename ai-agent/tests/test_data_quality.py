@@ -37,8 +37,8 @@ def test_facts_only_the_arm_can_tell_are_not_mistakes():
     for err, cat in [("there is no '蘋果' on the table: the camera only knows bottle, cup.", "missing"),
                      ("area 'left' is occupied by bottle; move it first or choose another area", "blocked"),
                      ("bottle at (0.700, 0.100) is out of the arm's reach", "far"),
-                     ("area 'right' is taken by the bottle, which has to go where the cup is now (a swap). "
-                      "First put the cup or the bottle in a free area (center, near_robot)", "swap")]:
+                     ("area 'right' is occupied by bottle, which the user said must not move, so the cup "
+                      "cannot go there. Do not move the bottle; tell the user", "keep_blocked")]:
         msgs = convo(call("pick_and_place", object="cup", area="left"), result({"error": err}))
         assert quality_flags(msgs, cat, "single") == set(), err
 
@@ -158,4 +158,13 @@ def test_swap_guidance_after_a_wrong_move_is_a_mistake():
     # answers a move that ignored it (park twice, or move an object to where it already is)
     msgs = convo(call("pick_and_place", object="bottle", area="right"),
                  result({"error": "swap in progress: the bottle is already in 'right'; in this swap it goes to 'left'."}))
+    assert quality_flags(msgs, "swap", "single") == {"policy_error"}
+
+
+def test_moving_straight_into_the_partners_place_in_a_swap_is_a_mistake():
+    # 2026-12-04 counted the swap hint as a fact; round 4 then tried the direct move first in
+    # its swaps (10 hints in 8 swap runs on set 3): the command already says it is a swap, so park first (2026-12-05)
+    msgs = convo(call("pick_and_place", object="cup", area="right"),
+                 result({"error": "area 'right' is taken by the bottle, which has to go where the cup is now "
+                                  "(a swap). First put the cup or the bottle in a free area (center, near_robot)"}))
     assert quality_flags(msgs, "swap", "single") == {"policy_error"}

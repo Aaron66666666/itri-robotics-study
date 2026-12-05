@@ -6,11 +6,12 @@
 #   3. self-training data with that model until GEN_END
 #   4. free the GPU, build round R's data (newest conversations first, at most 4 per command)
 #   5. fine-tuning (same settings as rounds 1-4, checkpoint every 50 steps)
-#   6. evaluation of round R: development sets and sealed set 4
+#   6. evaluation of round R: development sets and sealed set 4, then round R in Ollama too
 #   setsid nohup train/run_next_round.sh 5 07:30 > /dev/null 2>&1 &
 # Every step skips what is already done, so after a stop (games, laptop taken out) the same
 # command continues where it stopped; generation ends at the time saved on the first start.
-# WEIGHTS=... sets the command mix of the generators (default: round 4's).
+# WEIGHTS=... sets the command mix of the generators (default: round 5's, after round 4 failed
+# protected blockers, single-agent swaps and places that are not areas on the development sets).
 cd "$(dirname "$0")/.." || exit 1
 R=$1; GEN_END=$2; P=$((R - 1))
 [ "$R" -ge 4 ] 2>/dev/null && [ -n "$GEN_END" ] || { echo "usage: $0 ROUND GEN_END (e.g. 5 07:30)"; exit 1; }
@@ -63,7 +64,7 @@ if [ ! -f "$SFT/summary.json" ]; then
   if [ "$(date +%s)" -lt $((END_S - 300)) ]; then
     say "3. generation with round $P until $(date -d "@$END_S" '+%m-%d %H:%M')"
     MODEL="raw:agent-sft-r$P+$MERGED" WORKERS=3 \
-      WEIGHTS=${WEIGHTS:-keep=16,already=10,placeref=12,english=12,two=14,blocked=14,swap=12} \
+      WEIGHTS=${WEIGHTS:-keep=12,keep_blocked=14,noarea=8,already=10,placeref=12,english=12,two=14,blocked=14,swap=14} \
       train/run_self_train_night.sh "r$P" "$(date -d "@$END_S" +%H:%M)" "$GEN"   # within 24 h of now
   fi
   say "   generation done: $(cat "$GEN"/w*/kept.jsonl 2>/dev/null | wc -l) conversations kept"
@@ -92,4 +93,13 @@ EVAL=$(cat "$OUT/eval_dir")
 say "6. evaluation of round $R"
 mkdir -p "$EVAL"; cp "$OUT/train_log.json" "$EVAL/"
 eval_sets "hf:$BASE+$OUT/final" "$EVAL" "r$R"
+say "7. round $R in Ollama (speed, and the model the next round starts from)"
+M=$HOME/models/agent-sft-r$R-merged
+[ -f "$M/config.json" ] || ~/train_venv/bin/python train/merge_lora.py --base "$BASE" --adapter "$OUT/final" \
+  --out "$M" >> "$LOG" 2>&1 || { say "   merge failed"; exit 1; }
+ollama_up
+curl -s -m 10 "$OLLAMA_URL/api/tags" | grep -q "\"agent-sft-r$R:" || \
+  train/export_ollama.sh "$M" "agent-sft-r$R" >> "$LOG" 2>&1 || { say "   import failed"; exit 1; }
+eval_sets "raw:agent-sft-r$R+$M" "$EVAL" "r${R}_ollama"
+unload_ollama
 say "all done"
