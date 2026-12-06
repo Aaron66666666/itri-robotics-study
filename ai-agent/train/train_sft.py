@@ -15,6 +15,7 @@ import time
 from pathlib import Path
 
 import torch
+import torch.nn.functional as F
 from datasets import Dataset
 from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
 from transformers import (AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig, Trainer,
@@ -61,6 +62,29 @@ def collate(pad_id):
     return fn
 
 
+def span_loss(model, inputs, num_items_in_batch=None):
+    """Causal-LM loss on the trained tokens only (2026-12-06). The standard path computes the
+    logits of all ~152k vocabulary entries at every position in float32, about 1.3 GB for a
+    2,000-token conversation; round 5 went past the 8 GB card into shared system memory
+    (2.3 GB of it) and every step slowed down. Only the assistant replies are trained (a small
+    part of each conversation), so the head runs on those positions alone. The loss is the
+    same: the sum over trained tokens divided by their count in the accumulated batch."""
+    lm = model.get_base_model() if hasattr(model, "get_base_model") else model
+    hidden = lm.model(input_ids=inputs["input_ids"], attention_mask=inputs.get("attention_mask"),
+                      use_cache=False).last_hidden_state
+    labels = inputs["labels"][:, 1:]          # position t predicts token t + 1
+    keep = labels != -100
+    logits = lm.lm_head(hidden[:, :-1][keep]).float()
+    loss = F.cross_entropy(logits, labels[keep], reduction="sum")
+    return loss / (num_items_in_batch if num_items_in_batch is not None else keep.sum().clamp(min=1))
+
+
+class SpanLossTrainer(Trainer):
+    def compute_loss(self, model, inputs, return_outputs=False, num_items_in_batch=None):
+        loss = span_loss(self.accelerator.unwrap_model(model), inputs, num_items_in_batch)
+        return (loss, {"loss": loss}) if return_outputs else loss
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--base", required=True)
@@ -99,9 +123,9 @@ def main():
                              logging_steps=10, eval_strategy="epoch", bf16=True,
                              save_strategy="steps" if a.save_steps else "epoch", save_steps=a.save_steps or 500,
                              gradient_checkpointing=True, report_to=[], remove_unused_columns=False,
-                             save_total_limit=2)
+                             save_total_limit=2, prediction_loss_only=True)
     t0 = time.time()
-    trainer = Trainer(model=model, args=args, train_dataset=train, eval_dataset=val,
+    trainer = SpanLossTrainer(model=model, args=args, train_dataset=train, eval_dataset=val,
                       data_collator=collate(tok.pad_token_id or tok.eos_token_id))
     trainer.train(resume_from_checkpoint=True if a.resume else None)
     model.save_pretrained(out / "final")
