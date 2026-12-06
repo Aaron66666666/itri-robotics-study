@@ -18,7 +18,7 @@ import torch
 import torch.nn.functional as F
 from datasets import Dataset
 from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
-from transformers import (AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig, Trainer,
+from transformers import (AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig, Trainer, TrainerCallback,
                           TrainingArguments)
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -79,6 +79,16 @@ def span_loss(model, inputs, num_items_in_batch=None):
     return loss / (num_items_in_batch if num_items_in_batch is not None else keep.sum().clamp(min=1))
 
 
+class FreeCachedMemory(TrainerCallback):
+    """Give PyTorch's cached GPU memory back after every optimizer step (2026-12-06). The cache
+    keeps the high-water mark of the longest conversations; round 5 grew it past the 8 GB card
+    and Windows moved 1.9 GB into shared system memory, so steps slowed from 14.8 to 16.9 s."""
+
+    def on_step_end(self, args, state, control, **kwargs):
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+
+
 class SpanLossTrainer(Trainer):
     def compute_loss(self, model, inputs, return_outputs=False, num_items_in_batch=None):
         loss = span_loss(self.accelerator.unwrap_model(model), inputs, num_items_in_batch)
@@ -126,7 +136,7 @@ def main():
                              save_total_limit=2, prediction_loss_only=True)
     t0 = time.time()
     trainer = SpanLossTrainer(model=model, args=args, train_dataset=train, eval_dataset=val,
-                      data_collator=collate(tok.pad_token_id or tok.eos_token_id))
+                      data_collator=collate(tok.pad_token_id or tok.eos_token_id), callbacks=[FreeCachedMemory()])
     trainer.train(resume_from_checkpoint=True if a.resume else None)
     model.save_pretrained(out / "final")
     tok.save_pretrained(out / "final")

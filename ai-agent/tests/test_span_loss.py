@@ -45,14 +45,15 @@ def test_trainer_trains_and_evaluates_with_span_loss(tmp_path):
     # the epoch-end evaluation goes through compute_loss(return_outputs=True); check it before a
     # 14-hour run reaches it
     from datasets import Dataset
-    from train_sft import SpanLossTrainer, collate
+    from train_sft import FreeCachedMemory, SpanLossTrainer, collate
     rows = [{k: v[0].tolist() for k, v in batch().items() if k != "attention_mask"} for _ in range(4)]
     args = transformers.TrainingArguments(output_dir=str(tmp_path), num_train_epochs=1, per_device_train_batch_size=1,
                                           per_device_eval_batch_size=1, gradient_accumulation_steps=2,
                                           eval_strategy="epoch", report_to=[], remove_unused_columns=False,
                                           prediction_loss_only=True, use_cpu=True, save_strategy="no")
     trainer = SpanLossTrainer(model=tiny_model(), args=args, train_dataset=Dataset.from_list(rows),
-                              eval_dataset=Dataset.from_list(rows[:2]), data_collator=collate(0))
+                              eval_dataset=Dataset.from_list(rows[:2]), data_collator=collate(0),
+                              callbacks=[FreeCachedMemory()])
     trainer.train()
     hist = trainer.state.log_history
     assert any("eval_loss" in h and h["eval_loss"] > 0 for h in hist), hist
