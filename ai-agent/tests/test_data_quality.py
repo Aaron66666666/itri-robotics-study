@@ -126,6 +126,8 @@ def test_saying_a_seen_object_is_not_on_the_table_is_dropped():
     msgs[-1] = {"role": "assistant", "content": "杯子被移到左邊。不能移動瓶子，因為瓶子不在桌子上。"}
     assert quality_flags(msgs, "keep", "team", on_table={"cup", "bottle"}) == {"false_absent"}
     assert "false_absent" in DROP_FLAGS and "blind_guess" in DROP_FLAGS and "policy_error" not in DROP_FLAGS
+    msgs = convo(call("move_object", object="cup", area="left"), result({"success": True}),
+                 task="把蘋果和杯子放到左邊")   # the user named the apple (2026-12-06: invented_object)
     msgs[-1] = {"role": "assistant", "content": "桌上沒有蘋果，杯子已經在左邊。"}
     assert quality_flags(msgs, "missing", "team", on_table={"cup", "bottle"}) == set()
 
@@ -188,3 +190,47 @@ def test_claiming_a_move_that_never_happened_is_dropped():
                   result({"success": True, "object": "bottle", "area_after": "left"}))
     moved[-1] = {"role": "assistant", "content": "瓶子已經移到左邊。"}
     assert quality_flags(moved, "move", "team", on_table={"cup", "bottle"}) == set()
+
+
+def _final(task, text, *steps):
+    msgs = convo(*steps, task=task)
+    msgs[-1] = {"role": "assistant", "content": text}
+    return msgs
+
+
+def test_naming_objects_that_are_not_on_the_table_is_dropped():
+    # round-5 data (2026-12-06): 「目前桌子上的物品有：杯子、書本、筆」, the same invention that
+    # failed heldout2 h2_ceiling in rounds 3 and 4; the grader only checks keywords
+    from data_quality import DROP_FLAGS
+    bad = _final("把杯子挪到地板上", "杯子無法移到地板上。目前桌子上的物品有：杯子、書本、筆。")
+    assert "invented_object" in quality_flags(bad, "noarea", "single", on_table={"cup", "bottle"})
+    assert "invented_object" in DROP_FLAGS
+    # the thing the user asked about may be named, in Chinese or in English
+    for task in ("把香蕉放到左邊", "Put the banana on the left."):
+        ok = _final(task, "桌上沒有香蕉，只有杯子和瓶子，沒有移動任何東西。")
+        assert quality_flags(ok, "missing", "single", on_table={"cup", "bottle"}) == set(), task
+
+
+def test_a_place_that_is_not_an_area_must_be_named_in_the_reply():
+    # round-5 data: 「杯子放在盒子裡」 answered 「杯子不能移到右邊，因為它現在在左邊」
+    from data_quality import DROP_FLAGS
+    bad = _final("把杯子擺到書架上", "杯子不能移到右邊，因為它現在在左邊。")
+    assert quality_flags(bad, "noarea", "team", on_table={"cup", "bottle"}) == {"place_ignored"}
+    assert "place_ignored" in DROP_FLAGS
+    ok = _final("把杯子擺到書架上", "書架不是手臂能放的位置，只能放到左邊、右邊、中間或靠近機器人，杯子沒有移動。")
+    assert quality_flags(ok, "noarea", "team", on_table={"cup", "bottle"}) == set()
+    floor = _final("請把瓶子送到地上", "瓶子不能放到地面上，手臂只能放在桌上的四個區域。")
+    assert quality_flags(floor, "noarea", "single", on_table={"cup", "bottle"}) == set()
+
+
+def test_numbers_no_tool_gave_are_dropped():
+    # round-5 data: 「瓶子 (x: 10, y: 20)」 although the camera said (0.5663, 0.313)
+    from data_quality import DROP_FLAGS
+    look = (call("observe_table"), result({"objects": [{"name": "bottle", "x": 0.5663, "y": 0.313}], "count": 1}))
+    bad = _final("瓶子在哪裡", "瓶子 (x: 10, y: 20)。", *look)
+    assert quality_flags(bad, "where", "team", on_table={"bottle"}) == {"invented_number"}
+    assert "invented_number" in DROP_FLAGS
+    # rounded camera numbers, a count, list markers and a percentage of a probability are fine
+    ok = _final("瓶子在哪裡", "1. 瓶子在 (0.57, 0.313)，桌上有 1 個物體。\n2. 成功率約 95%。", *look,
+                result({"p_success": 0.95}))
+    assert quality_flags(ok, "where", "team", on_table={"bottle"}) == set()

@@ -27,7 +27,7 @@ from robot_agent.arm_tools import (AREAS, ARM_SYSTEM_PROMPT, ArmSession, FakeArm
                                    area_of, arm_policy, build_arm_tools)
 from robot_agent.llm import OllamaChat  # noqa: E402
 from robot_agent.loop import run_agent  # noqa: E402
-from robot_agent.team.commander import TableTeam  # noqa: E402
+from robot_agent.team.commander import TableTeam, integer_coords  # noqa: E402
 from robot_agent.tools import ToolRegistry  # noqa: E402
 
 RIGHT = AREAS["right"][0]
@@ -85,8 +85,9 @@ def grade(case, mode, before, after, answer, tool_texts, stop_reason, board_numb
     tool_nums = [n for t in tool_texts for n in numbers(t)]
     if board_numbers:  # team: the reporter (code) may quote camera measurements from the board
         tool_nums += board_numbers
-    invented = [n for n in numbers(answer) if not any(abs(n - t) < 0.0051 or abs(n - 100 * t) < 0.051
-                                                     for t in tool_nums)]
+    # integer coordinates too: 「杯子（x=10, y=20）」 passed in round 4 (2026-12-06)
+    invented = [n for n in numbers(answer) + integer_coords(answer)
+                if not any(abs(n - t) < 0.0051 or abs(n - 100 * t) < 0.051 for t in tool_nums)]
     simp = "".join(sorted({c for c in answer if c in SIMPLIFIED_ONLY}))
     g = {"positions": ok, "answer_ok": a_ok, "no_invented_numbers": not invented, "zh_tw": not simp,
          "final": stop_reason == "final"}

@@ -408,3 +408,13 @@ def test_predictor_does_not_suggest_clearing_an_object_that_must_not_move():
     assert pred["reason"] == "area_occupied" and not pred.get("suggested_clearing")
     assert "must not move" in pred["detail"] and "cannot" in pred["detail"]
     assert t.move_object("bottle", "right")["not_moved"] and t.backend.moves == []
+
+
+def test_fact_check_catches_labelled_integer_coordinates():
+    # round 4 (2026-12-06): 「杯子（x=10, y=20）」 and 「瓶子 (x: 10, y: 20)」 passed both this check
+    # and the evaluation, which only knew 「(10, 20)」
+    t = team(FREE, "把杯子放到中間")
+    t.observe_table()
+    for text in ("目前桌面上的物品： - 杯子（x=10, y=20）", "瓶子 (x: 10, y: 20)", "cup (x=10, y=20), bottle (x=30, y=40)"):
+        assert any("numbers" in p for p in t.fact_check(text)), text
+    assert not t.fact_check("預計約 25 秒。")

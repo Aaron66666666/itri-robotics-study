@@ -26,6 +26,14 @@ from ..zh import to_traditional
 from .blackboard import Blackboard
 from .table_agents import Predictor, Tracker
 
+def integer_coords(text: str) -> list[float]:
+    """Coordinates written as integers: 「(10, 20)」 (Llama made them up), 「（x=10, y=20）」 and
+    「(x: 10, y: 20)」 (round 4, 2026-12-06). The camera gives metres with decimals."""
+    out = [float(x) for pair in re.findall(r"[(（]\s*(-?\d+(?:\.\d+)?)\s*[,，]\s*(-?\d+(?:\.\d+)?)\s*[)）]", text)
+           for x in pair if "." not in x]
+    return out + [float(x) for x in re.findall(r"(?<![A-Za-z])[xyXY]\s*[=:：]\s*(-?\d+)(?![\d.])", text)]
+
+
 COMMANDER_PROMPT = """You are the Commander of a robot team that controls a \
 Techman TM5S arm over a table. Your teammates:
 - Tracker: observe_table looks at the table with the camera and tracks objects.
@@ -289,12 +297,8 @@ class TableTeam:
         known = [float(x) for n in self.board.notes for x in re.findall(r"-?\d+\.\d+", json.dumps(n.content))]
         invented = [float(x) for x in re.findall(r"-?\d+\.\d+", text)
                     if not any(abs(float(x) - k) < 0.0051 or abs(float(x) - 100 * k) < 0.051 for k in known)]
-        # coordinates written as integers, e.g. 「杯子在 (10, 20)」 (Llama made them up)
-        for a, b in re.findall(r"[(（]\s*(-?\d+(?:\.\d+)?)\s*[,，]\s*(-?\d+(?:\.\d+)?)\s*[)）]", text):
-            for x in (a, b):
-                if "." not in x and not any(abs(float(x) - k) < 0.0051 or abs(float(x) - 100 * k) < 0.051
-                                            for k in known):
-                    invented.append(float(x))
+        invented += [x for x in integer_coords(text)
+                     if not any(abs(x - k) < 0.0051 or abs(x - 100 * k) < 0.051 for k in known)]
         if invented:
             problems.append(f"numbers not in any tool result: {invented[:4]}")
         moved = r"(成功|已經放|已放到|放好|移到了|完成|被移到|被放到|被搬到|移動到|搬到|放在了)"
