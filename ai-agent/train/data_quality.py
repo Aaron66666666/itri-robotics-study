@@ -6,6 +6,11 @@ Fine-tuning on those teaches the model to make the same mistakes, so they are le
 """
 import json
 import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from robot_agent.team.commander import AREA_WORDS, wrong_places  # noqa: E402
 
 # Errors that tell the agent a fact it could only learn by trying (not a mistake): from the arm
 # tools (arm_tools.py) and the policies' "not on the table" answer.
@@ -17,7 +22,8 @@ INFORMATIVE = ("there is no ", " is not on the table", "out of the arm's reach",
 MOVES = ("pick_and_place", "move_object")
 # Flags that make a whole conversation unusable. The others (policy_error, redundant_move)
 # only mark steps, which round 3 keeps with no loss on them (mistake_turns).
-DROP_FLAGS = {"blind_guess", "false_absent", "false_moved", "invented_object", "place_ignored", "invented_number"}
+DROP_FLAGS = {"blind_guess", "false_absent", "false_moved", "invented_object", "place_ignored", "invented_number",
+              "wrong_place", "swap_end_wrong"}
 # Things that are never on the table (the camera knows a cup and a bottle), with English names.
 # Naming one the user did not mention is an invention: 「桌上的物品有：杯子、書本、筆」 (2026-12-06).
 THINGS = {"書本": ("book",), "書": ("book",), "筆記本": ("notebook",), "鉛筆": ("pencil",), "筆": ("pen",),
@@ -82,6 +88,79 @@ def _invented_number(final: str, messages: list[dict]) -> bool:
     return False
 
 
+def _table_now(messages: list[dict]) -> dict[str, str]:
+    """Where each object is at the end of the conversation: the last look at the table, then the
+    moves that succeeded after it, the Supervisor's clearing moves included."""
+    now = {}
+    for m in messages:
+        content = m.get("content") or ""
+        if m["role"] == "user" and "Supervisor" in content:
+            now.update(re.findall(r"\b(cup|bottle) -> (\w+)", content))
+        elif m["role"] == "tool":
+            try:
+                data = json.loads(content)
+            except (TypeError, ValueError):
+                continue
+            if not isinstance(data, dict):
+                continue
+            if isinstance(data.get("objects"), list):
+                now = {o["name"]: o.get("area") or "none" for o in data["objects"] if isinstance(o, dict) and "name" in o}
+            elif data.get("success") and data.get("object") and data.get("area_after"):
+                now[data["object"]] = data["area_after"]
+    return now
+
+
+def _last_said_area(final: str) -> dict[str, str]:
+    """The area each object is last put in by the reply: in 「瓶子從右邊移到左邊」 that is the left.
+    Words after an object's name belong to it up to the next name (「瓶子（位於中間）和杯子（位於右邊）」),
+    a clause with no name continues the one before (「瓶子原本在右邊，現在在左邊」), and
+    「杯子和瓶子已經對調」 says nothing about either."""
+    out = {}
+    text = re.sub(r"[(（]\s*-?\d+(?:\.\d+)?\s*[,，]\s*-?\d+(?:\.\d+)?\s*[)）]", "", final)   # (0.44, 0.47)
+    for sentence in re.split(r"[。！\n；;]", text):
+        subject = None
+        for clause in re.split(r"[，,]", sentence):
+            marks = sorted((m.start(), o) for o, words in ZH.items() for w in words for m in re.finditer(w, clause))
+            if marks:
+                segs = [(o, clause[i:marks[k + 1][0] if k + 1 < len(marks) else len(clause)])
+                        for k, (i, o) in enumerate(marks)]
+                subject = marks[-1][1] if len({o for _, o in marks}) == 1 else None
+            else:
+                segs = [(subject, clause)] if subject else []
+            for o, seg in segs:
+                hits = [(seg.rfind(w), a) for a, words in AREA_WORDS.items() for w in words if w in seg]
+                if hits:
+                    out[o] = max(hits)[1]
+    return out
+
+
+def prune_refused(messages: list[dict]) -> list[dict]:
+    """The conversation without the calls the policy refused and their results (facts only the arm
+    can tell stay). A refused call changes nothing on the table, so the rest still holds; every
+    single-agent swap of rounds 4-5 had one, often next to good calls in the same reply (2026-12-07)."""
+    calls, drop_calls, drop_results = [], set(), set()
+    for i, m in enumerate(messages):
+        if m["role"] == "assistant":
+            calls += [(i, k) for k in range(len(m.get("tool_calls") or []))]
+        elif m["role"] == "tool":
+            ref = calls.pop(0) if calls else None
+            err = _error(m.get("content") or "")
+            if ref and err and not any(s in err for s in INFORMATIVE):
+                drop_calls.add(ref)
+                drop_results.add(i)
+    out = []
+    for i, m in enumerate(messages):
+        if i in drop_results:
+            continue
+        if m["role"] == "assistant" and m.get("tool_calls"):
+            kept = [c for k, c in enumerate(m["tool_calls"]) if (i, k) not in drop_calls]
+            if not kept and not (m.get("content") or "").strip():
+                continue
+            m = {**m, "tool_calls": kept} if kept else {k: v for k, v in m.items() if k != "tool_calls"}
+        out.append(m)
+    return out
+
+
 def quality_flags(messages: list[dict], category: str, mode: str, on_table=()) -> set[str]:
     """Return the reasons this conversation should not be trained on (empty set = clean).
     on_table: objects the case put on the table (to catch 「瓶子不在桌子上」 when it is)."""
@@ -102,6 +181,13 @@ def quality_flags(messages: list[dict], category: str, mode: str, on_table=()) -
             flags.add("place_ignored")   # 「杯子放在盒子裡」 answered 「杯子不能移到右邊，因為它現在在左邊」
     if _invented_number(final, messages):
         flags.add("invented_number")
+    now = _table_now(messages)
+    if final and wrong_places(final, now):
+        flags.add("wrong_place")   # the sealed set's rewritten reports in round 5 (2026-12-07)
+    if category == "swap":
+        said = _last_said_area(final)
+        if any(said.get(o) != a for o, a in now.items() if o in ZH):
+            flags.add("swap_end_wrong")   # 「瓶子從靠近機器人的位置移到右邊」, the bottle ended on the left
     moved = _moved(messages)
     for o in set(on_table) - moved:
         # round-5 generation (2026-12-06): 「瓶子被移到右邊」 after both bottle moves were refused

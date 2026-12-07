@@ -418,3 +418,12 @@ def test_fact_check_catches_labelled_integer_coordinates():
     for text in ("目前桌面上的物品： - 杯子（x=10, y=20）", "瓶子 (x: 10, y: 20)", "cup (x=10, y=20), bottle (x=30, y=40)"):
         assert any("numbers" in p for p in t.fact_check(text)), text
     assert not t.fact_check("預計約 25 秒。")
+
+
+def test_the_place_check_is_shared_with_the_training_data_filter():
+    # train/data_quality.py drops training replies with the same rule (2026-12-07)
+    from robot_agent.team.commander import wrong_places
+    now = {"cup": "left", "bottle": "center"}
+    assert wrong_places("杯子位於右邊，瓶子在中間。", now) == ["says the cup is in ['right'], the camera sees it in left"]
+    assert wrong_places("杯子在左邊，瓶子在中間。", now) == []
+    assert wrong_places("杯子已經移到右邊。", now) == []      # a move claim is checked elsewhere

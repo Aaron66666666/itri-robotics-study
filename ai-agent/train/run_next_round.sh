@@ -10,8 +10,8 @@
 #   setsid nohup train/run_next_round.sh 5 07:30 > /dev/null 2>&1 &
 # Every step skips what is already done, so after a stop (games, laptop taken out) the same
 # command continues where it stopped; generation ends at the time saved on the first start.
-# WEIGHTS=... sets the command mix of the generators (default: round 5's, after round 4 failed
-# protected blockers, single-agent swaps and places that are not areas on the development sets).
+# WEIGHTS=... sets the command mix of the generators (default: round 6's; round 5 failed swaps
+# and both objects into one area on the development sets, 2026-12-07).
 cd "$(dirname "$0")/.." || exit 1
 R=$1; GEN_END=$2; P=$((R - 1))
 [ "$R" -ge 4 ] 2>/dev/null && [ -n "$GEN_END" ] || { echo "usage: $0 ROUND GEN_END (e.g. 5 07:30)"; exit 1; }
@@ -64,7 +64,7 @@ if [ ! -f "$SFT/summary.json" ]; then
   if [ "$(date +%s)" -lt $((END_S - 300)) ]; then
     say "3. generation with round $P until $(date -d "@$END_S" '+%m-%d %H:%M')"
     MODEL="raw:agent-sft-r$P+$MERGED" WORKERS=3 \
-      WEIGHTS=${WEIGHTS:-keep=12,keep_blocked=14,noarea=8,already=10,placeref=12,english=12,two=14,blocked=14,swap=14} \
+      WEIGHTS=${WEIGHTS:-keep=12,keep_blocked=10,noarea=8,already=10,placeref=12,english=12,two=14,blocked=14,swap=16,both_same=12} \
       train/run_self_train_night.sh "r$P" "$(date -d "@$END_S" +%H:%M)" "$GEN"   # within 24 h of now
   fi
   say "   generation done: $(cat "$GEN"/w*/kept.jsonl 2>/dev/null | wc -l) conversations kept"

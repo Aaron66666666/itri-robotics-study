@@ -234,3 +234,114 @@ def test_numbers_no_tool_gave_are_dropped():
     ok = _final("瓶子在哪裡", "1. 瓶子在 (0.57, 0.313)，桌上有 1 個物體。\n2. 成功率約 95%。", *look,
                 result({"p_success": 0.95}))
     assert quality_flags(ok, "where", "team", on_table={"bottle"}) == set()
+
+
+def _look(cup, bottle):
+    return (call("list_objects"), result({"count": 2, "objects": [{"name": "cup", "area": cup},
+                                                                 {"name": "bottle", "area": bottle}]}))
+
+
+def test_saying_an_object_is_where_the_camera_does_not_see_it_is_dropped():
+    # the sealed set's rewritten reports in round 5 (2026-12-07): the team's fact check replaced
+    # replies that put an object in the wrong area; single-agent data had no such check
+    from data_quality import DROP_FLAGS
+    steps = (*_look("left", "center"), call("pick_and_place", object="bottle", area="right"),
+             result({"success": True, "object": "bottle", "area_after": "right"}))
+    on = {"cup", "bottle"}
+    ok = _final("把瓶子放到右邊", "瓶子已經移到右邊。杯子在左邊，瓶子現在在右邊。", *steps)
+    assert quality_flags(ok, "move", "single", on_table=on) == set()
+    wrong = _final("把瓶子放到右邊", "瓶子已經移到右邊。杯子位於右邊。", *steps)
+    assert quality_flags(wrong, "move", "single", on_table=on) == {"wrong_place"}
+    stale = _final("把瓶子放到右邊", "瓶子已經移到右邊。瓶子目前在中間。", *steps)   # before the move
+    assert quality_flags(stale, "move", "single", on_table=on) == {"wrong_place"}
+    assert "wrong_place" in DROP_FLAGS
+    # the Supervisor's clearing moves (team) count too
+    sup = {"role": "user", "content": "（系統提醒：Supervisor 已經依 Predictor 的判斷完成：cup -> right、bottle -> left。）"}
+    team = _final("把杯子和瓶子的位置調換", "杯子在右邊，瓶子在左邊。", *_look("left", "right"), sup)
+    assert quality_flags(team, "swap", "team", on_table=on) == set()
+
+
+def test_a_swap_reply_must_say_where_each_object_ended():
+    # round-5 single-agent swaps (2026-12-07): the positions were right, the reply said
+    # 「瓶子從靠近機器人的位置移到右邊」 when the bottle had ended on the left
+    from data_quality import DROP_FLAGS
+    steps = (*_look("left", "near_robot"),
+             call("pick_and_place", object="bottle", area="right"),
+             result({"success": True, "object": "bottle", "area_after": "right"}),
+             call("pick_and_place", object="cup", area="near_robot"),
+             result({"success": True, "object": "cup", "area_after": "near_robot"}),
+             call("pick_and_place", object="bottle", area="left"),
+             result({"success": True, "object": "bottle", "area_after": "left"}))
+    on = {"cup", "bottle"}
+    for good in ("杯子從左邊移到靠近機器人的地方，瓶子從靠近機器人的地方移到左邊。",
+                 "先把瓶子暫放到右邊，再把杯子放到靠近機器人的地方，最後把瓶子放到左邊。",
+                 "對調完成：杯子現在在靠近機器人的地方，瓶子在左邊。",
+                 # the subject carries over to the next clause; one clause can name both (team data)
+                 "互換完成。瓶子原本在靠近機器人的位置，現在在左邊。杯子原本在左邊，現在在靠近機器人的位置。",
+                 "對調完成。目前桌子上的物品有瓶子（位於左邊）和杯子（位於靠近機器人的地方）。"):
+        assert quality_flags(_final("把瓶子和杯子對調", good, *steps), "swap", "single", on_table=on) == set(), good
+    bad = _final("把瓶子和杯子對調", "我們先將杯子移到靠近機器人的位置。然後，我們將瓶子從靠近機器人的位置移到右邊。", *steps)
+    assert quality_flags(bad, "swap", "single", on_table=on) == {"swap_end_wrong"}
+    silent = _final("把瓶子和杯子對調", "杯子和瓶子的位置已經對調完成。", *steps)
+    assert quality_flags(silent, "swap", "single", on_table=on) == {"swap_end_wrong"}
+    assert "swap_end_wrong" in DROP_FLAGS
+
+
+def test_refused_calls_are_pruned_from_a_conversation():
+    # every single-agent swap of rounds 4-5 had a refused call, often in a reply that also made
+    # good calls; a refused call changes nothing on the table, so taking it out (with its result)
+    # leaves a clean example of the swap (2026-12-07)
+    from data_quality import mistake_turns, prune_refused
+    look = _look("left", "near_robot")
+    batch = {"role": "assistant", "tool_calls": [
+        {"id": "a", "name": "pick_and_place", "arguments": {"object": "bottle", "area": "right"}},
+        {"id": "b", "name": "pick_and_place", "arguments": {"object": "cup", "area": "left"}}]}
+    msgs = _final("把瓶子和杯子對調", "杯子在靠近機器人的地方，瓶子在左邊。", *look, batch,
+                  {"role": "tool", "tool_call_id": "a", "name": "pick_and_place",
+                   "content": json.dumps({"success": True, "object": "bottle", "area_after": "right"})},
+                  {"role": "tool", "tool_call_id": "b", "name": "pick_and_place",
+                   "content": json.dumps({"error": "swap in progress: the cup is already in 'left'"})},
+                  call("pick_and_place", object="cup", area="right"),
+                  result({"error": "area 'right' is taken by the bottle, which has to go where the cup is now (a swap)"}),
+                  call("pick_and_place", object="cup", area="near_robot"),
+                  result({"success": True, "object": "cup", "area_after": "near_robot"}),
+                  call("list_objects"), result({"error": "there is no new information"}),
+                  call("pick_and_place", object="bottle", area="left"),
+                  result({"success": True, "object": "bottle", "area_after": "left"}))
+    out = prune_refused(msgs)
+    assert mistake_turns(out) == set()
+    calls = [(c["name"], c["arguments"].get("object"), c["arguments"].get("area"))
+             for m in out for c in m.get("tool_calls") or []]
+    assert calls == [("list_objects", None, None), ("pick_and_place", "bottle", "right"),
+                     ("pick_and_place", "cup", "near_robot"), ("list_objects", None, None),
+                     ("pick_and_place", "bottle", "left")]   # informative errors stay
+    assert sum(m["role"] == "tool" for m in out) == len(calls)
+    assert out[-1] == msgs[-1] and msgs[4]["tool_calls"][1]["id"] == "b"   # input left as it was
+    assert quality_flags(out, "swap", "single", on_table={"cup", "bottle"}) == set()
+
+
+def test_prepare_prunes_single_swaps_and_caps_them_per_starting_areas(tmp_path):
+    # the cap of 4 per command text left 29 single-agent swaps in round 5 (10 swap texts);
+    # with the starting areas in the key, each text keeps 4 per arrangement (2026-12-07)
+    import subprocess
+    msgs = _final("把瓶子和杯子對調", "杯子在右邊，瓶子在左邊。", *_look("left", "right"),
+                  call("pick_and_place", object="cup", area="right"),
+                  result({"error": "area 'right' is taken by the bottle, which has to go where the cup is now (a swap)"}),
+                  call("pick_and_place", object="cup", area="center"),
+                  result({"success": True, "object": "cup", "area_after": "center"}),
+                  call("pick_and_place", object="bottle", area="left"),
+                  result({"success": True, "object": "bottle", "area_after": "left"}),
+                  call("pick_and_place", object="cup", area="right"),
+                  result({"success": True, "object": "cup", "area_after": "right"}))
+    setups = {"a": {"cup": [0.38, 0.62], "bottle": [0.55, 0.30]}, "a2": {"cup": [0.39, 0.61], "bottle": [0.55, 0.30]},
+              "b": {"cup": [0.45, 0.47], "bottle": [0.55, 0.30]}}
+    rows = [{"id": i, "mode": "single", "category": "swap", "messages": msgs, "tools": [], "case": {"setup": s}}
+            for i, s in setups.items()]
+    (tmp_path / "kept.jsonl").write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n")
+    script = Path(__file__).resolve().parents[1] / "train" / "prepare_sft.py"
+    subprocess.run([sys.executable, str(script), "--data", str(tmp_path), "--out", str(tmp_path / "sft"),
+                    "--mistakes", "mask", "--max-per-task", "1", "--val", "0"], capture_output=True, text=True, check=True)
+    out = [json.loads(line) for line in open(tmp_path / "sft" / "train.jsonl")]
+    assert sorted(r["id"] for r in out) == ["a", "b"]          # a and a2 start alike
+    assert all(r["no_loss"] == [] for r in out)
+    assert all("error" not in json.dumps(r["messages"], ensure_ascii=False) for r in out)

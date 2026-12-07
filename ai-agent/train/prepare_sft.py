@@ -13,8 +13,14 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from data_quality import DROP_FLAGS, mistake_turns, quality_flags  # noqa: E402
+from data_quality import DROP_FLAGS, mistake_turns, prune_refused, quality_flags  # noqa: E402
+from robot_agent.arm_tools import area_of  # noqa: E402  (data_quality put the agent folder on the path)
 from sft_format import to_hf  # noqa: E402
+
+
+# Kinds with few command texts (10 swap texts), where the arrangement on the table is what varies:
+# capped per text and starting areas, else the cap of 4 left 29 single-agent swaps (2026-12-07).
+SETUP_KEYED = {"swap", "both_same"}
 
 
 def main():
@@ -42,6 +48,10 @@ def main():
     for d in a.data:
         for line in open(Path(d).expanduser() / "kept.jsonl"):
             r = json.loads(line)
+            if r["mode"] == "single" and r["category"] == "swap":
+                # none of rounds 4-5 had a clean one; a refused call changes nothing, so drop it
+                # instead of masking the reply it was in (2026-12-07)
+                r["messages"] = prune_refused(r["messages"])
             flags = quality_flags(r["messages"], r["category"], r["mode"],
                                   on_table=set((r.get("case") or {}).get("setup") or {}))
             no_loss = []
@@ -57,6 +67,9 @@ def main():
                     dropped[key] = dropped.get(key, 0) + 1
                 continue
             task = (r["mode"], next((m.get("content") for m in r["messages"] if m["role"] == "user"), ""))
+            if r["category"] in SETUP_KEYED:
+                setup = (r.get("case") or {}).get("setup") or {}
+                task += tuple(sorted((o, area_of(*xy) or "none") for o, xy in setup.items()))
             calls = sum(len(m.get("tool_calls") or []) for m in r["messages"])
             per_task.setdefault(task, []).append(((bool(no_loss), calls, len(rows)), len(rows)))
             rows.append((r, no_loss))

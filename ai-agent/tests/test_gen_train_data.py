@@ -19,7 +19,7 @@ def test_best_of_n_keeps_the_shortest_correct_conversation():
 
 
 def test_category_weights_steer_the_mix():
-    w = g.parse_weights("placeref=50,english=50,move=0")   # other kinds keep their weights (74 in all)
+    w = g.parse_weights("placeref=50,english=50,move=0")   # other kinds keep their weights (78 in all)
     rng = random.Random(1)
     cats = [g.make_case(rng, w)["category"] for _ in range(200)]
     assert "move" not in cats
@@ -77,3 +77,21 @@ def test_noarea_asks_for_a_place_that_is_not_an_area():
     for c in cases:
         assert c["expect"] == {} and not any(w in c["task"] for w in ("天花板", "外面", "窗"))
         assert not any(z in c["task"] for words in g.AREA_ZH.values() for z in words)
+
+
+def test_both_same_asks_for_both_objects_in_one_area():
+    # dev both_center and heldout3 h3_both_right failed in round 5 and no category had such a
+    # command (2026-12-07). One of them can go there and the other must stay; the texts stay
+    # apart from the three evaluation commands of this kind.
+    import difflib
+    rng = random.Random(5)
+    cases = [c for c in (g.c_both_same(rng) for _ in range(80)) if c]
+    assert len(cases) > 50 and len({c["task"] for c in cases}) > 30
+    evals = ["把兩個東西都移到左邊", "把杯子和瓶子都放到中間", "可以把兩個都移到右邊嗎"]
+    for c in cases:
+        area, objs = c["one_in"]
+        assert sorted(objs) == ["bottle", "cup"] and c["expect"] == {}
+        assert all(g.where(c["setup"], o) != area for o in objs), c     # the area is free
+        assert any(z in c["task"] for z in g.AREA_ZH[area]), c
+        assert max(difflib.SequenceMatcher(None, g.norm(c["task"]), g.norm(e)).ratio() for e in evals) < 0.8, c
+    assert g.CATEGORIES["both_same"][0] is g.c_both_same

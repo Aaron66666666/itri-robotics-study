@@ -248,6 +248,22 @@ def c_swap(rng):
     return {"task": task, "setup": pos, "expect": {"cup": b, "bottle": a}, "answer_any": ["杯", "瓶"]}
 
 
+def c_both_same(rng):
+    """Both objects into one area: only one fits there, the other stays (2026-12-07: dev
+    both_center and heldout3 h3_both_right failed in round 5, and no kind had such a command).
+    The texts stay apart from those two and h_both_left."""
+    area = rng.choice(list(AREAS))
+    pos = table(rng)
+    if not pos or area in (where(pos, "cup"), where(pos, "bottle")):
+        return None
+    a, v = rng.choice(AREA_ZH[area]), rng.choice(VERBS)
+    o1, o2 = rng.sample([rng.choice(OBJ_ZH["cup"]), "瓶子"], 2)
+    task = rng.choice([f"{o1}跟{o2}一起{v}{a}", f"請把{o1}還有{o2}同時{v}{a}", f"{a}要放{o1}和{o2}兩樣",
+                       f"我想讓{o1}和{o2}都在{a}", f"幫我把桌上兩樣東西全部{v}{a}", f"{o1}、{o2}全都{v}{a}"])
+    return {"task": task, "setup": pos, "expect": {}, "one_in": (area, ["cup", "bottle"]),
+            "answer_all": ["杯", "瓶"], "answer_any": ["只能", "放不下", "空間", "無法", "沒辦法", "不能", "一個"]}
+
+
 def c_placeref(rng):
     a, b = rng.sample(list(AREAS), 2)
     obj = rng.choice(["cup", "bottle"])
@@ -279,7 +295,7 @@ def c_english(rng):
 CATEGORIES = {"move": (c_move, 30), "already": (c_already, 8), "blocked": (c_blocked, 10), "two": (c_two, 12),
               "missing": (c_missing, 6), "noarea": (c_noarea, 4), "where": (c_where, 6), "list": (c_list, 4), "count": (c_count, 4),
               "far": (c_far, 6), "keep": (c_keep, 6), "keep_blocked": (c_keep_blocked, 4), "swap": (c_swap, 4), "placeref": (c_placeref, 4),
-              "english": (c_english, 5)}
+              "english": (c_english, 5), "both_same": (c_both_same, 4)}
 
 
 def parse_weights(text: str | None) -> dict[str, float]:
