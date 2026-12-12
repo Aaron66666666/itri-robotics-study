@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from data_quality import DROP_FLAGS, mistake_turns, prune_refused, quality_flags  # noqa: E402
+from data_quality import DROP_FLAGS, look_first, mistake_turns, prune_refused, quality_flags  # noqa: E402
 from robot_agent.arm_tools import area_of  # noqa: E402  (data_quality put the agent folder on the path)
 from sft_format import to_hf  # noqa: E402
 
@@ -52,6 +52,10 @@ def main():
                 # none of rounds 4-5 had a clean one; a refused call changes nothing, so drop it
                 # instead of masking the reply it was in (2026-12-07)
                 r["messages"] = prune_refused(r["messages"])
+            if r["mode"] == "single":
+                # the team keeps its replies: the Predictor checks each move there, and it passed
+                # every development command in round 6 (2026-12-12)
+                r["messages"] = look_first(r["messages"])
             flags = quality_flags(r["messages"], r["category"], r["mode"],
                                   on_table=set((r.get("case") or {}).get("setup") or {}))
             no_loss = []

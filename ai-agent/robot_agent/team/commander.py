@@ -59,7 +59,40 @@ def wrong_places(text: str, now: dict[str, str], zh_obj: dict[str, str] | None =
             said = {a for a, w in AREA_WORDS.items() if any(x in rest for x in w)}
             if said and now[o] not in said:
                 problems.append(f"says the {o} is in {sorted(said)}, the camera sees it in {now[o]}")
+    for o, said in _listed(text).items():
+        if o in now and now[o] != said:
+            problems.append(f"says the {o} is in {[said]}, the camera sees it in {now[o]}")
     return problems
+
+
+def _listed(text: str) -> dict[str, str]:
+    """The area a list last gives each object: 「瓶子（右邊）」, 「瓶子：右邊」, 「右邊：瓶子」
+    (2026-12-12). Entries about a move or an earlier place (「原本在右邊」) are left out, and a
+    report may list the table before and after the moves, so the last entry counts."""
+    names = {"cup": r"(?:杯子|馬克杯)", "bottle": r"瓶子"}
+    skip = MOVED + "|" + NEGATED + r"|把|要|請|移|搬|放到|送|原|之前|本來|從|→|->"
+    found = []   # (position, object, area)
+
+    def add(at: int, objs: list[str], place: str) -> None:
+        areas = [a for a, w in AREA_WORDS.items() if any(x in place for x in w)]
+        if len(objs) == len(areas) == 1 and not re.search(skip, place):
+            found.append((at, objs[0], areas[0]))
+
+    for o, name in names.items():
+        for m in re.finditer(name + r"\s*[（(]([^（）()\n]{1,20})[）)]", text):
+            add(m.start(), [o], m[1])
+    flat = re.sub(r"[（(][^（）()]*[）)]", lambda m: " " * len(m[0]), text).replace(":", "：")
+    for line in re.finditer(r"[^。！\n；;，,、]+", flat):
+        left, colon, right = line[0].partition("：")
+        if not colon or re.search(skip, line[0]):
+            continue
+        in_left, in_right = ([o for o, name in names.items() if re.search(name, part)] for part in (left, right))
+        if in_left and not in_right:
+            add(line.start(), in_left, right)
+        elif in_right and not in_left:
+            add(line.start(), in_right, left)
+    return {o: a for _, o, a in sorted(found)}
+
 
 COMMANDER_PROMPT = """You are the Commander of a robot team that controls a \
 Techman TM5S arm over a table. Your teammates:

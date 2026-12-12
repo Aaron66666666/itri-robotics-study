@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from robot_agent.team.commander import AREA_WORDS, wrong_places  # noqa: E402
+from robot_agent.team.commander import AREA_WORDS, NEGATED, wrong_places  # noqa: E402
 
 # Errors that tell the agent a fact it could only learn by trying (not a mistake): from the arm
 # tools (arm_tools.py) and the policies' "not on the table" answer.
@@ -20,10 +20,11 @@ INFORMATIVE = ("there is no ", " is not on the table", "out of the arm's reach",
 # direct move first. The command and a look at the table tell it is a swap, so parking first
 # is the right step and the hint marks a mistake (2026-12-05).
 MOVES = ("pick_and_place", "move_object")
+LOOKS = ("list_objects", "observe_table")
 # Flags that make a whole conversation unusable. The others (policy_error, redundant_move)
 # only mark steps, which round 3 keeps with no loss on them (mistake_turns).
 DROP_FLAGS = {"blind_guess", "false_absent", "false_moved", "invented_object", "place_ignored", "invented_number",
-              "wrong_place", "swap_end_wrong"}
+              "wrong_place", "swap_end_wrong", "denied_move", "both_same_unclear"}
 # Things that are never on the table (the camera knows a cup and a bottle), with English names.
 # Naming one the user did not mention is an invention: 「桌上的物品有：杯子、書本、筆」 (2026-12-06).
 THINGS = {"書本": ("book",), "書": ("book",), "筆記本": ("notebook",), "鉛筆": ("pencil",), "筆": ("pen",),
@@ -134,6 +135,70 @@ def _last_said_area(final: str) -> dict[str, str]:
     return out
 
 
+# 「未能完成任何移動」「移動結果：無」: a reply saying nothing was moved at all.
+NOTHING_DONE = r"(?:未能|沒有|沒能|無法|未)(?:完成|執行|進行)?任何(?:的)?(?:移動|動作|操作)|移動(?:的)?結果[:：]\s*無|沒有移動任何"
+# Why the second of two objects is not in the area (round 6's replies, 2026-12-12).
+ONE_ONLY = r"空間|放不下|占|佔|擋|已經有|已有|只能|無法|不能|沒辦法"
+
+
+def _denies_a_move(final: str, now: dict[str, str], moved: set[str]) -> bool:
+    """The reply says nothing was moved, or that an object could not go where it was put:
+    「無法將瓶子移到左邊，因為左邊已經有瓶子了」 with the bottle on the left."""
+    if not moved:
+        return False
+    if re.search(NOTHING_DONE, final) or re.search(rf"都(?:無法|不能|沒辦法|未能)(?:被)?{_VERB}", final):
+        return True
+    for o in moved & set(now) & set(ZH):
+        for z in ZH[o]:
+            for m in re.finditer(rf"(?:無法|不能|沒辦法|未能)(?:再)?(?:將|把)?{z}{_VERB}(?:動)?(?:到|至|在)([^。，,\n]+)"
+                                 rf"|{z}(?:就)?(?:無法|不能|沒辦法|未能)(?:再)?(?:被)?{_VERB}(?:動)?(?:到|至|在)([^。，,\n]+)", final):
+                place = m[1] or m[2]
+                if now[o] in AREA_WORDS and any(w in place for w in AREA_WORDS[now[o]]):
+                    return True
+    return False
+
+
+def _both_same_unclear(final: str, now: dict[str, str], moved: set[str]) -> bool:
+    """Both objects asked into one area: one goes in, the other stays. The reply must give the
+    reason, must not tell the user to take away what the arm just put there, and the places
+    it gives must be the real ones."""
+    if not re.search(ONE_ONLY, final):
+        return True
+    for o in moved & set(ZH):
+        if re.search(rf"(?:請|可以|需要|必須)?先(?:將|把)(?:{'|'.join(ZH[o])})(?:移|搬|拿|挪|放)", final):
+            return True
+    told = "。".join(c for c in re.split(r"[。！\n；;，,]", final)
+                    if not re.search(NEGATED + r"|要求|希望|想|試圖|嘗試|佔|占|擋|因為", c))
+    return any(o in now and now[o] != a for o, a in _last_said_area(told).items())
+
+
+def look_first(messages: list[dict]) -> list[dict]:
+    """The same conversation with every call after a look at the table in a later reply, so that it
+    is chosen after the look's result; the second of two looks in a row replaces the first.
+    In round 6, 79 % of the single-agent swaps (97-100 % of keep, two, placeref) looked and moved
+    in one reply, and the model learned to guess the first move (2026-12-12)."""
+    out, i = [], 0
+    while i < len(messages):
+        m, calls = messages[i], messages[i].get("tool_calls") or []
+        results = messages[i + 1:i + 1 + len(calls)]
+        i += 1
+        if len(calls) < 2 or [r["role"] for r in results] != ["tool"] * len(calls):
+            out.append(m)
+            continue
+        i += len(calls)
+        pairs = [(c, r) for k, (c, r) in enumerate(zip(calls, results))
+                 if not (c["name"] in LOOKS and k + 1 < len(calls) and calls[k + 1]["name"] in LOOKS)]
+        groups = [[]]
+        for c, r in pairs:
+            if groups[-1] and groups[-1][-1][0]["name"] in LOOKS:
+                groups.append([])
+            groups[-1].append((c, r))
+        for k, g in enumerate(groups):
+            out.append({**m, "content": m.get("content") if k == 0 else "", "tool_calls": [c for c, _ in g]})
+            out += [r for _, r in g]
+    return out
+
+
 def prune_refused(messages: list[dict]) -> list[dict]:
     """The conversation without the calls the policy refused and their results (facts only the arm
     can tell stay). A refused call changes nothing on the table, so the rest still holds; every
@@ -189,6 +254,10 @@ def quality_flags(messages: list[dict], category: str, mode: str, on_table=()) -
         if any(said.get(o) != a for o, a in now.items() if o in ZH):
             flags.add("swap_end_wrong")   # 「瓶子從靠近機器人的位置移到右邊」, the bottle ended on the left
     moved = _moved(messages)
+    if _denies_a_move(final, now, moved):
+        flags.add("denied_move")
+    elif category == "both_same" and _both_same_unclear(final, now, moved):
+        flags.add("both_same_unclear")
     for o in set(on_table) - moved:
         # round-5 generation (2026-12-06): 「瓶子被移到右邊」 after both bottle moves were refused
         for z in ZH.get(o, ()):

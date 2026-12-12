@@ -10,11 +10,14 @@
 #   setsid nohup train/run_next_round.sh 5 07:30 > /dev/null 2>&1 &
 # Every step skips what is already done, so after a stop (games, laptop taken out) the same
 # command continues where it stopped; generation ends at the time saved on the first start.
+# GEN_END none: no new data, only prepare the existing conversations again (round 7, one night:
+#   EPOCHS=1 setsid nohup train/run_next_round.sh 7 none > /dev/null 2>&1 &
+# EPOCHS=... passes over the data (default 2), saved on the first start so a resumed run keeps it.
 # WEIGHTS=... sets the command mix of the generators (default: round 6's; round 5 failed swaps
 # and both objects into one area on the development sets, 2026-12-07).
 cd "$(dirname "$0")/.." || exit 1
 R=$1; GEN_END=$2; P=$((R - 1))
-[ "$R" -ge 4 ] 2>/dev/null && [ -n "$GEN_END" ] || { echo "usage: $0 ROUND GEN_END (e.g. 5 07:30)"; exit 1; }
+[ "$R" -ge 4 ] 2>/dev/null && [ -n "$GEN_END" ] || { echo "usage: $0 ROUND GEN_END (e.g. 5 07:30, or 7 none)"; exit 1; }
 DATA=$HOME/agent_train_data; GEN=$DATA/r${R}_self; SFT=$DATA/sft_r$R
 OUT=$HOME/models/agent-sft-r$R; MERGED=$HOME/models/agent-sft-r$P-merged
 mkdir -p "$OUT" "$GEN"; LOG=$OUT/chain.log
@@ -59,8 +62,8 @@ if [ ! -f "$SFT/summary.json" ]; then
   fi
   say "2. round $P in Ollama on the development sets and set 4"
   eval_sets "raw:agent-sft-r$P+$MERGED" "$EVAL_P" "r${P}_ollama"
-  [ -f "$GEN/end_s" ] || { e=$(date -d "$GEN_END" +%s); [ "$e" -le "$(date +%s)" ] && e=$((e + 86400)); echo $e > "$GEN/end_s"; }
-  END_S=$(cat "$GEN/end_s")
+  [ "$GEN_END" = none ] || [ -f "$GEN/end_s" ] || { e=$(date -d "$GEN_END" +%s); [ "$e" -le "$(date +%s)" ] && e=$((e + 86400)); echo $e > "$GEN/end_s"; }
+  END_S=$(cat "$GEN/end_s" 2>/dev/null || echo 0)   # 0: generation is skipped
   if [ "$(date +%s)" -lt $((END_S - 300)) ]; then
     say "3. generation with round $P until $(date -d "@$END_S" '+%m-%d %H:%M')"
     MODEL="raw:agent-sft-r$P+$MERGED" WORKERS=3 \
@@ -82,9 +85,10 @@ fi
 if [ ! -f "$OUT/final/adapter_config.json" ]; then
   unload_ollama
   RESUME=(); ls -d "$OUT"/checkpoint-* > /dev/null 2>&1 && RESUME=(--resume)
-  say "5. training ${RESUME[*]}"
+  [ -f "$OUT/epochs" ] || echo "${EPOCHS:-2}" > "$OUT/epochs"
+  say "5. training, $(cat "$OUT/epochs") pass(es) ${RESUME[*]}"
   ~/train_venv/bin/python train/train_sft.py --base "$BASE" --data "$SFT" \
-    --out "$OUT" --max-len 6144 --save-steps 50 "${RESUME[@]}" >> "$OUT/train.out" 2>&1 || { say "   training failed"; exit 1; }
+    --out "$OUT" --max-len 6144 --epochs "$(cat "$OUT/epochs")" --save-steps 50 "${RESUME[@]}" >> "$OUT/train.out" 2>&1 || { say "   training failed"; exit 1; }
   say "   $(grep DONE "$OUT/train.out" | tail -1)"
 fi
 

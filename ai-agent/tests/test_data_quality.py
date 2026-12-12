@@ -345,3 +345,110 @@ def test_prepare_prunes_single_swaps_and_caps_them_per_starting_areas(tmp_path):
     assert sorted(r["id"] for r in out) == ["a", "b"]          # a and a2 start alike
     assert all(r["no_loss"] == [] for r in out)
     assert all("error" not in json.dumps(r["messages"], ensure_ascii=False) for r in out)
+
+
+def test_a_listed_place_must_match_the_camera():
+    # 34 of round 6's 191 single-agent both_same replies listed an object where it no longer was:
+    # 「- 瓶子（右邊）」 after the bottle went to the middle (2026-12-12)
+    steps = (*_look("near_robot", "right"), call("pick_and_place", object="bottle", area="center"),
+             result({"success": True, "object": "bottle", "area_after": "center"}))
+    on = {"cup", "bottle"}
+    for good in ("瓶子已經放到中間。\n- 杯子（靠近機器人）\n- 瓶子（位於中間）",
+                 "瓶子已經放到中間。\n- 靠近機器人：杯子\n- 中間：瓶子",
+                 "瓶子已經放到中間。\n- 杯子：靠近機器人\n- 瓶子：中間",
+                 "瓶子（原本在右邊）已經放到中間。",
+                 # the table before and after the move: the last place given counts
+                 "桌子上的物品：\n- 杯子（靠近機器人）\n- 瓶子（右邊）\n結果：\n- 杯子：靠近機器人\n- 瓶子：中間",
+                 "瓶子（從右邊移到中間）、杯子（沒有移動）"):
+        assert quality_flags(_final("把瓶子放到中間", good, *steps), "move", "single", on_table=on) == set(), good
+    for bad in ("瓶子已經放到中間。\n- 杯子（靠近機器人）\n- 瓶子（右邊）",
+                "瓶子已經放到中間。\n- 馬克杯 (左側)\n- 瓶子 (中間)",
+                "瓶子已經放到中間。\n- 右邊：瓶子\n- 靠近機器人：杯子",
+                "瓶子已經放到中間。\n- 瓶子：右邊"):
+        assert quality_flags(_final("把瓶子放到中間", bad, *steps), "move", "single", on_table=on) == {"wrong_place"}, bad
+
+
+def test_denying_a_move_that_was_made_is_dropped():
+    # 39 of those 191 said 「未能完成任何移動」 after one object had been put in the area (2026-12-12)
+    from data_quality import DROP_FLAGS
+    steps = (*_look("near_robot", "right"), call("pick_and_place", object="bottle", area="center"),
+             result({"success": True, "object": "bottle", "area_after": "center"}))
+    on = {"cup", "bottle"}
+    for bad in ("中間只能放一個。未能完成任何移動。", "中間只能放一個。\n移動結果：無",
+                "無法將瓶子移到中間，因為中間已經有瓶子了。", "杯子和瓶子都不能移到中間，因為中間已經有瓶子了。"):
+        assert quality_flags(_final("中間要放瓶子和杯子", bad, *steps), "both_same", "single", on_table=on) \
+            == {"denied_move"}, bad
+    good = _final("中間要放瓶子和杯子", "瓶子已經放到中間。無法將杯子移到中間，因為瓶子已經佔據了中間。", *steps)
+    assert quality_flags(good, "both_same", "single", on_table=on) == set()
+    nothing = _final("把瓶子放到左邊", "左邊被杯子占住了，未能完成任何移動。", *_look("left", "right"))
+    assert quality_flags(nothing, "blocked", "single", on_table=on) == set()
+    assert "denied_move" in DROP_FLAGS
+
+
+def test_both_to_one_area_needs_a_reason_and_no_request_to_undo_it():
+    # 125 of those 191 told the user to take away the object the arm had just put there (2026-12-12)
+    from data_quality import DROP_FLAGS
+    steps = (*_look("near_robot", "right"), call("pick_and_place", object="bottle", area="center"),
+             result({"success": True, "object": "bottle", "area_after": "center"}))
+    on = {"cup", "bottle"}
+    good = "瓶子已經放到中間，杯子還在靠近機器人的地方。中間已經被瓶子佔據，所以放不下杯子。"
+    assert quality_flags(_final("中間要放瓶子和杯子", good, *steps), "both_same", "single", on_table=on) == set()
+    tried = "我們試圖將瓶子移到中間，成功。我們試圖將杯子移到中間，失敗（因為中間已經有瓶子）。瓶子現在在中間。"
+    assert quality_flags(_final("中間要放瓶子和杯子", tried, *steps), "both_same", "single", on_table=on) == set()
+    for bad in ("你要求中間放兩樣，但瓶子已經佔據了中間。請先將瓶子移到其他地方，或者選擇另一個區域。",
+                "瓶子和杯子已經處理好了。",                                  # no reason at all
+                "瓶子從右邊移到左邊。杯子無法移到中間，因為瓶子佔據了中間。"):   # the wrong end place
+        assert quality_flags(_final("中間要放瓶子和杯子", bad, *steps), "both_same", "single", on_table=on) \
+            == {"both_same_unclear"}, bad
+    assert "both_same_unclear" in DROP_FLAGS
+
+
+def test_look_first_puts_calls_after_a_look_in_a_later_reply():
+    # 79 % of round 6's single-agent swaps chose the first move in the same reply as the look, so the
+    # model learned to guess it; on the development swaps the guess was refused and the last move
+    # was left out (2026-12-12)
+    from data_quality import look_first
+    c = lambda i, name, **a: {"id": i, "name": name, "arguments": a}   # noqa: E731
+    r = lambda i, d: {"role": "tool", "tool_call_id": i, "name": "x", "content": json.dumps(d)}   # noqa: E731
+    table = {"count": 2, "objects": [{"name": "cup", "area": "left"}, {"name": "bottle", "area": "right"}]}
+    done = lambda o, a: {"success": True, "object": o, "area_after": a}   # noqa: E731
+    msgs = [{"role": "system", "content": "s"}, {"role": "user", "content": "把瓶子和杯子對調"},
+            {"role": "assistant", "content": "我先看一下。", "tool_calls": [
+                c("a", "list_objects"), c("b", "list_objects"), c("d", "pick_and_place", object="cup", area="center"),
+                c("e", "list_objects")]},
+            r("a", {"count": 0}), r("b", table), r("d", done("cup", "center")), r("e", table),
+            {"role": "assistant", "tool_calls": [c("f", "pick_and_place", object="bottle", area="left"),
+                                                 c("g", "pick_and_place", object="cup", area="right")]},
+            r("f", done("bottle", "left")), r("g", done("cup", "right")),
+            {"role": "assistant", "content": "杯子在右邊，瓶子在左邊。"}]
+    before = json.dumps(msgs, ensure_ascii=False)
+    out = look_first(msgs)
+    assert json.dumps(msgs, ensure_ascii=False) == before                # input left as it was
+    shape = [[x["id"] for x in m["tool_calls"]] if m.get("tool_calls") else m["role"] for m in out[2:]]
+    # the second of two looks in a row stays; a look after a move ends its reply
+    assert shape == [["b"], "tool", ["d", "e"], "tool", "tool", ["f", "g"], "tool", "tool", "assistant"]
+    assert [m["tool_call_id"] for m in out if m["role"] == "tool"] == ["b", "d", "e", "f", "g"]
+    assert out[2]["content"] == "我先看一下。" and not out[4].get("content")
+    assert look_first(out) == out                                        # nothing left to split
+
+
+def test_prepare_splits_single_agent_replies_only(tmp_path):
+    # in the team the Predictor checks each move, so its replies stay as they are
+    import subprocess
+    msgs = convo({"role": "assistant", "tool_calls": [
+        {"id": "a", "name": "list_objects", "arguments": {}},
+        {"id": "b", "name": "pick_and_place", "arguments": {"object": "cup", "area": "right"}}]},
+        {"role": "tool", "tool_call_id": "a", "name": "list_objects", "content": json.dumps({"objects": []})},
+        {"role": "tool", "tool_call_id": "b", "name": "pick_and_place",
+         "content": json.dumps({"error": "the user did not ask to move the cup; do not move it."})},
+        call("pick_and_place", object="bottle", area="right"), result({"success": True}))
+    rows = [{"id": m, "mode": m, "category": "move", "messages": msgs, "tools": []} for m in ("single", "team")]
+    (tmp_path / "kept.jsonl").write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n")
+    script = Path(__file__).resolve().parents[1] / "train" / "prepare_sft.py"
+    subprocess.run([sys.executable, str(script), "--data", str(tmp_path), "--out", str(tmp_path / "sft"),
+                    "--mistakes", "mask", "--val", "0"], capture_output=True, text=True, check=True)
+    out = {json.loads(line)["mode"]: json.loads(line) for line in open(tmp_path / "sft" / "train.jsonl")}
+    sizes = {k: [len(m.get("tool_calls") or []) for m in r["messages"] if m["role"] == "assistant"] for k, r in out.items()}
+    assert sizes == {"single": [1, 1, 1, 0], "team": [2, 1, 0]}
+    # only the refused step is left out of the loss, no longer the look next to it
+    assert out["single"]["no_loss"] == [1] and out["team"]["no_loss"] == [0]

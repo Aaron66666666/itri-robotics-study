@@ -193,6 +193,10 @@ def test_fact_check_catches_a_wrong_location():
     assert any("says the cup" in p for p in t.fact_check("桌上有瓶子和杯子。瓶子位於靠近機器人的左邊，杯子位於右邊。"))
     assert not t.fact_check("桌上有瓶子和杯子。瓶子在靠近機器人的地方。")
     assert not t.fact_check("杯子放到右邊失敗，因為右邊被占用。")
+    # list forms (round 6 data, 2026-12-12)
+    assert any("says the bottle" in p for p in t.fact_check("桌上的東西：杯子、瓶子（右邊）。"))
+    assert any("says the bottle" in p for p in t.fact_check("- 左邊：瓶子\n- 杯子"))
+    assert not t.fact_check("桌上的東西：杯子、瓶子（靠近機器人）。")
 
 
 def test_fact_check_catches_a_left_out_object_and_a_camera_position():
