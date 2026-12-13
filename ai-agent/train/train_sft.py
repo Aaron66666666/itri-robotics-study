@@ -89,6 +89,22 @@ class FreeCachedMemory(TrainerCallback):
             torch.cuda.empty_cache()
 
 
+def prepare_base(model, keep_bf16=False):
+    """Freeze the base model for LoRA, with gradient checkpointing. prepare_model_for_kbit_training
+    also casts every bf16 weight to float32: for Qwen2.5-7B (untied 152k x 3584 embedding and
+    head) that is 4.4 GB, and the 8 GB card spilled 2 GB into system memory (2026-12-13).
+    keep_bf16 casts only the small one-dimensional weights (the norms) instead."""
+    if not keep_bf16:
+        return prepare_model_for_kbit_training(model, use_gradient_checkpointing=True)
+    for param in model.parameters():
+        param.requires_grad = False
+        if param.ndim == 1 and param.dtype == torch.bfloat16:
+            param.data = param.data.float()
+    model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": True})
+    model.enable_input_require_grads()
+    return model
+
+
 class SpanLossTrainer(Trainer):
     def compute_loss(self, model, inputs, return_outputs=False, num_items_in_batch=None):
         loss = span_loss(self.accelerator.unwrap_model(model), inputs, num_items_in_batch)
@@ -109,6 +125,8 @@ def main():
     p.add_argument("--save-steps", type=int, default=0,
                    help="also save a checkpoint every N steps, so a stopped run loses little (0 = per epoch)")
     p.add_argument("--resume", action="store_true", help="continue from the last checkpoint in --out")
+    p.add_argument("--keep-bf16", action="store_true",
+                   help="keep the embedding and head in bf16 (7B on the 8 GB card); the 3B rounds did not")
     a = p.parse_args()
     base, data, out = (Path(x).expanduser() for x in (a.base, a.data, a.out))
     tok = AutoTokenizer.from_pretrained(base)
@@ -121,7 +139,7 @@ def main():
         base, device_map={"": 0}, torch_dtype=torch.bfloat16,
         quantization_config=BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4",
                                                bnb_4bit_compute_dtype=torch.bfloat16, bnb_4bit_use_double_quant=True))
-    model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=True)
+    model = prepare_base(model, a.keep_bf16)
     model = get_peft_model(model, LoraConfig(r=a.rank, lora_alpha=2 * a.rank, lora_dropout=0.05, task_type="CAUSAL_LM",
                                              target_modules=["q_proj", "k_proj", "v_proj", "o_proj",
                                                              "gate_proj", "up_proj", "down_proj"]))
