@@ -13,6 +13,7 @@
 #   EPOCHS=1 GEN_MODEL=agent-sft-7b-r1-q5 CATEGORIES="list_where where swap both_same" \
 #     setsid nohup train/run_7b_round.sh 7b-r2 sft_7b_r2 7b-r1 03:00 > /dev/null 2>&1 &
 # GEN_END none: no new data, only the earlier rounds' data built again with the current rules.
+# STOP_AFTER=data stops once the data is built; the same command without it then trains.
 # After a stop the same command continues where it stopped; EPOCHS and the generation end time
 # are saved on the first start.
 cd "$(dirname "$0")/.." || exit 1
@@ -74,6 +75,7 @@ if [ -n "$GEN_END" ] && [ ! -f "$DATA/summary.json" ]; then   # summary.json is 
   ~/train_venv/bin/python train/prepare_sft.py --data "${dirs[@]}" "$ROOT/r2_placeref" "$ROOT/round2" "$ROOT" \
     --out "$DATA" --mistakes mask --max-per-task 4 --tokenizer "$BASE" >> "$LOG" 2>&1 || { say "   prepare failed"; exit 1; }
 fi
+[ "$STOP_AFTER" = data ] && { say "   data ready ($(wc -l < "$DATA/train.jsonl") training conversations), stopping before training (STOP_AFTER=data)"; exit 0; }
 
 if [ ! -f "$OUT/final/adapter_config.json" ]; then
   unload_ollama
