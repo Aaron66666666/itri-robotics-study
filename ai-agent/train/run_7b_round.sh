@@ -4,7 +4,8 @@
 #   1. fine-tuning with --keep-bf16 (the 8 GB card), checkpoint every 50 steps
 #   2. evaluation in Hugging Face form (4-bit): development sets and sealed set 4
 #   3. merge one file at a time (15 GB of bf16 weights do not fit WSL's memory at once), Ollama
-#      import in 4-bit (q8_0 is 8.1 GB, more than the card) and the same evaluation in Ollama
+#      import in 5-bit (q8_0 is 8.1 GB, more than the card; 4-bit lost 5 development items,
+#      docs/three_agents_results.md section 27) and the same evaluation in Ollama
 #   EPOCHS=1 setsid nohup train/run_7b_round.sh 7b-r1 sft_r7 > /dev/null 2>&1 &
 # After a stop the same command continues where it stopped; EPOCHS is saved on the first start.
 cd "$(dirname "$0")/.." || exit 1
@@ -57,13 +58,13 @@ unload_ollama
 eval_sets "hf:$BASE+$OUT/final" "$EVAL" "$NAME"
 say "hf done"
 
-say "3. $NAME in Ollama (q4_K_M)"
+say "3. $NAME in Ollama (q5_K_M)"
 M=$HOME/models/agent-sft-$NAME-merged
 [ -f "$M/config.json" ] || ~/train_venv/bin/python train/merge_lora.py --base "$BASE" --adapter "$OUT/final" \
   --out "$M" --by-shard >> "$LOG" 2>&1 || { say "   merge failed"; exit 1; }
 ollama_up
 curl -s -m 10 "$OLLAMA_URL/api/tags" | grep -q "\"agent-sft-$NAME:" || \
-  QUANT=q4_K_M train/export_ollama.sh "$M" "agent-sft-$NAME" >> "$LOG" 2>&1 || { say "   import failed"; exit 1; }
+  QUANT=q5_K_M train/export_ollama.sh "$M" "agent-sft-$NAME" >> "$LOG" 2>&1 || { say "   import failed"; exit 1; }
 eval_sets "raw:agent-sft-$NAME+$M" "$EVAL" "${NAME}_ollama"
 unload_ollama
 say "all done"
