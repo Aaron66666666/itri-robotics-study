@@ -3,7 +3,8 @@
 # made no clear progress (docs/three_agents_results.md sections 25-26).
 #   1. fine-tuning with --keep-bf16 (the 8 GB card), checkpoint every 50 steps
 #   2. evaluation in Hugging Face form (4-bit): development sets and sealed set 4
-# Merging (15 GB of bf16 weights, as much as WSL's memory) and Ollama (4-5 bit) come later.
+#   3. merge one file at a time (15 GB of bf16 weights do not fit WSL's memory at once), Ollama
+#      import in 4-bit (q8_0 is 8.1 GB, more than the card) and the same evaluation in Ollama
 #   EPOCHS=1 setsid nohup train/run_7b_round.sh 7b-r1 sft_r7 > /dev/null 2>&1 &
 # After a stop the same command continues where it stopped; EPOCHS is saved on the first start.
 cd "$(dirname "$0")/.." || exit 1
@@ -13,6 +14,12 @@ BASE=$HOME/models/qwen2.5-7b-instruct; OUT=$HOME/models/agent-sft-$NAME
 mkdir -p "$OUT"; LOG=$OUT/chain.log
 OLLAMA_URL=http://172.24.0.1:11434
 say() { echo "$(date '+%m-%d %H:%M') $*" >> "$LOG"; }
+ollama_up() {
+  curl -s -m 5 "$OLLAMA_URL/api/version" > /dev/null && return
+  /mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile -Command \
+    'foreach ($n in "OLLAMA_NUM_PARALLEL","OLLAMA_FLASH_ATTENTION","OLLAMA_KV_CACHE_TYPE","OLLAMA_HOST") { Set-Item -Path "env:$n" -Value ([Environment]::GetEnvironmentVariable($n,"User")) }; Start-Process "$env:LOCALAPPDATA\Programs\Ollama\ollama app.exe"'
+  timeout 90 tail -f /dev/null
+}
 unload_ollama() {   # keep_alive 0 unloads at once; otherwise a model stays on the GPU for 30 min
   for m in $(curl -s -m 10 "$OLLAMA_URL/api/ps" | python3 -c \
       "import json,sys; print(' '.join(x['name'] for x in json.load(sys.stdin).get('models', [])))" 2>/dev/null); do
@@ -48,4 +55,15 @@ say "2. evaluation of $NAME (Hugging Face, 4-bit)"
 mkdir -p "$EVAL"; cp "$OUT/train_log.json" "$EVAL/"
 unload_ollama
 eval_sets "hf:$BASE+$OUT/final" "$EVAL" "$NAME"
-say "hf done (merge and Ollama not yet)"
+say "hf done"
+
+say "3. $NAME in Ollama (q4_K_M)"
+M=$HOME/models/agent-sft-$NAME-merged
+[ -f "$M/config.json" ] || ~/train_venv/bin/python train/merge_lora.py --base "$BASE" --adapter "$OUT/final" \
+  --out "$M" --by-shard >> "$LOG" 2>&1 || { say "   merge failed"; exit 1; }
+ollama_up
+curl -s -m 10 "$OLLAMA_URL/api/tags" | grep -q "\"agent-sft-$NAME:" || \
+  QUANT=q4_K_M train/export_ollama.sh "$M" "agent-sft-$NAME" >> "$LOG" 2>&1 || { say "   import failed"; exit 1; }
+eval_sets "raw:agent-sft-$NAME+$M" "$EVAL" "${NAME}_ollama"
+unload_ollama
+say "all done"
