@@ -1,6 +1,7 @@
 """Arm tools (language-controlled pick-and-place) with the in-memory FakeArm."""
 
 import json
+import re
 
 from robot_agent.arm_tools import (AREAS, ArmSession, FakeArm, arm_policy, build_arm_tools,
                                    mentioned)
@@ -147,6 +148,19 @@ def test_single_agent_may_park_one_object_to_swap():
         assert s.pick_and_place("bottle", "left")["success"]
         assert check("pick_and_place", {"object": "cup", "area": "right"}) is None
         assert s.pick_and_place("cup", "right")["success"]
+
+
+def test_changing_places_is_a_swap_too():
+    # 「請把瓶子跟杯子換個位置」 was refused in both modes for every model: 換個位置 was not a swap
+    # word, so parking was "not asked for" (generation smoke run, 2026-12-15)
+    from robot_agent.arm_tools import SWAP
+    for task in ("請把瓶子跟杯子換個位置", "把杯子和瓶子換過來", "杯子跟瓶子換位置"):
+        assert re.search(SWAP, task), task
+        s = session(SWAPPED)
+        check = arm_policy(task, s)
+        assert check("pick_and_place", {"object": "cup", "area": "center"}) is None, task   # park
+    for task in ("把杯子換到左邊", "幫我換一個杯子"):          # not swaps
+        assert not re.search(SWAP, task), task
 
 
 def test_swap_in_progress_names_the_next_step():

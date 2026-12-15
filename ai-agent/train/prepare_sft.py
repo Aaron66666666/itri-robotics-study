@@ -20,7 +20,9 @@ from sft_format import to_hf  # noqa: E402
 
 # Kinds with few command texts (10 swap texts), where the arrangement on the table is what varies:
 # capped per text and starting areas, else the cap of 4 left 29 single-agent swaps (2026-12-07).
-SETUP_KEYED = {"swap", "both_same"}
+# The questions too: 44 "where", 19 "list" and 15 "count" team examples were left in round 7
+# (2026-12-15).
+SETUP_KEYED = {"swap", "both_same", "where", "list", "count", "list_where"}
 
 
 def main():

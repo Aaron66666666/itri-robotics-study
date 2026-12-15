@@ -242,7 +242,8 @@ def requested_pairs(task: str) -> dict[str, str]:
 
 
 # 「交換位置」「對調」 "swap": each object goes to the other one's area.
-SWAP = r"交換|互換|對調|調換|\bswap\b|\bswitch\b|\bexchange\b"
+# 「換個位置」「換過來」 too (2026-12-15: 「請把瓶子跟杯子換個位置」 was refused in both modes).
+SWAP = r"交換|互換|對調|調換|換個位置|換位置|換過來|\bswap\b|\bswitch\b|\bexchange\b"
 # An object named by where it is: 「左邊的東西」「中間那個」.
 PLACE_REF = (r"(靠近機器人|機器人旁邊|機器人附近|左邊|左側|右邊|右側|中間|中央|正中間)"
              r"(的那一個|那一個|的那個|那個|的東西|的物體)")

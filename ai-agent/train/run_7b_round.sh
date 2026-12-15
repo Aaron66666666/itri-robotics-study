@@ -7,10 +7,18 @@
 #      import in 5-bit (q8_0 is 8.1 GB, more than the card; 4-bit lost 5 development items,
 #      docs/three_agents_results.md section 27) and the same evaluation in Ollama
 #   EPOCHS=1 setsid nohup train/run_7b_round.sh 7b-r1 sft_r7 > /dev/null 2>&1 &
-# After a stop the same command continues where it stopped; EPOCHS is saved on the first start.
+# With PREV and GEN_END, a step 0 first makes new data with round PREV in Ollama until GEN_END
+# (GEN_MODEL names it there, default agent-sft-PREV; CATEGORIES and WEIGHTS steer the commands),
+# then builds DATA from it and the earlier rounds' data with the current rules (2026-12-15):
+#   EPOCHS=1 GEN_MODEL=agent-sft-7b-r1-q5 CATEGORIES="list_where where swap both_same" \
+#     setsid nohup train/run_7b_round.sh 7b-r2 sft_7b_r2 7b-r1 03:00 > /dev/null 2>&1 &
+# GEN_END none: no new data, only the earlier rounds' data built again with the current rules.
+# After a stop the same command continues where it stopped; EPOCHS and the generation end time
+# are saved on the first start.
 cd "$(dirname "$0")/.." || exit 1
-NAME=$1; DATA=$HOME/agent_train_data/$2
-[ -n "$NAME" ] && [ -f "$DATA/train.jsonl" ] || { echo "usage: $0 NAME DATA_DIR_NAME (e.g. 7b-r1 sft_r7)"; exit 1; }
+NAME=$1; DATA=$HOME/agent_train_data/$2; PREV=$3; GEN_END=$4
+[ -n "$NAME" ] && { [ -f "$DATA/train.jsonl" ] || [ -n "$GEN_END" ]; } || {
+  echo "usage: $0 NAME DATA_DIR_NAME [PREV GEN_END] (e.g. 7b-r1 sft_r7, or 7b-r2 sft_7b_r2 7b-r1 03:00)"; exit 1; }
 BASE=$HOME/models/qwen2.5-7b-instruct; OUT=$HOME/models/agent-sft-$NAME
 mkdir -p "$OUT"; LOG=$OUT/chain.log
 OLLAMA_URL=http://172.24.0.1:11434
@@ -29,15 +37,43 @@ unload_ollama() {   # keep_alive 0 unloads at once; otherwise a model stays on t
   done
 }
 eval_sets() {   # $1 model, $2 folder, $3 file suffix; a set with a result file is not run again
-  for s in heldout3 heldout2 dev heldout4; do
+  local sets="heldout3 heldout2 dev heldout4"
+  # the user's set 5 once it has cases and passes its shape check (only totals reach the log)
+  python3 check_set5.py 2>/dev/null | grep -q '^set 5: [1-9][0-9]* cases.*no problems' && sets="$sets heldout5"
+  for s in $sets; do
     f=$2/${s}_$3.json; [ -f "$f" ] && continue
-    rep=2; [ $s = heldout4 ] && rep=3
+    rep=2; [ $s = heldout4 ] || [ $s = heldout5 ] && rep=3
     rm -f "${f:?}.partial.jsonl"
     ~/train_venv/bin/python eval_team.py --set $s --modes single team --repeat $rep --model "$1" --out "$f" 2>&1 \
       | grep SUMMARY | sed "s/^/$3 $s /" >> "$LOG"
   done
   rm -f "${2:?}"/*.partial.jsonl
 }
+
+if [ -n "$GEN_END" ] && [ ! -f "$DATA/summary.json" ]; then   # summary.json is written last
+  ROOT=$HOME/agent_train_data; GEN=$ROOT/${NAME}_self; mkdir -p "$GEN"
+  [ "$GEN_END" = none ] || [ -f "$GEN/end_s" ] || { e=$(date -d "$GEN_END" +%s); [ "$e" -le "$(date +%s)" ] && e=$((e + 86400)); echo $e > "$GEN/end_s"; }
+  END_S=$(cat "$GEN/end_s" 2>/dev/null || echo 0)   # 0: no generation
+  if [ "$(date +%s)" -lt $((END_S - 300)) ]; then
+    GEN_MODEL=${GEN_MODEL:-agent-sft-$PREV}
+    ollama_up
+    curl -s -m 10 "$OLLAMA_URL/api/tags" | grep -q "\"$GEN_MODEL:" || { say "   $GEN_MODEL is not in Ollama"; exit 1; }
+    say "0. generation with $GEN_MODEL until $(date -d "@$END_S" '+%m-%d %H:%M') (${CATEGORIES:-all kinds})"
+    MODEL="raw:$GEN_MODEL+$HOME/models/agent-sft-$PREV-merged" WORKERS=${WORKERS:-3} CATEGORIES=$CATEGORIES \
+      WEIGHTS=${WEIGHTS:-list_where=10,where=6,swap=10,both_same=10} \
+      train/run_self_train_night.sh "$PREV" "$(date -d "@$END_S" +%H:%M)" "$GEN"
+  fi
+  say "   generation done: $(cat "$GEN"/w*/kept.jsonl 2>/dev/null | wc -l) conversations kept"
+  unload_ollama
+  dirs=()   # newest first: the cap of 4 per command keeps the first ones
+  for d in "$GEN"/w*/; do [ -f "$d/kept.jsonl" ] && dirs+=("$d"); done
+  for k in 7 6 5 4 3; do
+    for d in "$ROOT/r${k}_self"/w*/; do [ -f "$d/kept.jsonl" ] && dirs+=("$d"); done
+  done
+  say "   building $2 from ${#dirs[@]} folders"
+  ~/train_venv/bin/python train/prepare_sft.py --data "${dirs[@]}" "$ROOT/r2_placeref" "$ROOT/round2" "$ROOT" \
+    --out "$DATA" --mistakes mask --max-per-task 4 --tokenizer "$BASE" >> "$LOG" 2>&1 || { say "   prepare failed"; exit 1; }
+fi
 
 if [ ! -f "$OUT/final/adapter_config.json" ]; then
   unload_ollama

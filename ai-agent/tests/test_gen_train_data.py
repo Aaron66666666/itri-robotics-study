@@ -1,5 +1,6 @@
 """Training-data generator options for self-training (tools/gen_train_data.py)."""
 import random
+import re
 import sys
 from pathlib import Path
 
@@ -95,3 +96,37 @@ def test_both_same_asks_for_both_objects_in_one_area():
         assert any(z in c["task"] for z in g.AREA_ZH[area]), c
         assert max(difflib.SequenceMatcher(None, g.norm(c["task"]), g.norm(e)).ratio() for e in evals) < 0.8, c
     assert g.CATEGORIES["both_same"][0] is g.c_both_same
+
+
+def test_list_where_asks_for_every_object_and_its_area():
+    # set 4 (unsealed 2026-12-15): 「桌上現在有哪些東西？各在哪裡？」 failed in the team for five
+    # models, and no kind of command asked for the things and their places together. The texts
+    # stay apart from every evaluation command.
+    import difflib
+    rng = random.Random(6)
+    cases = [c for c in (g.c_list_where(rng) for _ in range(80)) if c]
+    assert len(cases) > 60 and len({c["task"] for c in cases}) >= 6
+    for c in cases:
+        assert c["expect"] == {} and {"杯", "瓶"} <= set(c["answer_all"])
+        for o in ("cup", "bottle"):
+            if g.where(c["setup"], o):
+                assert g.AREA_KEY[g.where(c["setup"], o)] in c["answer_all"], c
+        assert max(difflib.SequenceMatcher(None, g.norm(c["task"]), g.norm(h)).ratio() for h in g.HELD) < 0.8, c
+    assert g.CATEGORIES["list_where"][0] is g.c_list_where
+
+
+def test_swaps_also_name_the_objects_by_their_places():
+    # dev h3_swap_places 「把左邊那個和右邊那個對調」 still failed with 7B: every swap command
+    # named the objects (2026-12-15). Some now name the places, apart from the evaluation texts.
+    import difflib
+    rng = random.Random(7)
+    cases = [c for c in (g.c_swap(rng) for _ in range(200)) if c]
+    by_place = [c for c in cases if "杯" not in c["task"] and "瓶" not in c["task"]]
+    assert 30 < len(by_place) < len(cases) - 30
+    from robot_agent.arm_tools import SWAP, place_refs
+    for c in by_place:
+        # the safety policy has to see a swap of two objects named by place, or it refuses the moves
+        assert re.search(SWAP, c["task"]) and len(place_refs(c["task"])) == 2, c
+        for o in ("cup", "bottle"):
+            assert any(z.replace("的地方", "") in c["task"] for z in g.AREA_ZH[g.where(c["setup"], o)]), c
+        assert max(difflib.SequenceMatcher(None, g.norm(c["task"]), g.norm(h)).ratio() for h in g.HELD) < 0.8, c

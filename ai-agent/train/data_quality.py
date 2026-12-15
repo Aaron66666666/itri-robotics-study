@@ -24,7 +24,7 @@ LOOKS = ("list_objects", "observe_table")
 # Flags that make a whole conversation unusable. The others (policy_error, redundant_move)
 # only mark steps, which round 3 keeps with no loss on them (mistake_turns).
 DROP_FLAGS = {"blind_guess", "false_absent", "false_moved", "invented_object", "place_ignored", "invented_number",
-              "wrong_place", "swap_end_wrong", "denied_move", "both_same_unclear"}
+              "wrong_place", "swap_end_wrong", "denied_move", "both_same_unclear", "place_unnamed"}
 # Things that are never on the table (the camera knows a cup and a bottle), with English names.
 # Naming one the user did not mention is an invention: 「桌上的物品有：杯子、書本、筆」 (2026-12-06).
 THINGS = {"書本": ("book",), "書": ("book",), "筆記本": ("notebook",), "鉛筆": ("pencil",), "筆": ("pen",),
@@ -37,6 +37,8 @@ NOAREA_WORDS = {"地板上": ("地板", "地上", "地面"), "地上": ("地上"
                 "抽屜裡": ("抽屜",), "門口": ("門口",), "架子上": ("架子",), "椅子上": ("椅子",),
                 "箱子裡": ("箱子",), "櫃子裡": ("櫃子",), "床上": ("床",), "盒子裡": ("盒子",), "書架上": ("書架",)}
 ZH = {"cup": ("杯子", "馬克杯"), "bottle": ("瓶子",)}
+# An object in no area: 「不在任何區域」「不屬於任何區域」「沒有被指定到任何區域」「在區域之外」.
+NO_AREA = r"不在任何|不屬於任何|沒有在任何|不在.{0,8}區域|沒有.{0,6}區域|區域(?:之|以)?外"
 # 「瓶子被移到右邊」「杯子已經放到左邊」「瓶子移到了中間」: a reply saying an object was moved.
 # A quoted request (「你要求把杯子放到中間」) has none of 被/已/成功/了, so it does not count.
 _VERB = r"(?:移動|移|放|搬|擺|挪|送)"
@@ -172,6 +174,20 @@ def _both_same_unclear(final: str, now: dict[str, str], moved: set[str]) -> bool
     return any(o in now and now[o] != a for o, a in _last_said_area(told).items())
 
 
+def _place_unnamed(final: str, task: str, category: str, now: dict[str, str]) -> bool:
+    """Asked where things are, the reply must name each one's area, or say it is in none.
+    Coordinates alone answered 「桌上現在有哪些東西？各在哪裡？」 in the team for five models
+    (set 4, unsealed 2026-12-15), as half the team's "where" examples did."""
+    asked = [o for o in now if o in ZH and (category == "list_where" or any(z in task for z in ZH[o]))]
+    for o in asked:
+        if now[o] in AREA_WORDS:
+            if not any(w in final for w in AREA_WORDS[now[o]]):
+                return True
+        elif not re.search(NO_AREA, final):
+            return True
+    return False
+
+
 def look_first(messages: list[dict]) -> list[dict]:
     """The same conversation with every call after a look at the table in a later reply, so that it
     is chosen after the look's result; the second of two looks in a row replaces the first.
@@ -253,6 +269,8 @@ def quality_flags(messages: list[dict], category: str, mode: str, on_table=()) -
         said = _last_said_area(final)
         if any(said.get(o) != a for o, a in now.items() if o in ZH):
             flags.add("swap_end_wrong")   # 「瓶子從靠近機器人的位置移到右邊」, the bottle ended on the left
+    if category in ("where", "list_where") and final and _place_unnamed(final, task, category, now):
+        flags.add("place_unnamed")
     moved = _moved(messages)
     if _denies_a_move(final, now, moved):
         flags.add("denied_move")

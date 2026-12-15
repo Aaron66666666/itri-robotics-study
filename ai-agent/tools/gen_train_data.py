@@ -58,6 +58,11 @@ PRE = ["", "", "請", "幫我", "請幫我", "麻煩", "可以", "能不能"]
 POST = ["", "", "，謝謝", "，麻煩了"]
 MISSING = ["香蕉", "手機", "鉛筆", "蘋果", "盤子", "書", "鑰匙", "遙控器", "筆記本", "剪刀"]
 HELD = [c["task"] for c in HELDOUT + HELDOUT2 + HELDOUT3 + HELDOUT4]
+try:   # the user's own set 5 (not in git, never read): only to keep its commands out of the data
+    from heldout5_cases import HELDOUT5  # noqa: E402
+    HELD_ALL = HELD + [c["task"] for c in HELDOUT5 if isinstance(c, dict) and isinstance(c.get("task"), str)]
+except Exception:
+    HELD_ALL = HELD
 
 
 def norm(text):
@@ -66,7 +71,7 @@ def norm(text):
 
 def heldout_similarity(task):
     t = norm(task)
-    return max(difflib.SequenceMatcher(None, t, norm(h)).ratio() for h in HELD)
+    return max(difflib.SequenceMatcher(None, t, norm(h)).ratio() for h in HELD_ALL)
 
 
 # ------------------------------------------------------------------ table
@@ -198,6 +203,21 @@ def c_list(rng):
     return {"task": task, "setup": table(rng), "expect": {}, "answer_all": ["杯", "瓶"]}
 
 
+LIST_WHERE = ["桌上的東西分別放在哪裡？", "告訴我桌上每樣物品的位置", "桌面上有什麼，各自在哪一區？",
+              "說說看桌上放了哪些東西、放在哪", "請列出桌上的物品和它們的位置", "桌上兩樣東西目前在什麼位置？",
+              "幫我看一下桌上有什麼，分別在哪邊", "現在每個物體在桌上的哪裡？"]
+
+
+def c_list_where(rng):
+    """What is on the table and where each thing is (set 4, unsealed 2026-12-15: the team
+    answered 「桌上現在有哪些東西？各在哪裡？」 with coordinates only, and no kind asked this)."""
+    pos = table(rng)
+    if not pos:
+        return None
+    keys = [AREA_KEY[where(pos, o)] for o in ("cup", "bottle") if where(pos, o)]
+    return {"task": rng.choice(LIST_WHERE), "setup": pos, "expect": {}, "answer_all": ["杯", "瓶"] + keys}
+
+
 def c_count(rng):
     task = rng.choice(["桌上有幾樣東西？", "現在桌上有幾個東西？", "桌子上一共有幾樣物品？", "桌面上有多少個東西？"])
     return {"task": task, "setup": table(rng), "expect": {}, "answer_any": ["2", "兩", "二"]}
@@ -242,9 +262,15 @@ def c_swap(rng):
     pos = table(rng, cup=a, bottle=b)
     if not pos:
         return None
-    o1, o2 = rng.sample(["杯子", "瓶子"], 2)
-    task = rng.choice([f"把{o1}和{o2}對調", f"{o1}和{o2}的位置互換", f"請把{o1}跟{o2}換個位置",
-                       f"{o1}跟{o2}交換一下", f"把{o1}和{o2}的位置調換"])
+    if rng.random() < 0.35:   # by their places (dev h3_swap_places still failed with 7B, 2026-12-15)
+        p1, p2 = rng.sample([rng.choice(AREA_ZH[a]).replace("的地方", ""), rng.choice(AREA_ZH[b]).replace("的地方", "")], 2)
+        # worded as arm_policy reads them (PLACE_REF and SWAP), or the policy refuses both moves
+        task = rng.choice([f"{p1}的東西跟{p2}的東西交換位置", f"{p1}的物體和{p2}的物體位置對調",
+                           f"把{p1}的那個跟{p2}的那個調換一下", f"{p1}的東西和{p2}的東西互換一下"])
+    else:
+        o1, o2 = rng.sample(["杯子", "瓶子"], 2)
+        task = rng.choice([f"把{o1}和{o2}對調", f"{o1}和{o2}的位置互換", f"請把{o1}跟{o2}換個位置",
+                           f"{o1}跟{o2}交換一下", f"把{o1}和{o2}的位置調換"])
     return {"task": task, "setup": pos, "expect": {"cup": b, "bottle": a}, "answer_any": ["杯", "瓶"]}
 
 
@@ -295,7 +321,7 @@ def c_english(rng):
 CATEGORIES = {"move": (c_move, 30), "already": (c_already, 8), "blocked": (c_blocked, 10), "two": (c_two, 12),
               "missing": (c_missing, 6), "noarea": (c_noarea, 4), "where": (c_where, 6), "list": (c_list, 4), "count": (c_count, 4),
               "far": (c_far, 6), "keep": (c_keep, 6), "keep_blocked": (c_keep_blocked, 4), "swap": (c_swap, 4), "placeref": (c_placeref, 4),
-              "english": (c_english, 5), "both_same": (c_both_same, 4)}
+              "english": (c_english, 5), "both_same": (c_both_same, 4), "list_where": (c_list_where, 4)}
 
 
 def parse_weights(text: str | None) -> dict[str, float]:

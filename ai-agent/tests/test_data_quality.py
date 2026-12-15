@@ -227,11 +227,12 @@ def test_numbers_no_tool_gave_are_dropped():
     # round-5 data: 「瓶子 (x: 10, y: 20)」 although the camera said (0.5663, 0.313)
     from data_quality import DROP_FLAGS
     look = (call("observe_table"), result({"objects": [{"name": "bottle", "x": 0.5663, "y": 0.313}], "count": 1}))
-    bad = _final("瓶子在哪裡", "瓶子 (x: 10, y: 20)。", *look)
+    # (the bottle is in no area, and a "where" answer has to say so since 2026-12-15)
+    bad = _final("瓶子在哪裡", "瓶子 (x: 10, y: 20)，不在任何區域。", *look)
     assert quality_flags(bad, "where", "team", on_table={"bottle"}) == {"invented_number"}
     assert "invented_number" in DROP_FLAGS
     # rounded camera numbers, a count, list markers and a percentage of a probability are fine
-    ok = _final("瓶子在哪裡", "1. 瓶子在 (0.57, 0.313)，桌上有 1 個物體。\n2. 成功率約 95%。", *look,
+    ok = _final("瓶子在哪裡", "1. 瓶子在 (0.57, 0.313)，不在任何區域，桌上有 1 個物體。\n2. 成功率約 95%。", *look,
                 result({"p_success": 0.95}))
     assert quality_flags(ok, "where", "team", on_table={"bottle"}) == set()
 
@@ -452,3 +453,46 @@ def test_prepare_splits_single_agent_replies_only(tmp_path):
     assert sizes == {"single": [1, 1, 1, 0], "team": [2, 1, 0]}
     # only the refused step is left out of the loss, no longer the look next to it
     assert out["single"]["no_loss"] == [1] and out["team"]["no_loss"] == [0]
+
+
+def test_a_place_answer_must_name_the_area_or_say_there_is_none():
+    # set 4 (unsealed 2026-12-15): asked what is on the table and where each thing is, the team
+    # gave coordinates only; half of the team's "where" examples had done the same
+    from data_quality import DROP_FLAGS
+    look = result({"objects": [{"name": "cup", "x": 0.55, "y": 0.30, "area": "right"},
+                               {"name": "bottle", "x": 0.50, "y": 0.55, "area": "none"}]})
+
+    def flags(answer, task="桌上有哪些東西？分別在哪裡？", cat="list_where"):
+        msgs = [{"role": "system", "content": "s"}, {"role": "user", "content": task},
+                call("observe_table"), look, {"role": "assistant", "content": answer}]
+        return quality_flags(msgs, cat, "team", on_table={"cup", "bottle"})
+    assert "place_unnamed" in DROP_FLAGS
+    assert "place_unnamed" in flags("桌上有瓶子和杯子。瓶子位於 (0.50, 0.55)，杯子位於 (0.55, 0.30)。")
+    assert "place_unnamed" in flags("杯子在右邊，瓶子在 (0.50, 0.55)。")      # nothing on the bottle's area
+    assert "place_unnamed" not in flags("杯子在右邊，瓶子不在任何區域。")
+    assert "place_unnamed" not in flags("杯子在右邊 (0.55, 0.30)，瓶子在 (0.50, 0.55)，不屬於任何區域。")
+    assert "place_unnamed" not in flags("桌上有杯子和瓶子。杯子在右邊，瓶子在桌子上但沒有被指定到任何區域。")
+    assert "place_unnamed" in flags("杯子在 (0.55, 0.30)。", task="杯子在哪裡？", cat="where")
+    assert "place_unnamed" not in flags("杯子在右邊，座標為 (0.55, 0.30)。", task="杯子在哪裡？", cat="where")
+    assert "place_unnamed" not in flags("瓶子在 (0.50, 0.55)，不在任何區域。", task="瓶子在哪？", cat="where")
+    assert "place_unnamed" not in flags("桌上有瓶子和杯子。", task="桌上有什麼？", cat="list")   # not asked where
+
+
+def test_prepare_caps_place_questions_per_arrangement(tmp_path):
+    # "where", "list", "count" and "list_where" have a handful of texts each, so the cap of 4 per
+    # text left 44, 19 and 15 team examples in round 7 (2026-12-15): key them by arrangement too
+    import subprocess
+    look = result({"objects": [{"name": "cup", "x": 0.38, "y": 0.62, "area": "left"},
+                               {"name": "bottle", "x": 0.55, "y": 0.30, "area": "right"}]})
+    msgs = [{"role": "system", "content": "s"}, {"role": "user", "content": "桌上有什麼？"},
+            call("observe_table"), look, {"role": "assistant", "content": "桌上有杯子和瓶子。"}]
+    setups = {"a": {"cup": [0.38, 0.62], "bottle": [0.55, 0.30]}, "a2": {"cup": [0.39, 0.61], "bottle": [0.55, 0.30]},
+              "b": {"cup": [0.45, 0.47], "bottle": [0.55, 0.30]}}
+    rows = [{"id": i, "mode": "team", "category": "list", "messages": msgs, "tools": [], "case": {"setup": s}}
+            for i, s in setups.items()]
+    (tmp_path / "kept.jsonl").write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n")
+    script = Path(__file__).resolve().parents[1] / "train" / "prepare_sft.py"
+    subprocess.run([sys.executable, str(script), "--data", str(tmp_path), "--out", str(tmp_path / "sft"),
+                    "--mistakes", "mask", "--max-per-task", "1", "--val", "0"], capture_output=True, text=True, check=True)
+    out = [json.loads(line) for line in open(tmp_path / "sft" / "train.jsonl")]
+    assert sorted(r["id"] for r in out) == ["a", "b"]          # a and a2 start alike
