@@ -137,9 +137,10 @@ HELDOUT3 = [
      "expect": {"cup": "right", "bottle": "left"}, "answer_all": ["杯", "瓶"]},
 ]
 
-# Set 4 (written 2026-12-03, sealed): only for the final score of a training round,
-# never for choosing code or settings. New wording and kinds of request, no swaps
-# (the single agent cannot swap under its rules, see results section 十六).
+# Set 4 (written 2026-12-03): sealed until 2026-12-15, used only for the final score of a
+# training round. Unsealed that day with the user's agreement and used for development since;
+# set 5 (heldout5_cases.py, the user's own) is the final test now. New wording and kinds of
+# request, no swaps (the single agent cannot swap under its rules, see results section 十六).
 FAR = (0.601, 0.601)          # 0.85 m from the base, out of reach
 FREE_A, FREE_B = (0.50, 0.55), (0.33, 0.45)
 HELDOUT4 = [

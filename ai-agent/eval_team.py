@@ -10,6 +10,7 @@ Single and team share every case; where the team is expected to do better
   python3 eval_team.py --backend fake --modes single team --repeat 2
   python3 eval_team.py --backend gazebo --modes team          (start_vision.sh first)
   python3 eval_team.py --set heldout ...   24 commands not used while developing (heldout_cases.py)
+  python3 eval_team.py --set heldout5 ...  the user's own commands (heldout5_cases.py, docs/set5_guide.md)
 """
 
 import argparse
@@ -155,7 +156,7 @@ def main():
     p.add_argument("--model", default="llama3.1:8b")
     p.add_argument("--repeat", type=int, default=1)
     p.add_argument("--cases", nargs="*")
-    p.add_argument("--set", choices=["dev", "heldout", "heldout2", "heldout3", "heldout4"], default="dev")
+    p.add_argument("--set", choices=["dev", "heldout", "heldout2", "heldout3", "heldout4", "heldout5"], default="dev")
     p.add_argument("--out")
     a = p.parse_args()
     if a.backend == "gazebo" and not shutil.which("gz"):
@@ -170,10 +171,12 @@ def main():
         model = OllamaRawChat(name, tok)
     else:
         model = OllamaChat(a.model)
+    if a.set == "heldout5":   # the user's own set (2026-12-15), not in git; check it with check_set5.py
+        from heldout5_cases import HELDOUT5
     rows = []
     for rep in range(a.repeat):
         for case in {"dev": CASES, "heldout": HELDOUT, "heldout2": HELDOUT2, "heldout3": HELDOUT3,
-                     "heldout4": HELDOUT4}[a.set]:
+                     "heldout4": HELDOUT4, "heldout5": HELDOUT5 if a.set == "heldout5" else []}[a.set]:
             if a.cases and case["id"] not in a.cases:
                 continue
             for mode in a.modes:

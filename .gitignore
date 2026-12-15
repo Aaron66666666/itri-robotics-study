@@ -30,3 +30,7 @@ Thumbs.db
 
 # Test caches
 .pytest_cache/
+
+# Set 5: the user's own final test, never read by the assistant (2026-12-15)
+ai-agent/heldout5_cases.py
+ai-agent/eval_results/**/heldout5_*
