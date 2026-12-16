@@ -115,6 +115,18 @@ def test_list_where_asks_for_every_object_and_its_area():
     assert g.CATEGORIES["list_where"][0] is g.c_list_where
 
 
+def test_list_where_mostly_has_one_object_outside_the_areas():
+    # 7B round 2 (2026-12-16): the team still answered set 4's list-and-where command (cup on the
+    # right, bottle in no area) with coordinates only. Round 2 kept 204 such answers, only 34 with an
+    # object in no area: the model mostly failed those, so few were kept. Most cases are now mixed.
+    rng = random.Random(8)
+    cases = [c for c in (g.c_list_where(rng) for _ in range(300)) if c]
+    mixed = [c for c in cases if sum(bool(g.where(c["setup"], o)) for o in ("cup", "bottle")) == 1]
+    assert len(mixed) >= 0.6 * len(cases), (len(mixed), len(cases))
+    assert len(mixed) < len(cases)                                 # some still have both in areas
+    assert {g.where(c["setup"], o) for c in mixed for o in ("cup", "bottle")} - {None} == set(g.AREAS)
+
+
 def test_swaps_also_name_the_objects_by_their_places():
     # dev h3_swap_places 「把左邊那個和右邊那個對調」 still failed with 7B: every swap command
     # named the objects (2026-12-15). Some now name the places, apart from the evaluation texts.

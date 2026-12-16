@@ -70,6 +70,10 @@ if [ -n "$GEN_END" ] && [ ! -f "$DATA/summary.json" ]; then   # summary.json is 
   unload_ollama
   dirs=()   # newest first: the cap of 4 per command keeps the first ones
   for d in "$GEN"/w*/; do [ -f "$d/kept.jsonl" ] && dirs+=("$d"); done
+  for g in $(ls -d "$ROOT"/7b-r*_self 2>/dev/null | sort -rV); do   # earlier 7B rounds, newest first
+    [ "$g" = "$GEN" ] && continue
+    for d in "$g"/w*/; do [ -f "$d/kept.jsonl" ] && dirs+=("$d"); done
+  done
   for k in 7 6 5 4 3; do
     for d in "$ROOT/r${k}_self"/w*/; do [ -f "$d/kept.jsonl" ] && dirs+=("$d"); done
   done

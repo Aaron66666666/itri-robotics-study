@@ -210,8 +210,14 @@ LIST_WHERE = ["桌上的東西分別放在哪裡？", "告訴我桌上每樣物�
 
 def c_list_where(rng):
     """What is on the table and where each thing is (set 4, unsealed 2026-12-15: the team
-    answered 「桌上現在有哪些東西？各在哪裡？」 with coordinates only, and no kind asked this)."""
-    pos = table(rng)
+    answered 「桌上現在有哪些東西？各在哪裡？」 with coordinates only, and no kind asked this).
+    Mostly one object in an area and one in none: round 2 still failed that mix in the team
+    (2026-12-16) and kept few such answers."""
+    if rng.random() < 0.7:
+        inside = rng.choice(["cup", "bottle"])
+        pos = table(rng, **{inside: rng.choice(list(AREAS)), ("bottle" if inside == "cup" else "cup"): "free"})
+    else:
+        pos = table(rng)
     if not pos:
         return None
     keys = [AREA_KEY[where(pos, o)] for o in ("cup", "bottle") if where(pos, o)]
