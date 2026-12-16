@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from data_quality import DROP_FLAGS, look_first, mistake_turns, prune_refused, quality_flags  # noqa: E402
 from robot_agent.arm_tools import area_of  # noqa: E402  (data_quality put the agent folder on the path)
 from sft_format import to_hf  # noqa: E402
+from heldout_sim import MAX_SIM, heldout_similarity  # noqa: E402  (ai-agent folder, as above)
 
 
 # Kinds with few command texts (10 swap texts), where the arrangement on the table is what varies:
@@ -37,6 +38,9 @@ def main():
                         "with no loss on those steps (round 3); blind guesses are dropped either way")
     p.add_argument("--max-per-task", type=int, default=0,
                    help="at most N conversations per (mode, command text); 0 = no cap (rounds 1-2)")
+    p.add_argument("--max-heldout-sim", type=float, default=MAX_SIM,
+                   help="leave out commands this similar or more to an evaluation sentence (sets 1-5 and "
+                        "dev); 0.8 from 2026-12-17 (user's choice), 1.1 keeps them all")
     a = p.parse_args()
     out = Path(a.out).expanduser()
     out.mkdir(parents=True, exist_ok=True)
@@ -46,10 +50,15 @@ def main():
         tok = AutoTokenizer.from_pretrained(Path(a.tokenizer).expanduser())
     files = {"train": open(out / "train.jsonl", "w"), "val": open(out / "val.jsonl", "w")}
     counts, lengths, dropped, per_task, capped, masked = {"train": 0, "val": 0}, [], {}, {}, 0, 0
+    close = {}   # mode -> conversations left out for being close to an evaluation sentence
     rows = []   # (conversation, no-loss replies) that passed the quality filter
     for d in a.data:
         for line in open(Path(d).expanduser() / "kept.jsonl"):
             r = json.loads(line)
+            text = next((m.get("content") for m in r["messages"] if m["role"] == "user"), "") or ""
+            if heldout_similarity(text) >= a.max_heldout_sim:
+                close[r["mode"]] = close.get(r["mode"], 0) + 1
+                continue
             if r["mode"] == "single" and r["category"] == "swap":
                 # none of rounds 4-5 had a clean one; a refused call changes nothing, so drop it
                 # instead of masking the reply it was in (2026-12-07)
@@ -100,7 +109,7 @@ def main():
                 lengths.append(len(tok(text, add_special_tokens=False)["input_ids"]))
     for f in files.values():
         f.close()
-    summary = {"counts": counts, "dropped_by_flag": dropped, "capped": capped, "masked": masked,
+    summary = {"counts": counts, "close_to_evaluation": close, "dropped_by_flag": dropped, "capped": capped, "masked": masked,
                "masked_kept": sum(1 for i in keep if rows[i][1])}
     if lengths:
         summary["tokens_sample"] = {"n": len(lengths), "median": statistics.median(lengths), "max": max(lengths)}

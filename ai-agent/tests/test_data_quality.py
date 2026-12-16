@@ -72,7 +72,7 @@ def test_prepare_caps_repeats_of_one_command(tmp_path):
     rows.append({"id": "y", "mode": "team", "category": "move", "messages": good, "tools": []})
     (tmp_path / "kept.jsonl").write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n")
     script = Path(__file__).resolve().parents[1] / "train" / "prepare_sft.py"
-    out = subprocess.run([sys.executable, str(script), "--data", str(tmp_path), "--out", str(tmp_path / "sft"),
+    out = subprocess.run([sys.executable, str(script), "--data", str(tmp_path), "--out", str(tmp_path / "sft"), "--max-heldout-sim", "1.1",
                           "--max-per-task", "2"], capture_output=True, text=True, check=True).stdout
     summary = json.loads(out.strip().splitlines()[-1])
     assert sum(summary["counts"].values()) == 3 and summary["capped"] == 3   # 2 single + 1 team
@@ -103,7 +103,7 @@ def test_prepare_masks_mistakes_instead_of_dropping(tmp_path):
             {"id": "b", "mode": "single", "category": "placeref", "messages": guess, "tools": []}]
     (tmp_path / "kept.jsonl").write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n")
     script = Path(__file__).resolve().parents[1] / "train" / "prepare_sft.py"
-    subprocess.run([sys.executable, str(script), "--data", str(tmp_path), "--out", str(tmp_path / "sft"),
+    subprocess.run([sys.executable, str(script), "--data", str(tmp_path), "--out", str(tmp_path / "sft"), "--max-heldout-sim", "1.1",
                     "--mistakes", "mask", "--val", "0"], capture_output=True, text=True, check=True)
     out = [json.loads(line) for line in open(tmp_path / "sft" / "train.jsonl")]
     assert [r["id"] for r in out] == ["a"]                 # the blind guess is still left out
@@ -148,7 +148,7 @@ def test_cap_keeps_the_cleanest_conversations_first(tmp_path):
     (tmp_path / "kept.jsonl").write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n")
     script = Path(__file__).resolve().parents[1] / "train" / "prepare_sft.py"
     for n, want in [(1, ["short"]), (2, ["long", "short"])]:
-        subprocess.run([sys.executable, str(script), "--data", str(tmp_path), "--out", str(tmp_path / "sft"),
+        subprocess.run([sys.executable, str(script), "--data", str(tmp_path), "--out", str(tmp_path / "sft"), "--max-heldout-sim", "1.1",
                         "--mistakes", "mask", "--max-per-task", str(n), "--val", "0"],
                        capture_output=True, text=True, check=True)
         out = [json.loads(line)["id"] for line in open(tmp_path / "sft" / "train.jsonl")]
@@ -340,7 +340,7 @@ def test_prepare_prunes_single_swaps_and_caps_them_per_starting_areas(tmp_path):
             for i, s in setups.items()]
     (tmp_path / "kept.jsonl").write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n")
     script = Path(__file__).resolve().parents[1] / "train" / "prepare_sft.py"
-    subprocess.run([sys.executable, str(script), "--data", str(tmp_path), "--out", str(tmp_path / "sft"),
+    subprocess.run([sys.executable, str(script), "--data", str(tmp_path), "--out", str(tmp_path / "sft"), "--max-heldout-sim", "1.1",
                     "--mistakes", "mask", "--max-per-task", "1", "--val", "0"], capture_output=True, text=True, check=True)
     out = [json.loads(line) for line in open(tmp_path / "sft" / "train.jsonl")]
     assert sorted(r["id"] for r in out) == ["a", "b"]          # a and a2 start alike
@@ -446,7 +446,7 @@ def test_prepare_splits_single_agent_replies_only(tmp_path):
     rows = [{"id": m, "mode": m, "category": "move", "messages": msgs, "tools": []} for m in ("single", "team")]
     (tmp_path / "kept.jsonl").write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n")
     script = Path(__file__).resolve().parents[1] / "train" / "prepare_sft.py"
-    subprocess.run([sys.executable, str(script), "--data", str(tmp_path), "--out", str(tmp_path / "sft"),
+    subprocess.run([sys.executable, str(script), "--data", str(tmp_path), "--out", str(tmp_path / "sft"), "--max-heldout-sim", "1.1",
                     "--mistakes", "mask", "--val", "0"], capture_output=True, text=True, check=True)
     out = {json.loads(line)["mode"]: json.loads(line) for line in open(tmp_path / "sft" / "train.jsonl")}
     sizes = {k: [len(m.get("tool_calls") or []) for m in r["messages"] if m["role"] == "assistant"] for k, r in out.items()}
@@ -492,7 +492,34 @@ def test_prepare_caps_place_questions_per_arrangement(tmp_path):
             for i, s in setups.items()]
     (tmp_path / "kept.jsonl").write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n")
     script = Path(__file__).resolve().parents[1] / "train" / "prepare_sft.py"
-    subprocess.run([sys.executable, str(script), "--data", str(tmp_path), "--out", str(tmp_path / "sft"),
+    subprocess.run([sys.executable, str(script), "--data", str(tmp_path), "--out", str(tmp_path / "sft"), "--max-heldout-sim", "1.1",
                     "--mistakes", "mask", "--max-per-task", "1", "--val", "0"], capture_output=True, text=True, check=True)
     out = [json.loads(line) for line in open(tmp_path / "sft" / "train.jsonl")]
     assert sorted(r["id"] for r in out) == ["a", "b"]          # a and a2 start alike
+
+
+def test_prepare_drops_commands_close_to_an_evaluation_sentence(tmp_path):
+    # (the other builder tests turn this off with --max-heldout-sim 1.1: their commands, such as
+    # 「桌上有什麼？」, are evaluation sentences themselves)
+    # the user asked (2026-12-17) to keep commands at 0.8 similarity or more to an evaluation
+    # sentence out of training: 4.2% of the kept data was 0.8-0.9 alike, and the cut was 0.9
+    import subprocess
+    from heldout_cases import HELDOUT3
+    import eval_team
+    near = HELDOUT3[0]["task"] + "吧"                         # one character more
+    near_dev = eval_team.CASES[0]["task"] + "吧"
+    far = "請幫我數一數桌面上總共擺了幾樣物品"
+    rows = []
+    for i, text in enumerate([near, near_dev, far]):
+        msgs = [{"role": "system", "content": "s"}, {"role": "user", "content": text},
+                call("observe_table"), result({"objects": []}), {"role": "assistant", "content": "桌上沒有東西。"}]
+        rows.append({"id": f"r{i}", "mode": "team", "category": "list", "messages": msgs, "tools": [],
+                     "case": {"setup": {}}})
+    (tmp_path / "kept.jsonl").write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n")
+    script = Path(__file__).resolve().parents[1] / "train" / "prepare_sft.py"
+    subprocess.run([sys.executable, str(script), "--data", str(tmp_path), "--out", str(tmp_path / "sft"),
+                    "--val", "0"], capture_output=True, text=True, check=True)
+    out = [json.loads(line) for line in open(tmp_path / "sft" / "train.jsonl")]
+    assert [r["id"] for r in out] == ["r2"]
+    summary = json.loads((tmp_path / "sft" / "summary.json").read_text())
+    assert summary["close_to_evaluation"] == {"team": 2}

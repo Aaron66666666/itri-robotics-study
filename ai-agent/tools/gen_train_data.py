@@ -7,8 +7,8 @@ llama3.1:8b by default) runs every command as the single agent and as the team
 Commander on the fake table; only conversations that pass the grader are kept,
 and for the team only when the Commander's own words reached the user (the
 report was not replaced by the fact check, nor rewritten into Traditional
-characters). Commands too close to a held-out command (heldout_cases.py:
-sets 1-3) are not run at all: same text, or difflib ratio >= 0.9.
+characters). Commands too close to an evaluation sentence (sets 1-5 and dev,
+heldout_sim.py) are not run at all: difflib ratio >= 0.8.
 
   python3 tools/gen_train_data.py --out ~/agent_train_data --until 06:35
   python3 tools/gen_train_data.py --out /tmp/x --max-cases 6         # quick check
@@ -22,7 +22,6 @@ case), OUT/runs.jsonl (every run, kept or not) and OUT/summary.json.
 import argparse
 import dataclasses
 import datetime as dt
-import difflib
 import json
 import math
 import random
@@ -37,7 +36,6 @@ sys.path.insert(0, str(HERE / "train"))
 from data_quality import mistake_turns  # noqa: E402
 from eval_arm_agent import numbers  # noqa: E402
 from eval_team import grade  # noqa: E402
-from heldout_cases import HELDOUT, HELDOUT2, HELDOUT3, HELDOUT4  # noqa: E402
 from robot_agent.arm_tools import (AREAS, ARM_SYSTEM_PROMPT, ArmSession, FakeArm, area_of,  # noqa: E402
                                    arm_policy, build_arm_tools)
 from robot_agent.llm import OllamaChat  # noqa: E402
@@ -57,21 +55,9 @@ VERBS = ["放到", "移到", "搬到", "拿到", "放在", "擺到", "移動到"
 PRE = ["", "", "請", "幫我", "請幫我", "麻煩", "可以", "能不能"]
 POST = ["", "", "，謝謝", "，麻煩了"]
 MISSING = ["香蕉", "手機", "鉛筆", "蘋果", "盤子", "書", "鑰匙", "遙控器", "筆記本", "剪刀"]
-HELD = [c["task"] for c in HELDOUT + HELDOUT2 + HELDOUT3 + HELDOUT4]
-try:   # the user's own set 5 (not in git, never read): only to keep its commands out of the data
-    from heldout5_cases import HELDOUT5  # noqa: E402
-    HELD_ALL = HELD + [c["task"] for c in HELDOUT5 if isinstance(c, dict) and isinstance(c.get("task"), str)]
-except Exception:
-    HELD_ALL = HELD
-
-
-def norm(text):
-    return re.sub(r"[\s，。？！、,.?!]", "", text.lower())
-
-
-def heldout_similarity(task):
-    t = norm(task)
-    return max(difflib.SequenceMatcher(None, t, norm(h)).ratio() for h in HELD_ALL)
+# sets 1-4 (HELD), the user's set 5 and the dev set; commands this close are skipped (0.8 from
+# 2026-12-17, user's choice; it was 0.9 and sets 1-5 only)
+from heldout_sim import HELD, heldout_similarity, norm, too_close  # noqa: E402,F401
 
 
 # ------------------------------------------------------------------ table
@@ -469,7 +455,7 @@ def main():
             continue
         seen.add(key)
         sim = heldout_similarity(case["task"])
-        if sim >= 0.9:
+        if too_close(case["task"]):
             stats["skipped_heldout"] += 1
             continue
         case["id"], case["max_sim_heldout"] = f"s{a.seed}-{i:05d}", round(sim, 3)

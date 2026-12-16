@@ -142,3 +142,12 @@ def test_swaps_also_name_the_objects_by_their_places():
         for o in ("cup", "bottle"):
             assert any(z.replace("的地方", "") in c["task"] for z in g.AREA_ZH[g.where(c["setup"], o)]), c
         assert max(difflib.SequenceMatcher(None, g.norm(c["task"]), g.norm(h)).ratio() for h in g.HELD) < 0.8, c
+
+
+def test_generation_skips_commands_close_to_an_evaluation_sentence():
+    # the cut was 0.9; 0.8 from 2026-12-17 (user's choice), and the dev set counts too
+    from heldout_cases import HELDOUT2
+    import eval_team
+    assert g.too_close(HELDOUT2[0]["task"] + "吧")
+    assert g.too_close(eval_team.CASES[0]["task"] + "吧")
+    assert not g.too_close("請幫我數一數桌面上總共擺了幾樣物品")
