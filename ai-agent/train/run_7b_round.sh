@@ -14,6 +14,8 @@
 #     setsid nohup train/run_7b_round.sh 7b-r2 sft_7b_r2 7b-r1 03:00 > /dev/null 2>&1 &
 # GEN_END none: no new data, only the earlier rounds' data built again with the current rules.
 # STOP_AFTER=data stops once the data is built; the same command without it then trains.
+# STOP_AFTER=hf stops after the Hugging Face evaluation, before the merge and Ollama (a merge cut
+# off half-way would be taken as done on the next start).
 # After a stop the same command continues where it stopped; EPOCHS and the generation end time
 # are saved on the first start.
 cd "$(dirname "$0")/.." || exit 1
@@ -95,6 +97,7 @@ mkdir -p "$EVAL"; cp "$OUT/train_log.json" "$EVAL/"
 unload_ollama
 eval_sets "hf:$BASE+$OUT/final" "$EVAL" "$NAME"
 say "hf done"
+[ "$STOP_AFTER" = hf ] && { say "   stopping before Ollama (STOP_AFTER=hf)"; exit 0; }
 
 say "3. $NAME in Ollama (q5_K_M)"
 M=$HOME/models/agent-sft-$NAME-merged
