@@ -151,3 +151,39 @@ def test_generation_skips_commands_close_to_an_evaluation_sentence():
     assert g.too_close(HELDOUT2[0]["task"] + "吧")
     assert g.too_close(eval_team.CASES[0]["task"] + "吧")
     assert not g.too_close("請幫我數一數桌面上總共擺了幾樣物品")
+
+
+def test_a_retry_can_list_the_objects_the_other_way_round():
+    # 7B round 3 (2026-12-20): with the object listed first in no area, the team got 11 of 470 tries
+    # right (184 of 191 the other way round), and only right answers are kept, so the training data
+    # had none. A flipped run shows the other order; the kept conversation has the usual one.
+    import json
+    from robot_agent.llm import ScriptedModel
+    from robot_agent.messages import Message, ToolCall
+    case = {"task": "請列出桌上的物品和它們的位置", "setup": {"cup": (0.55, 0.30), "bottle": (0.50, 0.55)},
+            "expect": {}, "answer_all": ["杯", "瓶", "右"], "category": "list_where"}
+    for mode, tool, usual in (("team", "observe_table", ["bottle", "cup"]), ("single", "list_objects", ["cup", "bottle"])):
+        kept = {}
+        for flip in (False, True):
+            model = ScriptedModel([Message("assistant", None, tool_calls=[ToolCall("c1", tool, {})]),
+                                   Message("assistant", "桌上有杯子和瓶子。杯子在右邊，瓶子不在任何區域。")])
+            r = g.run(case, mode, model, seed=1, flip=flip)
+            assert r["keep"], (mode, flip, r["grade"], r["flags"])
+            saw = next(m.content for m in model.calls[-1] if m.role == "tool")
+            names = [o["name"] for o in json.loads(saw)["objects"]]
+            assert names == (usual[::-1] if flip else usual), (mode, flip)
+            text = next(m["content"] for m in r["messages"] if m["role"] == "tool")
+            assert [o["name"] for o in json.loads(text)["objects"]] == usual
+            assert r["flip"] is flip
+            kept[flip] = text
+            if not flip:
+                assert text == saw                                  # nothing else is touched
+        shape = [re.sub(r"[-\d.]+", "#", t) for t in kept.values()]
+        assert shape[0] == shape[1], mode                           # written exactly as the tool writes it
+
+
+def test_commands_start_with_either_object_listed_first():
+    rng = random.Random(9)
+    first = [next(iter(g.make_case(rng)["setup"])) for _ in range(200)]
+    assert 60 < first.count("cup") < 140, first.count("cup")
+

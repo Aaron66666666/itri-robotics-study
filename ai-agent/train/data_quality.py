@@ -24,7 +24,8 @@ LOOKS = ("list_objects", "observe_table")
 # Flags that make a whole conversation unusable. The others (policy_error, redundant_move)
 # only mark steps, which round 3 keeps with no loss on them (mistake_turns).
 DROP_FLAGS = {"blind_guess", "false_absent", "false_moved", "invented_object", "place_ignored", "invented_number",
-              "wrong_place", "swap_end_wrong", "denied_move", "both_same_unclear", "place_unnamed"}
+              "wrong_place", "swap_end_wrong", "denied_move", "both_same_unclear", "place_unnamed",
+              "false_unmovable"}
 # Things that are never on the table (the camera knows a cup and a bottle), with English names.
 # Naming one the user did not mention is an invention: 「桌上的物品有：杯子、書本、筆」 (2026-12-06).
 THINGS = {"書本": ("book",), "書": ("book",), "筆記本": ("notebook",), "鉛筆": ("pencil",), "筆": ("pen",),
@@ -271,6 +272,10 @@ def quality_flags(messages: list[dict], category: str, mode: str, on_table=()) -
             flags.add("swap_end_wrong")   # 「瓶子從靠近機器人的位置移到右邊」, the bottle ended on the left
     if category in ("where", "list_where") and final and _place_unnamed(final, task, category, now):
         flags.add("place_unnamed")
+    # 「瓶子不能被移動，因為它沒有被分配到任何區域」 in an answer to a question (2026-12-20): it can be moved
+    if category in ("where", "list", "list_where", "count") and re.search(
+            r"(不能|無法|不可以)(被)?(移|搬)[^。\n]*(因為|由於)[^。\n]*(沒有被|不在|不屬於)[^。\n]*區域", final):
+        flags.add("false_unmovable")
     moved = _moved(messages)
     if _denies_a_move(final, now, moved):
         flags.add("denied_move")

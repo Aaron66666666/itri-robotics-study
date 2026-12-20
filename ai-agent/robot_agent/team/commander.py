@@ -42,6 +42,42 @@ MOVED = r"(成功|已經放|已放到|放好|移到了|完成|被移到|被放�
 NEGATED = r"(不能|無法|沒有|沒能|未能|不可以|失敗|不會)"
 
 
+def claims_move(sentence: str, zh: str) -> bool:
+    """The sentence says this object was moved. A claim counts for the objects named in its own
+    clause; a clause that names none speaks of the clause before it (「杯子和瓶子都在桌上，已經移到了
+    右邊」). Until 2026-12-20 every object in the sentence counted, so 「杯子在中間，瓶子被移到左邊」
+    was a false claim about the cup."""
+    if not re.search(MOVED, sentence):
+        return False
+    every = {z for z in ZH_OBJ.values() if z in sentence}
+    named: set[str] = set()
+    for clause in re.split(r"[，,]", sentence):
+        here = {z for z in ZH_OBJ.values() if z in clause}
+        named = here or (every if re.search(r"都|兩", clause) else named)
+        if zh in named and re.search(MOVED + r"|(移|搬|放).*到", clause):
+            return True
+    return False
+
+
+UNMOVED = r"(不能|無法|沒有|沒能|未能|不可以)(被)?(移動|移|動|搬|放)"
+
+
+def says_unmoved(sentence: str, zh: str) -> bool:
+    """The sentence says this object could not move: the one named before 「無法移動」 in its clause,
+    else the one right after it (「無法移動杯子」), else the one of the clause before. What is in the
+    way does not count (「杯子無法移動因為右邊已經被瓶子佔據」, 2026-12-20)."""
+    every = {z for z in ZH_OBJ.values() if z in sentence}
+    named: set[str] = set()
+    for clause in re.split(r"[，,]", sentence):
+        for m in re.finditer(UNMOVED, clause):
+            after = re.split(r"因為|由於|被", clause[m.end():])[0]
+            who = {z for z in ZH_OBJ.values() if z in clause[:m.start()]} or {z for z in ZH_OBJ.values() if z in after}
+            if zh in (who or (every if re.search(r"都|兩", clause) else named)):
+                return True
+        named = {z for z in ZH_OBJ.values() if z in clause} or named
+    return False
+
+
 def wrong_places(text: str, now: dict[str, str], zh_obj: dict[str, str] | None = None) -> list[str]:
     """「杯子位於右邊」 where the camera sees the cup elsewhere (now: object -> area). Clauses
     about a move or a request are left to the other checks. The team's fact check and the
@@ -360,7 +396,6 @@ class TableTeam:
                      if not any(abs(x - k) < 0.0051 or abs(x - 100 * k) < 0.051 for k in known)]
         if invented:
             problems.append(f"numbers not in any tool result: {invented[:4]}")
-        moved, negated = MOVED, NEGATED
         # Where an object is now: 「杯子位於右邊」 must match the last camera look
         # (Llama said the cup was on the right when it was in no area, 2026-11-28 demo).
         obs = self.board.last("observation")
@@ -382,18 +417,16 @@ class TableTeam:
         ok_objs = {n.content["object"] for n in self.board.notes if n.kind == "result" and n.content["success"]}
         for o, zh in self.ZH_OBJ.items():
             for sentence in re.split(r"[。！\n；;]", text):
-                if zh in sentence and re.search(moved, sentence) and not re.search(negated, sentence) \
-                        and o not in ok_objs:
+                if o not in ok_objs and claims_move(sentence, zh) and not re.search(NEGATED, sentence):
                     problems.append(f"claims a move of the {o} without a successful move")
                     break
         # ...and the other way round: 「杯子原本在右邊，不能移動」 after the cup was moved
         # (2026-11-29 demo). A sentence that also says it worked in the end is fine.
-        unmoved = r"(不能|無法|沒有|沒能|未能|不可以)(被)?(移動|移|動|搬|放)"
         for o, zh in self.ZH_OBJ.items():
             if o not in ok_objs:
                 continue
             for sentence in re.split(r"[。！\n；;]", text):
-                if zh in sentence and re.search(unmoved, sentence) and not re.search(moved + r"|後來|之後|最後", sentence):
+                if says_unmoved(sentence, zh) and not re.search(MOVED + r"|後來|之後|最後", sentence):
                     problems.append(f"says the {o} could not move, but it was moved")
                     break
         return problems

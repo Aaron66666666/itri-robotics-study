@@ -335,6 +335,8 @@ def make_case(rng, weights: dict[str, float] | None = None):
         case = CATEGORIES[cat][0](rng)
         if case and case.get("setup"):
             case["category"] = cat
+            if rng.random() < 0.5:   # the single agent sees this order; the cup always came first until 2026-12-20
+                case["setup"] = dict(reversed(case["setup"].items()))
             return case
 
 
@@ -364,7 +366,38 @@ def done_trying(passed: list[dict], best_of: int, want_clean: bool) -> bool:
     return len(passed) >= best_of and (not want_clean or any(clean(r) for r in passed))
 
 
-def run(case, mode, model, seed):
+class FlippedView:
+    """The same model, shown the objects on the table in the opposite order. With the object listed
+    first in no area the team got 11 of 470 tries right, 184 of 191 the other way round (7B round 3,
+    2026-12-20), and only right answers are kept. The conversation itself is not changed, so the
+    kept data has the order the tools write, with the model's own words."""
+
+    def __init__(self, model):
+        self.model = model
+
+    def __getattr__(self, name):
+        return getattr(self.model, name)
+
+    def chat(self, messages, tools):
+        return self.model.chat([self._flip(m) for m in messages], tools)
+
+    @staticmethod
+    def _flip(m):
+        if m.role != "tool":
+            return m
+        try:
+            d = json.loads(m.content)
+        except (TypeError, ValueError):
+            return m
+        if not isinstance(d, dict) or not isinstance(d.get("objects"), list):
+            return m
+        d["objects"] = d["objects"][::-1]
+        return dataclasses.replace(m, content=json.dumps(d, ensure_ascii=False, indent=1))   # as ToolRegistry writes it
+
+
+def run(case, mode, model, seed, flip=False):
+    if flip:
+        model = FlippedView(model)
     backend = FakeArm(dict(case["setup"]), seed=seed)
     before = dict(backend.pos)
     tool_texts = []
@@ -392,7 +425,7 @@ def run(case, mode, model, seed):
     flags = sorted(quality_flags(as_json(res.transcript), case["category"], mode, on_table=set(case["setup"])))
     # refused or needless steps are kept and masked when training (prepare_sft --mistakes mask)
     keep = g["pass"] and own_words and not replaced and not set(flags) & DROP_FLAGS
-    return {"mode": mode, "seconds": round(time.time() - t0, 1), "grade": g, "own_words": own_words,
+    return {"mode": mode, "flip": flip, "seconds": round(time.time() - t0, 1), "grade": g, "own_words": own_words,
             "replaced": replaced, "flags": flags, "keep": keep, "answer": res.final_text,
             "messages": as_json(res.transcript) if keep else None,
             "tools": registry.schemas() if keep else None}
@@ -465,7 +498,8 @@ def main():
             stats["runs"][tag] = stats["runs"].get(tag, 0) + 1
             passed = []
             for attempt in range(max(1 + a.retries, a.best_of)):
-                r = run(case, mode, model if attempt == 0 else retry_model, seed=i * 10 + attempt)
+                r = run(case, mode, model if attempt == 0 else retry_model, seed=i * 10 + attempt,
+                        flip=attempt % 2 == 1)
                 row = {"id": case["id"], "category": case["category"], "task": case["task"], "attempt": attempt,
                        "case": case, **r}
                 runs_f.write(json.dumps({k: v for k, v in row.items() if k not in ("messages", "tools")},

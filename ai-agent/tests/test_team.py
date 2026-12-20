@@ -431,3 +431,44 @@ def test_the_place_check_is_shared_with_the_training_data_filter():
     assert wrong_places("杯子位於右邊，瓶子在中間。", now) == ["says the cup is in ['right'], the camera sees it in left"]
     assert wrong_places("杯子在左邊，瓶子在中間。", now) == []
     assert wrong_places("杯子已經移到右邊。", now) == []      # a move claim is checked elsewhere
+
+
+def test_a_move_claim_counts_for_the_object_in_its_own_clause():
+    # 7B round 3 (2026-12-20): right reports were replaced, because every object named in a sentence
+    # with a move was taken to have moved. Texts are from the saved evaluations.
+    from robot_agent.team.commander import claims_move
+    for text, still in (("杯子在 (0.4555, 0.4741)，瓶子被移到左邊", "杯子"), ("右邊有瓶子，杯子被成功移到左邊", "瓶子")):
+        mover = "瓶子" if still == "杯子" else "杯子"
+        assert not claims_move(text, still) and claims_move(text, mover), text
+    for text, both in (("杯子被移到右邊，瓶子被移到右邊", True), ("杯子和瓶子都放在了中間", True),
+                       ("杯子和瓶子都在桌上，已經移到了右邊", True), ("將杯子移到右邊：成功", False),
+                       ("把杯子放到右邊成功了", False), ("瓶子移動到靠近機器人的地方後，杯子被移到右邊", True),
+                       ("首先，我們將左邊的瓶子移動到左邊，然后再移動右邊的杯子到右邊", True),
+                       ("杯子在左邊，已經移到了右邊", False)):
+        for zh in ("杯子", "瓶子") if both else ("杯子",):
+            assert claims_move(text, zh), (text, zh)
+    assert not claims_move("杯子在右邊，瓶子在左邊", "杯子")
+
+
+def test_a_right_report_about_the_other_object_is_not_replaced():
+    t = team({"cup": AREAS["center"][0], "bottle": (0.50, 0.55)}, "Leave the cup where it is and move the bottle to the left side.")
+    t.observe_table()
+    assert t.predict_move("bottle", "left")["feasible"] and t.move_object("bottle", "left")["success"]
+    x, y = t.tracker.positions()["cup"]
+    assert t.fact_check(f"杯子在 ({x:.4f}, {y:.4f})，瓶子被移到左邊。") == []
+    assert "claims a move of the cup" in t.fact_check("杯子被移到右邊，瓶子被移到左邊。")[0]
+
+
+def test_cannot_move_counts_for_the_object_it_is_said_of():
+    # The other way round (2026-12-20, 4 right reports of the 7B round 3 replaced): the moved bottle
+    # is only named as what is in the way.
+    t = team({"cup": AREAS["left"][0], "bottle": (0.50, 0.55)}, "可以把兩個都移到右邊嗎")
+    t.observe_table()
+    assert t.predict_move("bottle", "right")["feasible"] and t.move_object("bottle", "right")["success"]
+    for ok in ("瓶子已經移到右邊，杯子無法移到右邊因為右邊已經被瓶子佔據。", "瓶子已經移到右邊，杯子無法移動因為右邊已經被瓶子佔據。",
+               "瓶子被移到右邊，成功。\n杯子無法移到右邊，因為瓶子佔據了該區域。", "瓶子在右邊，所以無法移動杯子。"):
+        assert t.fact_check(ok) == [], ok
+    for wrong in ("瓶子不能移動。", "瓶子原本在中間，不能移動。", "杯子和瓶子都無法移動。", "因為杯子在左邊，無法移動瓶子。",
+                  "杯子在左邊，瓶子在右邊，兩個都不能移動。"):
+        assert any("says the bottle could not move" in p for p in t.fact_check(wrong)), wrong
+

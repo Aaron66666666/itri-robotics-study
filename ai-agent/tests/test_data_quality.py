@@ -523,3 +523,23 @@ def test_prepare_drops_commands_close_to_an_evaluation_sentence(tmp_path):
     assert [r["id"] for r in out] == ["r2"]
     summary = json.loads((tmp_path / "sft" / "summary.json").read_text())
     assert summary["close_to_evaluation"] == {"team": 2}
+
+
+def test_outside_every_area_is_no_reason_not_to_move():
+    # 10 answers of the 7B round-3 data and 3 of 65 in the 2026-12-20 trial: asked where things are,
+    # the model added that the bottle cannot be moved because it is in no area (it can).
+    from data_quality import DROP_FLAGS
+    look = result({"objects": [{"name": "cup", "x": 0.55, "y": 0.30, "area": "right"},
+                               {"name": "bottle", "x": 0.50, "y": 0.55, "area": "none"}]})
+
+    def flags(answer):
+        msgs = [{"role": "system", "content": "s"}, {"role": "user", "content": "桌上的東西分別放在哪裡？"},
+                call("list_objects"), look, {"role": "assistant", "content": answer}]
+        return quality_flags(msgs, "list_where", "single", on_table={"cup", "bottle"})
+    assert "false_unmovable" in DROP_FLAGS
+    good = "杯子在右邊，瓶子在桌子上，但沒有被分配到任何區域。"
+    assert "false_unmovable" in flags(good + "\n\n注意：瓶子不能被移動，因為它沒有被分配到任何區域。")
+    assert "false_unmovable" in flags(good + "請注意：瓶子不能被移動到任何區域，因為它沒有被指定到任何區域。")
+    assert "false_unmovable" not in flags(good)
+    assert "false_unmovable" not in flags(good + "注意：只有這些物體可以被移動，只能移到這些區域。")
+
