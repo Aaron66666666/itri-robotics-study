@@ -82,11 +82,23 @@ def span_loss(model, inputs, num_items_in_batch=None):
 class FreeCachedMemory(TrainerCallback):
     """Give PyTorch's cached GPU memory back after every optimizer step (2026-12-06). The cache
     keeps the high-water mark of the longest conversations; round 5 grew it past the 8 GB card
-    and Windows moved 1.9 GB into shared system memory, so steps slowed from 14.8 to 16.9 s."""
+    and Windows moved 1.9 GB into shared system memory, so steps slowed from 14.8 to 16.9 s.
+    After every validation conversation too (2026-12-20): 7B round 3 spilled during validation,
+    which went from 0.7 to 17 s each."""
 
     def on_step_end(self, args, state, control, **kwargs):
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
+
+    def on_prediction_step(self, args, state, control, **kwargs):
+        self.on_step_end(args, state, control)
+
+
+def validate_if_missing(trainer):
+    """A run stopped during its last validation has its last checkpoint but no validation loss, and
+    resuming it has no step left to train: validate then (2026-12-20)."""
+    if not any("eval_loss" in h for h in trainer.state.log_history):
+        trainer.evaluate()
 
 
 def prepare_base(model, keep_bf16=False):
@@ -158,6 +170,7 @@ def main():
     trainer.train(resume_from_checkpoint=True if a.resume else None)
     model.save_pretrained(out / "final")
     tok.save_pretrained(out / "final")
+    validate_if_missing(trainer)
     log = {"hours": round((time.time() - t0) / 3600, 2), "train": len(train), "val": len(val),
            "dropped_too_long": [dropped_t, dropped_v], "args": vars(a), "history": trainer.state.log_history}
     (out / "train_log.json").write_text(json.dumps(log, indent=1, default=str))
