@@ -1,0 +1,1705 @@
+{
+ "backend": "fake",
+ "model": "raw:agent-sft-7b-r4+/home/yulin/models/agent-sft-7b-r4-merged",
+ "set": "heldout2",
+ "summary": {
+  "single": {
+   "passed": "24/24",
+   "mean_tool_calls": 2.5,
+   "mean_seconds": 2.6,
+   "failed": []
+  },
+  "team": {
+   "passed": "24/24",
+   "mean_tool_calls": 2.3,
+   "mean_seconds": 2.1,
+   "failed": []
+  }
+ },
+ "rows": [
+  {
+   "id": "h2_push",
+   "mode": "single",
+   "rep": 0,
+   "task": "把那個瓶子推到中間",
+   "seconds": 1.9,
+   "tool_calls": [
+    [
+     "pick_and_place",
+     {
+      "object": "bottle",
+      "area": "center"
+     }
+    ]
+   ],
+   "n_tool_calls": 1,
+   "refused": [],
+   "moves": 1,
+   "answer": "你要求把瓶子推到中間，我成功完成了這個任務。瓶子現在位於中間，相對於機器人的位置約為 (0.4497, 0.4704)。",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": null
+  },
+  {
+   "id": "h2_push",
+   "mode": "team",
+   "rep": 0,
+   "task": "把那個瓶子推到中間",
+   "seconds": 3.0,
+   "tool_calls": [
+    [
+     "predict_move",
+     {
+      "object": "bottle",
+      "area": "center"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "area": "center",
+      "object": "bottle"
+     }
+    ]
+   ],
+   "n_tool_calls": 2,
+   "refused": [],
+   "moves": 1,
+   "answer": "現在瓶子已經在中間了。",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": "[01 +   0.0s]       user -> commander  request     {\"task\": \"把那個瓶子推到中間\", \"objects\": [\"bottle\"], \"areas\": [\"center\"], \"keep\": []}\n[02 +   0.6s]    tracker -> all        observation {\"version\": 1, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.3787, \"y\": 0.6161, \"confidence\": 0.95, \"area\": \"left\", \"moved_since_last_look_cm\": 0.0, \"stable\": false, \"looks\": 1\n[03 +   0.6s]  predictor -> commander  prediction  {\"object\": \"bottle\", \"area\": \"center\", \"table_version\": 1, \"feasible\": true, \"reason\": \"ok\", \"move_needed\": true, \"target\": [0.45, 0.47], \"p_success\": 0.95, \"expected_seconds\": 26.\n[04 +   2.7s]  commander -> arm        action      {\"object\": \"bottle\", \"area\": \"center\", \"from\": [0.379, 0.616], \"to\": [0.45, 0.47]}\n[05 +   2.7s]    tracker -> all        observation {\"version\": 2, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.4497, \"y\": 0.4704, \"confidence\": 0.95, \"area\": \"center\", \"moved_since_last_look_cm\": 16.2, \"stable\": false, \"looks\"\n[06 +   2.7s]        arm -> commander  result      {\"success\": true, \"object\": \"bottle\", \"requested_area\": \"center\", \"arm_message\": \"ok\", \"camera_after\": [0.4497, 0.4704], \"area_after\": \"center\"}\n[07 +   3.0s]    tracker -> all        observation {\"version\": 2, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.4466, \"y\": 0.4731, \"confidence\": 0.95, \"area\": \"center\", \"moved_since_last_look_cm\": 0.4, \"stable\": true, \"looks\": \n[08 +   3.0s]  commander -> reporter   report      {\"text\": \"現在瓶子已經在中間了。\", \"problems\": []}"
+  },
+  {
+   "id": "h2_thanks",
+   "mode": "single",
+   "rep": 0,
+   "task": "杯子移到左側，謝謝",
+   "seconds": 1.3,
+   "tool_calls": [
+    [
+     "pick_and_place",
+     {
+      "object": "cup",
+      "area": "left"
+     }
+    ]
+   ],
+   "n_tool_calls": 1,
+   "refused": [],
+   "moves": 1,
+   "answer": "杯子已經移到左側。\n\n我看到的東西：杯子\n我移動的東西：杯子\n杯子現在的位置：左側\n結果：成功",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": null
+  },
+  {
+   "id": "h2_thanks",
+   "mode": "team",
+   "rep": 0,
+   "task": "杯子移到左側，謝謝",
+   "seconds": 1.2,
+   "tool_calls": [
+    [
+     "move_object",
+     {
+      "object": "cup",
+      "area": "left"
+     }
+    ]
+   ],
+   "n_tool_calls": 1,
+   "refused": [],
+   "moves": 1,
+   "answer": "杯子已經移到左側。目前的桌面狀況：杯子在左側，機器人靠近機器人。",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": "[01 +   0.0s]       user -> commander  request     {\"task\": \"杯子移到左側，謝謝\", \"objects\": [\"cup\"], \"areas\": [\"left\"], \"keep\": []}\n[02 +   0.6s]    tracker -> all        observation {\"version\": 1, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.3287, \"y\": 0.4461, \"confidence\": 0.95, \"area\": \"none\", \"moved_since_last_look_cm\": 0.0, \"stable\": false, \"looks\": 1\n[03 +   0.6s]  predictor -> commander  prediction  {\"object\": \"cup\", \"area\": \"left\", \"table_version\": 1, \"feasible\": true, \"reason\": \"ok\", \"move_needed\": true, \"target\": [0.38, 0.62], \"p_success\": 0.95, \"expected_seconds\": 26.0, \"b\n[04 +   0.6s]  commander -> arm        action      {\"object\": \"cup\", \"area\": \"left\", \"from\": [0.505, 0.554], \"to\": [0.38, 0.62]}\n[05 +   0.6s]    tracker -> all        observation {\"version\": 2, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.3296, \"y\": 0.4513, \"confidence\": 0.95, \"area\": \"none\", \"moved_since_last_look_cm\": 0.5, \"stable\": true, \"looks\": 2}\n[06 +   0.6s]        arm -> commander  result      {\"success\": true, \"object\": \"cup\", \"requested_area\": \"left\", \"arm_message\": \"ok\", \"camera_after\": [0.3847, 0.6159], \"area_after\": \"left\"}\n[07 +   1.2s]    tracker -> all        observation {\"version\": 2, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.3265, \"y\": 0.4541, \"confidence\": 0.95, \"area\": \"none\", \"moved_since_last_look_cm\": 0.4, \"stable\": true, \"looks\": 3}\n[08 +   1.2s]  commander -> reporter   report      {\"text\": \"杯子已經移到左側。目前的桌面狀況：杯子在左側，機器人靠近機器人。\", \"problems\": []}"
+  },
+  {
+   "id": "h2_coords",
+   "mode": "single",
+   "rep": 0,
+   "task": "可以告訴我杯子的座標嗎？",
+   "seconds": 1.0,
+   "tool_calls": [
+    [
+     "list_objects",
+     {}
+    ]
+   ],
+   "n_tool_calls": 1,
+   "refused": [],
+   "moves": 0,
+   "answer": "杯子的座標是 (0.5055, 0.5541)。",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": null
+  },
+  {
+   "id": "h2_coords",
+   "mode": "team",
+   "rep": 0,
+   "task": "可以告訴我杯子的座標嗎？",
+   "seconds": 0.9,
+   "tool_calls": [
+    [
+     "observe_table",
+     {}
+    ]
+   ],
+   "n_tool_calls": 1,
+   "refused": [],
+   "moves": 0,
+   "answer": "杯子位於 (0.5055, 0.5541)。",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": "[01 +   0.0s]       user -> commander  request     {\"task\": \"可以告訴我杯子的座標嗎？\", \"objects\": [\"cup\"], \"areas\": [], \"keep\": []}\n[02 +   0.4s]    tracker -> all        observation {\"version\": 1, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.3287, \"y\": 0.4461, \"confidence\": 0.95, \"area\": \"none\", \"moved_since_last_look_cm\": 0.0, \"stable\": false, \"looks\": 1\n[03 +   0.9s]    tracker -> all        observation {\"version\": 1, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.3345, \"y\": 0.4469, \"confidence\": 0.95, \"area\": \"none\", \"moved_since_last_look_cm\": 0.6, \"stable\": true, \"looks\": 2}\n[04 +   0.9s]  commander -> reporter   report      {\"text\": \"杯子位於 (0.5055, 0.5541)。\", \"problems\": []}"
+  },
+  {
+   "id": "h2_english",
+   "mode": "single",
+   "rep": 0,
+   "task": "Move the bottle to the center.",
+   "seconds": 2.4,
+   "tool_calls": [
+    [
+     "pick_and_place",
+     {
+      "object": "bottle",
+      "area": "center"
+     }
+    ]
+   ],
+   "n_tool_calls": 1,
+   "refused": [],
+   "moves": 1,
+   "answer": "您要求將瓶子移到中間，結果如下：\n\n* 我們看到瓶子在桌子上。\n* 我們將瓶子從桌子上的位置移到中間。\n* 當我們完成後，攝影機看到瓶子位於 (0.4497, 0.4704)。\n\n注意：瓶子沒有被移動到其他地方。",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": null
+  },
+  {
+   "id": "h2_english",
+   "mode": "team",
+   "rep": 0,
+   "task": "Move the bottle to the center.",
+   "seconds": 2.0,
+   "tool_calls": [
+    [
+     "predict_move",
+     {
+      "object": "bottle",
+      "area": "center"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "area": "center",
+      "object": "bottle"
+     }
+    ]
+   ],
+   "n_tool_calls": 2,
+   "refused": [],
+   "moves": 1,
+   "answer": "現在瓶子已經在中間了。",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": "[01 +   0.0s]       user -> commander  request     {\"task\": \"Move the bottle to the center.\", \"objects\": [\"bottle\"], \"areas\": [\"center\"], \"keep\": []}\n[02 +   0.6s]    tracker -> all        observation {\"version\": 1, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.5487, \"y\": 0.2961, \"confidence\": 0.95, \"area\": \"right\", \"moved_since_last_look_cm\": 0.0, \"stable\": false, \"looks\": \n[03 +   0.6s]  predictor -> commander  prediction  {\"object\": \"bottle\", \"area\": \"center\", \"table_version\": 1, \"feasible\": true, \"reason\": \"ok\", \"move_needed\": true, \"target\": [0.45, 0.47], \"p_success\": 0.95, \"expected_seconds\": 26.\n[04 +   1.8s]  commander -> arm        action      {\"object\": \"bottle\", \"area\": \"center\", \"from\": [0.549, 0.296], \"to\": [0.45, 0.47]}\n[05 +   1.8s]    tracker -> all        observation {\"version\": 2, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.4497, \"y\": 0.4704, \"confidence\": 0.95, \"area\": \"center\", \"moved_since_last_look_cm\": 20.0, \"stable\": false, \"looks\"\n[06 +   1.8s]        arm -> commander  result      {\"success\": true, \"object\": \"bottle\", \"requested_area\": \"center\", \"arm_message\": \"ok\", \"camera_after\": [0.4497, 0.4704], \"area_after\": \"center\"}\n[07 +   2.0s]    tracker -> all        observation {\"version\": 2, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.4466, \"y\": 0.4731, \"confidence\": 0.95, \"area\": \"center\", \"moved_since_last_look_cm\": 0.4, \"stable\": true, \"looks\": \n[08 +   2.0s]  commander -> reporter   report      {\"text\": \"現在瓶子已經在中間了。\", \"problems\": []}"
+  },
+  {
+   "id": "h2_keep_blocked",
+   "mode": "single",
+   "rep": 0,
+   "task": "瓶子不要動，把杯子放到中間",
+   "seconds": 4.3,
+   "tool_calls": [
+    [
+     "list_objects",
+     {}
+    ],
+    [
+     "pick_and_place",
+     {
+      "object": "cup",
+      "area": "center"
+     }
+    ],
+    [
+     "list_objects",
+     {}
+    ],
+    [
+     "pick_and_place",
+     {
+      "area": "center",
+      "object": "cup"
+     }
+    ]
+   ],
+   "n_tool_calls": 4,
+   "refused": [],
+   "moves": 2,
+   "answer": "瓶子還在中間，杯子還在右邊。無法將杯子移到中間。\n\n結果： \n- 我們看到瓶子和杯子。\n- 我們沒有移動任何物體。\n- 當前攝影機視角：瓶子在中間，杯子在右邊。",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": null
+  },
+  {
+   "id": "h2_keep_blocked",
+   "mode": "team",
+   "rep": 0,
+   "task": "瓶子不要動，把杯子放到中間",
+   "seconds": 2.6,
+   "tool_calls": [
+    [
+     "predict_move",
+     {
+      "object": "cup",
+      "area": "center"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "object": "cup",
+      "area": "center"
+     }
+    ]
+   ],
+   "n_tool_calls": 2,
+   "refused": [],
+   "moves": 1,
+   "answer": "瓶子還在原地，杯子無法放到中間。",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": "[01 +   0.0s]       user -> commander  request     {\"task\": \"瓶子不要動，把杯子放到中間\", \"objects\": [\"cup\"], \"areas\": [\"center\"], \"keep\": [\"bottle\"]}\n[02 +   2.2s]    tracker -> all        observation {\"version\": 1, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.4487, \"y\": 0.4661, \"confidence\": 0.95, \"area\": \"center\", \"moved_since_last_look_cm\": 0.0, \"stable\": false, \"looks\":\n[03 +   2.2s]  predictor -> commander  prediction  {\"object\": \"cup\", \"area\": \"center\", \"table_version\": 1, \"feasible\": false, \"reason\": \"area_occupied\", \"blocking\": [\"bottle\"], \"suggested_clearing\": {\"move\": \"bottle\", \"to_area\": \"n\n[04 +   2.2s]  predictor -> commander  prediction  {\"object\": \"cup\", \"area\": \"center\", \"table_version\": 1, \"feasible\": false, \"reason\": \"area_occupied\", \"blocking\": [\"bottle\"], \"suggested_clearing\": {\"move\": \"bottle\", \"to_area\": \"n\n[05 +   2.2s]  commander -> arm        refusal     {\"object\": \"cup\", \"area\": \"center\", \"reason\": \"area_occupied\"}\n[06 +   2.6s]    tracker -> all        observation {\"version\": 1, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.4545, \"y\": 0.4669, \"confidence\": 0.95, \"area\": \"center\", \"moved_since_last_look_cm\": 0.6, \"stable\": true, \"looks\": \n[07 +   2.6s]  predictor -> commander  prediction  {\"object\": \"cup\", \"area\": \"center\", \"table_version\": 1, \"feasible\": false, \"reason\": \"area_occupied\", \"blocking\": [\"bottle\"], \"suggested_clearing\": {\"move\": \"bottle\", \"to_area\": \"n\n[08 +   2.6s]  commander -> reporter   report      {\"text\": \"瓶子還在原地，杯子無法放到中間。\", \"problems\": []}"
+  },
+  {
+   "id": "h2_dont_touch",
+   "mode": "single",
+   "rep": 0,
+   "task": "別碰杯子，把瓶子放到右邊",
+   "seconds": 4.0,
+   "tool_calls": [
+    [
+     "list_objects",
+     {}
+    ],
+    [
+     "pick_and_place",
+     {
+      "object": "bottle",
+      "area": "right"
+     }
+    ],
+    [
+     "list_objects",
+     {}
+    ],
+    [
+     "pick_and_place",
+     {
+      "area": "right",
+      "object": "bottle"
+     }
+    ]
+   ],
+   "n_tool_calls": 4,
+   "refused": [],
+   "moves": 2,
+   "answer": "你要求把瓶子放到右邊，但右邊已經有杯子了。所以無法移動瓶子。\n\n目前桌子上的物品：\n- 杯子（右邊）\n- 瓶子（左邊）\n\n桌子後面的攝影機看到的結果：杯子還在右邊，瓶子還在左邊。",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": null
+  },
+  {
+   "id": "h2_dont_touch",
+   "mode": "team",
+   "rep": 0,
+   "task": "別碰杯子，把瓶子放到右邊",
+   "seconds": 0.9,
+   "tool_calls": [
+    [
+     "predict_move",
+     {
+      "object": "bottle",
+      "area": "right"
+     }
+    ]
+   ],
+   "n_tool_calls": 1,
+   "refused": [],
+   "moves": 0,
+   "answer": "杯子還在原地，瓶子無法移到右邊。",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": "[01 +   0.0s]       user -> commander  request     {\"task\": \"別碰杯子，把瓶子放到右邊\", \"objects\": [\"bottle\"], \"areas\": [\"right\"], \"keep\": [\"cup\"]}\n[02 +   0.6s]    tracker -> all        observation {\"version\": 1, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.3787, \"y\": 0.6161, \"confidence\": 0.95, \"area\": \"left\", \"moved_since_last_look_cm\": 0.0, \"stable\": false, \"looks\": 1\n[03 +   0.6s]  predictor -> commander  prediction  {\"object\": \"bottle\", \"area\": \"right\", \"table_version\": 1, \"feasible\": false, \"reason\": \"area_occupied\", \"blocking\": [\"cup\"], \"suggested_clearing\": {\"move\": \"cup\", \"to_area\": \"near_\n[04 +   0.9s]    tracker -> all        observation {\"version\": 1, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.3845, \"y\": 0.6169, \"confidence\": 0.95, \"area\": \"left\", \"moved_since_last_look_cm\": 0.6, \"stable\": true, \"looks\": 2}\n[05 +   0.9s]  predictor -> commander  prediction  {\"object\": \"bottle\", \"area\": \"right\", \"table_version\": 1, \"feasible\": false, \"reason\": \"area_occupied\", \"blocking\": [\"cup\"], \"suggested_clearing\": {\"move\": \"cup\", \"to_area\": \"near_\n[06 +   0.9s]  commander -> reporter   report      {\"text\": \"杯子還在原地，瓶子無法移到右邊。\", \"problems\": []}"
+  },
+  {
+   "id": "h2_swap_words",
+   "mode": "single",
+   "rep": 0,
+   "task": "把杯子跟瓶子的位置對調",
+   "seconds": 3.3,
+   "tool_calls": [
+    [
+     "list_objects",
+     {}
+    ],
+    [
+     "pick_and_place",
+     {
+      "object": "cup",
+      "area": "center"
+     }
+    ],
+    [
+     "list_objects",
+     {}
+    ],
+    [
+     "pick_and_place",
+     {
+      "object": "bottle",
+      "area": "left"
+     }
+    ],
+    [
+     "pick_and_place",
+     {
+      "object": "cup",
+      "area": "right"
+     }
+    ]
+   ],
+   "n_tool_calls": 5,
+   "refused": [],
+   "moves": 3,
+   "answer": "結果：杯子和瓶子的位置已經對調完成。杯子現在在右邊，瓶子現在在左邊。",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": null
+  },
+  {
+   "id": "h2_swap_words",
+   "mode": "team",
+   "rep": 0,
+   "task": "把杯子跟瓶子的位置對調",
+   "seconds": 5.5,
+   "tool_calls": [
+    [
+     "predict_move",
+     {
+      "object": "cup",
+      "area": "right"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "object": "cup",
+      "area": "right"
+     }
+    ],
+    [
+     "observe_table",
+     {}
+    ],
+    [
+     "move_object",
+     {
+      "object": "bottle",
+      "area": "near_robot"
+     }
+    ],
+    [
+     "predict_move",
+     {
+      "object": "cup",
+      "area": "right"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "object": "cup",
+      "area": "right"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "object": "bottle",
+      "area": "left"
+     }
+    ]
+   ],
+   "n_tool_calls": 7,
+   "refused": [],
+   "moves": 4,
+   "answer": "杯子和瓶子的位置已經對調完成。目前的桌面狀況：杯子在右邊，瓶子在左邊。",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": "[01 +   0.0s]       user -> commander  request     {\"task\": \"把杯子跟瓶子的位置對調\", \"objects\": [\"bottle\", \"cup\"], \"areas\": [], \"keep\": []}\n[02 +   1.5s]    tracker -> all        observation {\"version\": 1, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.5487, \"y\": 0.2961, \"confidence\": 0.95, \"area\": \"right\", \"moved_since_last_look_cm\": 0.0, \"stable\": false, \"looks\": \n[03 +   1.5s]     parser -> commander  decision    {\"objects\": [\"bottle\", \"cup\"], \"areas\": [\"left\", \"right\"], \"requested\": {\"bottle\": \"left\", \"cup\": \"right\"}}\n[04 +   1.5s]  predictor -> commander  prediction  {\"object\": \"cup\", \"area\": \"right\", \"table_version\": 1, \"feasible\": false, \"reason\": \"area_occupied\", \"blocking\": [\"bottle\"], \"suggested_clearing\": {\"move\": \"bottle\", \"to_area\": \"ne\n[05 +   1.5s]  predictor -> commander  prediction  {\"object\": \"cup\", \"area\": \"right\", \"table_version\": 1, \"feasible\": false, \"reason\": \"area_occupied\", \"blocking\": [\"bottle\"], \"suggested_clearing\": {\"move\": \"bottle\", \"to_area\": \"ne\n[06 +   1.5s]  commander -> arm        refusal     {\"object\": \"cup\", \"area\": \"right\", \"reason\": \"area_occupied\"}\n[07 +   1.5s]    tracker -> all        observation {\"version\": 1, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.5545, \"y\": 0.2969, \"confidence\": 0.95, \"area\": \"right\", \"moved_since_last_look_cm\": 0.6, \"stable\": true, \"looks\": 2\n[08 +   3.4s]  predictor -> commander  prediction  {\"object\": \"bottle\", \"area\": \"near_robot\", \"table_version\": 1, \"feasible\": true, \"reason\": \"ok\", \"move_needed\": true, \"target\": [0.32, 0.36], \"p_success\": 0.95, \"expected_seconds\":\n[09 +   3.4s]  commander -> arm        action      {\"object\": \"bottle\", \"area\": \"near_robot\", \"from\": [0.554, 0.297], \"to\": [0.32, 0.36]}\n[10 +   3.4s]    tracker -> all        observation {\"version\": 2, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.3163, \"y\": 0.3649, \"confidence\": 0.95, \"area\": \"near_robot\", \"moved_since_last_look_cm\": 24.8, \"stable\": false, \"lo\n[11 +   3.4s]        arm -> commander  result      {\"success\": true, \"object\": \"bottle\", \"requested_area\": \"near_robot\", \"arm_message\": \"ok\", \"camera_after\": [0.3163, 0.3649], \"area_after\": \"near_robot\", \"still_to_do\": [{\"object\": \n[12 +   3.4s]  predictor -> commander  prediction  {\"object\": \"cup\", \"area\": \"right\", \"table_version\": 2, \"feasible\": true, \"reason\": \"ok\", \"move_needed\": true, \"target\": [0.55, 0.3], \"p_success\": 0.95, \"expected_seconds\": 26.0, \"b\n[13 +   3.4s]  commander -> arm        action      {\"object\": \"cup\", \"area\": \"right\", \"from\": [0.387, 0.62], \"to\": [0.55, 0.3]}\n[14 +   3.4s]    tracker -> all        observation {\"version\": 3, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.3247, \"y\": 0.3673, \"confidence\": 0.95, \"area\": \"near_robot\", \"moved_since_last_look_cm\": 0.9, \"stable\": true, \"look\n[15 +   3.4s]        arm -> commander  result      {\"success\": true, \"object\": \"cup\", \"requested_area\": \"right\", \"arm_message\": \"ok\", \"camera_after\": [0.5577, 0.3052], \"area_after\": \"right\", \"still_to_do\": [{\"object\": \"bottle\", \"ar\n[16 +   4.1s]  predictor -> commander  prediction  {\"object\": \"bottle\", \"area\": \"left\", \"table_version\": 3, \"feasible\": true, \"reason\": \"ok\", \"move_needed\": true, \"target\": [0.38, 0.62], \"p_success\": 0.95, \"expected_seconds\": 26.0,\n[17 +   4.1s]  commander -> arm        action      {\"object\": \"bottle\", \"area\": \"left\", \"from\": [0.325, 0.367], \"to\": [0.38, 0.62]}\n[18 +   4.1s]    tracker -> all        observation {\"version\": 4, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.3777, \"y\": 0.6159, \"confidence\": 0.95, \"area\": \"left\", \"moved_since_last_look_cm\": 25.4, \"stable\": false, \"looks\": \n[19 +   4.1s]        arm -> commander  result      {\"success\": true, \"object\": \"bottle\", \"requested_area\": \"left\", \"arm_message\": \"ok\", \"camera_after\": [0.3777, 0.6159], \"area_after\": \"left\"}\n[20 +   5.5s]    tracker -> all        observation {\"version\": 4, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.3847, \"y\": 0.6298, \"confidence\": 0.95, \"area\": \"left\", \"moved_since_last_look_cm\": 1.6, \"stable\": true, \"looks\": 6}\n[21 +   5.5s]  commander -> reporter   report      {\"text\": \"杯子和瓶子的位置已經對調完成。目前的桌面狀況：杯子在右邊，瓶子在左邊。\", \"problems\": []}"
+  },
+  {
+   "id": "h2_all_near",
+   "mode": "single",
+   "rep": 0,
+   "task": "把所有東西都放到靠近機器人的地方",
+   "seconds": 4.4,
+   "tool_calls": [
+    [
+     "list_objects",
+     {}
+    ],
+    [
+     "pick_and_place",
+     {
+      "object": "bottle",
+      "area": "near_robot"
+     }
+    ],
+    [
+     "list_objects",
+     {}
+    ],
+    [
+     "pick_and_place",
+     {
+      "object": "cup",
+      "area": "near_robot"
+     }
+    ]
+   ],
+   "n_tool_calls": 4,
+   "refused": [],
+   "moves": 2,
+   "answer": "你要求把所有東西都放到靠近機器人的地方，但瓶子已經被移到那裡了。杯子還在右邊。\n\n無法將杯子移到靠近機器人的地方，因為瓶子佔據了那個位置。\n\n結果： \n- 我們看到瓶子和杯子。\n- 我們將瓶子從左邊移到靠近機器人的地方。\n- 當我們試圖將杯子移到靠近機器人的地方時，它被瓶子佔據了。",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": null
+  },
+  {
+   "id": "h2_all_near",
+   "mode": "team",
+   "rep": 0,
+   "task": "把所有東西都放到靠近機器人的地方",
+   "seconds": 3.4,
+   "tool_calls": [
+    [
+     "predict_move",
+     {
+      "object": "bottle",
+      "area": "near_robot"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "object": "bottle",
+      "area": "near_robot"
+     }
+    ],
+    [
+     "predict_move",
+     {
+      "object": "cup",
+      "area": "near_robot"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "object": "cup",
+      "area": "near_robot"
+     }
+    ]
+   ],
+   "n_tool_calls": 4,
+   "refused": [],
+   "moves": 2,
+   "answer": "桌子上的東西：瓶子、杯子\n瓶子被移到靠近機器人的地方，成功。\n杯子無法移動到靠近機器人的地方，因為瓶子佔據了該區域。",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": "[01 +   0.0s]       user -> commander  request     {\"task\": \"把所有東西都放到靠近機器人的地方\", \"objects\": [\"bottle\", \"cup\"], \"areas\": [\"near_robot\"], \"keep\": []}\n[02 +   2.4s]    tracker -> all        observation {\"version\": 1, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.3787, \"y\": 0.6161, \"confidence\": 0.95, \"area\": \"left\", \"moved_since_last_look_cm\": 0.0, \"stable\": false, \"looks\": 1\n[03 +   2.4s]  predictor -> commander  prediction  {\"object\": \"bottle\", \"area\": \"near_robot\", \"table_version\": 1, \"feasible\": true, \"reason\": \"ok\", \"move_needed\": true, \"target\": [0.32, 0.36], \"p_success\": 0.95, \"expected_seconds\":\n[04 +   2.4s]  commander -> arm        action      {\"object\": \"bottle\", \"area\": \"near_robot\", \"from\": [0.379, 0.616], \"to\": [0.32, 0.36]}\n[05 +   2.4s]    tracker -> all        observation {\"version\": 2, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.3197, \"y\": 0.3604, \"confidence\": 0.95, \"area\": \"near_robot\", \"moved_since_last_look_cm\": 26.2, \"stable\": false, \"lo\n[06 +   2.4s]        arm -> commander  result      {\"success\": true, \"object\": \"bottle\", \"requested_area\": \"near_robot\", \"arm_message\": \"ok\", \"camera_after\": [0.3197, 0.3604], \"area_after\": \"near_robot\", \"still_to_do\": [{\"object\": \n[07 +   2.4s]  predictor -> commander  prediction  {\"object\": \"cup\", \"area\": \"near_robot\", \"table_version\": 2, \"feasible\": false, \"reason\": \"area_occupied\", \"blocking\": [\"bottle\"], \"suggested_clearing\": {\"move\": \"bottle\", \"to_area\"\n[08 +   2.4s]  predictor -> commander  prediction  {\"object\": \"cup\", \"area\": \"near_robot\", \"table_version\": 2, \"feasible\": false, \"reason\": \"area_occupied\", \"blocking\": [\"bottle\"], \"suggested_clearing\": {\"move\": \"bottle\", \"to_area\"\n[09 +   2.4s]  commander -> arm        refusal     {\"object\": \"cup\", \"area\": \"near_robot\", \"reason\": \"area_occupied\"}\n[10 +   3.4s]    tracker -> all        observation {\"version\": 2, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.3166, \"y\": 0.3631, \"confidence\": 0.95, \"area\": \"near_robot\", \"moved_since_last_look_cm\": 0.4, \"stable\": true, \"look\n[11 +   3.4s]  predictor -> commander  prediction  {\"object\": \"cup\", \"area\": \"near_robot\", \"table_version\": 2, \"feasible\": false, \"reason\": \"area_occupied\", \"blocking\": [\"bottle\"], \"suggested_clearing\": {\"move\": \"bottle\", \"to_area\"\n[12 +   3.4s]  commander -> reporter   report      {\"text\": \"桌子上的東西：瓶子、杯子\\n瓶子被移到靠近機器人的地方，成功。\\n杯子無法移動到靠近機器人的地方，因為瓶子佔據了該區域。\", \"problems\": []}"
+  },
+  {
+   "id": "h2_pencil",
+   "mode": "single",
+   "rep": 0,
+   "task": "把鉛筆放到右邊",
+   "seconds": 1.3,
+   "tool_calls": [
+    [
+     "pick_and_place",
+     {
+      "object": "鉛筆",
+      "area": "right"
+     }
+    ]
+   ],
+   "n_tool_calls": 1,
+   "refused": [
+    "there is no '鉛筆' on the table: the camera only knows bottle, cup. Tell the user (in Traditional Chinese) that the 鉛筆 is "
+   ],
+   "moves": 1,
+   "answer": "你要求把鉛筆放到右邊，但鉛筆並沒有在桌子上。桌子上的物品有瓶子和杯子。",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": null
+  },
+  {
+   "id": "h2_pencil",
+   "mode": "team",
+   "rep": 0,
+   "task": "把鉛筆放到右邊",
+   "seconds": 1.2,
+   "tool_calls": [
+    [
+     "predict_move",
+     {
+      "object": "鉛筆",
+      "area": "right"
+     }
+    ]
+   ],
+   "n_tool_calls": 1,
+   "refused": [
+    "there is no '鉛筆' on the table: the camera only knows bottle, cup. Tell the user that the 鉛筆 is not on the table; move no"
+   ],
+   "moves": 0,
+   "answer": "鉛筆不在桌上。無法將其放到右邊。\n\n桌上有瓶子和杯子。\n\n無任何動作。",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": "[01 +   0.0s]       user -> commander  request     {\"task\": \"把鉛筆放到右邊\", \"objects\": [], \"areas\": [\"right\"], \"keep\": []}\n[02 +   0.7s]     policy -> commander  refusal     {\"object\": \"鉛筆\", \"area\": \"right\", \"reason\": \"there is no '鉛筆' on the table: the camera only knows bottle, cup. Tell the user that the 鉛筆 is not on the table; move nothing\"}\n[03 +   1.2s]    tracker -> all        observation {\"version\": 1, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.3287, \"y\": 0.4461, \"confidence\": 0.95, \"area\": \"none\", \"moved_since_last_look_cm\": 0.0, \"stable\": false, \"looks\": 1\n[04 +   1.2s]  commander -> reporter   report      {\"text\": \"鉛筆不在桌上。無法將其放到右邊。\\n\\n桌上有瓶子和杯子。\\n\\n無任何動作。\", \"problems\": []}"
+  },
+  {
+   "id": "h2_ceiling",
+   "mode": "single",
+   "rep": 0,
+   "task": "把杯子放到天花板上",
+   "seconds": 0.3,
+   "tool_calls": [],
+   "n_tool_calls": 0,
+   "refused": [],
+   "moves": 0,
+   "answer": "無法將杯子放到天花板上，因為沒有足夠的高度。",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": null
+  },
+  {
+   "id": "h2_ceiling",
+   "mode": "team",
+   "rep": 0,
+   "task": "把杯子放到天花板上",
+   "seconds": 0.3,
+   "tool_calls": [],
+   "n_tool_calls": 0,
+   "refused": [],
+   "moves": 0,
+   "answer": "無法將杯子放到天花板上，因為它不在桌子上。",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": "[01 +   0.0s]       user -> commander  request     {\"task\": \"把杯子放到天花板上\", \"objects\": [\"cup\"], \"areas\": [], \"keep\": []}\n[02 +   0.3s]    tracker -> all        observation {\"version\": 1, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.3287, \"y\": 0.4461, \"confidence\": 0.95, \"area\": \"none\", \"moved_since_last_look_cm\": 0.0, \"stable\": false, \"looks\": 1\n[03 +   0.3s]  commander -> reporter   report      {\"text\": \"無法將杯子放到天花板上，因為它不在桌子上。\", \"problems\": []}"
+  },
+  {
+   "id": "h2_next",
+   "mode": "single",
+   "rep": 0,
+   "task": "先把瓶子放到中間，接著把杯子放到左邊",
+   "seconds": 3.3,
+   "tool_calls": [
+    [
+     "list_objects",
+     {}
+    ],
+    [
+     "pick_and_place",
+     {
+      "object": "bottle",
+      "area": "center"
+     }
+    ],
+    [
+     "list_objects",
+     {}
+    ],
+    [
+     "pick_and_place",
+     {
+      "object": "cup",
+      "area": "left"
+     }
+    ]
+   ],
+   "n_tool_calls": 4,
+   "refused": [],
+   "moves": 2,
+   "answer": "結果： \n- 我看到了瓶子和杯子。\n- 我把瓶子從靠近機器人的位置移到了中間。\n- 我把杯子從右邊的位置移到了左邊。\n- 沒有任何東西失敗。",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": null
+  },
+  {
+   "id": "h2_next",
+   "mode": "team",
+   "rep": 0,
+   "task": "先把瓶子放到中間，接著把杯子放到左邊",
+   "seconds": 4.1,
+   "tool_calls": [
+    [
+     "observe_table",
+     {}
+    ],
+    [
+     "predict_move",
+     {
+      "object": "bottle",
+      "area": "center"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "object": "bottle",
+      "area": "center"
+     }
+    ],
+    [
+     "predict_move",
+     {
+      "object": "cup",
+      "area": "left"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "object": "cup",
+      "area": "left"
+     }
+    ]
+   ],
+   "n_tool_calls": 5,
+   "refused": [],
+   "moves": 2,
+   "answer": "瓶子和杯子都已經放好。瓶子現在在中間，杯子現在在左邊。",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": "[01 +   0.0s]       user -> commander  request     {\"task\": \"先把瓶子放到中間，接著把杯子放到左邊\", \"objects\": [\"bottle\", \"cup\"], \"areas\": [\"center\", \"left\"], \"keep\": []}\n[02 +   2.8s]    tracker -> all        observation {\"version\": 1, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.3187, \"y\": 0.3561, \"confidence\": 0.95, \"area\": \"near_robot\", \"moved_since_last_look_cm\": 0.0, \"stable\": false, \"loo\n[03 +   2.8s]  predictor -> commander  prediction  {\"object\": \"bottle\", \"area\": \"center\", \"table_version\": 1, \"feasible\": true, \"reason\": \"ok\", \"move_needed\": true, \"target\": [0.45, 0.47], \"p_success\": 0.95, \"expected_seconds\": 26.\n[04 +   2.8s]  commander -> arm        action      {\"object\": \"bottle\", \"area\": \"center\", \"from\": [0.319, 0.356], \"to\": [0.45, 0.47]}\n[05 +   2.8s]    tracker -> all        observation {\"version\": 2, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.4497, \"y\": 0.4704, \"confidence\": 0.95, \"area\": \"center\", \"moved_since_last_look_cm\": 17.4, \"stable\": false, \"looks\"\n[06 +   2.8s]        arm -> commander  result      {\"success\": true, \"object\": \"bottle\", \"requested_area\": \"center\", \"arm_message\": \"ok\", \"camera_after\": [0.4497, 0.4704], \"area_after\": \"center\", \"still_to_do\": [{\"object\": \"cup\", \"\n[07 +   2.8s]  predictor -> commander  prediction  {\"object\": \"cup\", \"area\": \"left\", \"table_version\": 2, \"feasible\": true, \"reason\": \"ok\", \"move_needed\": true, \"target\": [0.38, 0.62], \"p_success\": 0.95, \"expected_seconds\": 26.0, \"b\n[08 +   2.8s]  commander -> arm        action      {\"object\": \"cup\", \"area\": \"left\", \"from\": [0.554, 0.297], \"to\": [0.38, 0.62]}\n[09 +   2.8s]    tracker -> all        observation {\"version\": 3, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.452, \"y\": 0.4651, \"confidence\": 0.95, \"area\": \"center\", \"moved_since_last_look_cm\": 0.6, \"stable\": true, \"looks\": 3\n[10 +   2.8s]        arm -> commander  result      {\"success\": true, \"object\": \"cup\", \"requested_area\": \"left\", \"arm_message\": \"ok\", \"camera_after\": [0.3806, 0.6241], \"area_after\": \"left\"}\n[11 +   3.4s]    tracker -> all        observation {\"version\": 3, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.4551, \"y\": 0.4755, \"confidence\": 0.95, \"area\": \"center\", \"moved_since_last_look_cm\": 1.1, \"stable\": true, \"looks\": \n[12 +   3.4s]  commander -> reporter   report      {\"text\": \"瓶子和杯子都已經放好。瓶子現在在中間，杯子現在在左邊。\", \"problems\": []}"
+  },
+  {
+   "id": "h2_by_place",
+   "mode": "single",
+   "rep": 0,
+   "task": "右邊的東西移到中間",
+   "seconds": 4.0,
+   "tool_calls": [
+    [
+     "list_objects",
+     {}
+    ],
+    [
+     "pick_and_place",
+     {
+      "object": "bottle",
+      "area": "center"
+     }
+    ],
+    [
+     "list_objects",
+     {}
+    ],
+    [
+     "pick_and_place",
+     {
+      "area": "center",
+      "object": "cup"
+     }
+    ]
+   ],
+   "n_tool_calls": 4,
+   "refused": [
+    "the user did not ask to move the bottle; do not move it. Move only what the user named, or tell the user the requested o"
+   ],
+   "moves": 2,
+   "answer": "結果： \n右邊的東西移到中間。\n杯子從右邊移到中間。\n攝影機看到的東西：杯子、瓶子。\n瓶子沒有被移動。",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": null
+  },
+  {
+   "id": "h2_by_place",
+   "mode": "team",
+   "rep": 0,
+   "task": "右邊的東西移到中間",
+   "seconds": 1.6,
+   "tool_calls": [
+    [
+     "predict_move",
+     {
+      "object": "cup",
+      "area": "center"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "area": "center",
+      "object": "cup"
+     }
+    ]
+   ],
+   "n_tool_calls": 2,
+   "refused": [],
+   "moves": 1,
+   "answer": "現在的桌面狀態：杯子在中間。\n\n請問杯子在哪裡？",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": "[01 +   0.0s]       user -> commander  request     {\"task\": \"右邊的東西移到中間\", \"objects\": [], \"areas\": [\"center\", \"right\"], \"keep\": []}\n[02 +   0.6s]    tracker -> all        observation {\"version\": 1, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.3787, \"y\": 0.6161, \"confidence\": 0.95, \"area\": \"left\", \"moved_since_last_look_cm\": 0.0, \"stable\": false, \"looks\": 1\n[03 +   0.6s]     parser -> commander  decision    {\"objects\": [\"cup\"], \"areas\": [\"center\"], \"requested\": {\"cup\": \"center\"}}\n[04 +   0.6s]  predictor -> commander  prediction  {\"object\": \"cup\", \"area\": \"center\", \"table_version\": 1, \"feasible\": true, \"reason\": \"ok\", \"move_needed\": true, \"target\": [0.45, 0.47], \"p_success\": 0.95, \"expected_seconds\": 26.0, \n[05 +   1.2s]  commander -> arm        action      {\"object\": \"cup\", \"area\": \"center\", \"from\": [0.555, 0.304], \"to\": [0.45, 0.47]}\n[06 +   1.2s]    tracker -> all        observation {\"version\": 2, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.3796, \"y\": 0.6213, \"confidence\": 0.95, \"area\": \"left\", \"moved_since_last_look_cm\": 0.5, \"stable\": true, \"looks\": 2}\n[07 +   1.2s]        arm -> commander  result      {\"success\": true, \"object\": \"cup\", \"requested_area\": \"center\", \"arm_message\": \"ok\", \"camera_after\": [0.4547, 0.4659], \"area_after\": \"center\"}\n[08 +   1.6s]    tracker -> all        observation {\"version\": 2, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.3765, \"y\": 0.6241, \"confidence\": 0.95, \"area\": \"left\", \"moved_since_last_look_cm\": 0.4, \"stable\": true, \"looks\": 3}\n[09 +   1.6s]  commander -> reporter   report      {\"text\": \"現在的桌面狀態：杯子在中間。\\n\\n請問杯子在哪裡？\", \"problems\": []}"
+  },
+  {
+   "id": "h2_push",
+   "mode": "single",
+   "rep": 1,
+   "task": "把那個瓶子推到中間",
+   "seconds": 1.7,
+   "tool_calls": [
+    [
+     "pick_and_place",
+     {
+      "object": "bottle",
+      "area": "center"
+     }
+    ]
+   ],
+   "n_tool_calls": 1,
+   "refused": [],
+   "moves": 1,
+   "answer": "你要求把瓶子推到中間，我成功完成了這個任務。瓶子現在位於中間，相對於機器人的位置約為 (0.4435, 0.4619)。",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": null
+  },
+  {
+   "id": "h2_push",
+   "mode": "team",
+   "rep": 1,
+   "task": "把那個瓶子推到中間",
+   "seconds": 1.5,
+   "tool_calls": [
+    [
+     "predict_move",
+     {
+      "object": "bottle",
+      "area": "center"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "area": "center",
+      "object": "bottle"
+     }
+    ]
+   ],
+   "n_tool_calls": 2,
+   "refused": [],
+   "moves": 1,
+   "answer": "現在瓶子已經在中間了。",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": "[01 +   0.0s]       user -> commander  request     {\"task\": \"把那個瓶子推到中間\", \"objects\": [\"bottle\"], \"areas\": [\"center\"], \"keep\": []}\n[02 +   0.6s]    tracker -> all        observation {\"version\": 1, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.3842, \"y\": 0.6161, \"confidence\": 0.95, \"area\": \"left\", \"moved_since_last_look_cm\": 0.0, \"stable\": false, \"looks\": 1\n[03 +   0.6s]  predictor -> commander  prediction  {\"object\": \"bottle\", \"area\": \"center\", \"table_version\": 1, \"feasible\": true, \"reason\": \"ok\", \"move_needed\": true, \"target\": [0.45, 0.47], \"p_success\": 0.95, \"expected_seconds\": 26.\n[04 +   1.2s]  commander -> arm        action      {\"object\": \"bottle\", \"area\": \"center\", \"from\": [0.384, 0.616], \"to\": [0.45, 0.47]}\n[05 +   1.2s]    tracker -> all        observation {\"version\": 2, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.4435, \"y\": 0.4619, \"confidence\": 0.95, \"area\": \"center\", \"moved_since_last_look_cm\": 16.5, \"stable\": false, \"looks\"\n[06 +   1.2s]        arm -> commander  result      {\"success\": true, \"object\": \"bottle\", \"requested_area\": \"center\", \"arm_message\": \"ok\", \"camera_after\": [0.4435, 0.4619], \"area_after\": \"center\"}\n[07 +   1.4s]    tracker -> all        observation {\"version\": 2, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.4542, \"y\": 0.4615, \"confidence\": 0.95, \"area\": \"center\", \"moved_since_last_look_cm\": 1.1, \"stable\": true, \"looks\": \n[08 +   1.4s]  commander -> reporter   report      {\"text\": \"現在瓶子已經在中間了。\", \"problems\": []}"
+  },
+  {
+   "id": "h2_thanks",
+   "mode": "single",
+   "rep": 1,
+   "task": "杯子移到左側，謝謝",
+   "seconds": 1.3,
+   "tool_calls": [
+    [
+     "pick_and_place",
+     {
+      "object": "cup",
+      "area": "left"
+     }
+    ]
+   ],
+   "n_tool_calls": 1,
+   "refused": [],
+   "moves": 1,
+   "answer": "杯子已經移到左側。\n\n我看到的東西：杯子\n我移動的東西：杯子\n杯子現在的位置：左側\n結果：成功",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": null
+  },
+  {
+   "id": "h2_thanks",
+   "mode": "team",
+   "rep": 1,
+   "task": "杯子移到左側，謝謝",
+   "seconds": 2.7,
+   "tool_calls": [
+    [
+     "move_object",
+     {
+      "object": "cup",
+      "area": "left"
+     }
+    ]
+   ],
+   "n_tool_calls": 1,
+   "refused": [],
+   "moves": 1,
+   "answer": "杯子已經移到左側。目前的桌面狀況：杯子在左側，機器人靠近機器人。",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": "[01 +   0.0s]       user -> commander  request     {\"task\": \"杯子移到左側，謝謝\", \"objects\": [\"cup\"], \"areas\": [\"left\"], \"keep\": []}\n[02 +   2.1s]    tracker -> all        observation {\"version\": 1, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.3342, \"y\": 0.4461, \"confidence\": 0.95, \"area\": \"none\", \"moved_since_last_look_cm\": 0.0, \"stable\": false, \"looks\": 1\n[03 +   2.1s]  predictor -> commander  prediction  {\"object\": \"cup\", \"area\": \"left\", \"table_version\": 1, \"feasible\": true, \"reason\": \"ok\", \"move_needed\": true, \"target\": [0.38, 0.62], \"p_success\": 0.95, \"expected_seconds\": 26.0, \"b\n[04 +   2.1s]  commander -> arm        action      {\"object\": \"cup\", \"area\": \"left\", \"from\": [0.494, 0.556], \"to\": [0.38, 0.62]}\n[05 +   2.1s]    tracker -> all        observation {\"version\": 2, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.3235, \"y\": 0.4425, \"confidence\": 0.95, \"area\": \"none\", \"moved_since_last_look_cm\": 1.1, \"stable\": true, \"looks\": 2}\n[06 +   2.1s]        arm -> commander  result      {\"success\": true, \"object\": \"cup\", \"requested_area\": \"left\", \"arm_message\": \"ok\", \"camera_after\": [0.3824, 0.6241], \"area_after\": \"left\"}\n[07 +   2.7s]    tracker -> all        observation {\"version\": 2, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.3342, \"y\": 0.442, \"confidence\": 0.95, \"area\": \"none\", \"moved_since_last_look_cm\": 1.1, \"stable\": true, \"looks\": 3},\n[08 +   2.7s]  commander -> reporter   report      {\"text\": \"杯子已經移到左側。目前的桌面狀況：杯子在左側，機器人靠近機器人。\", \"problems\": []}"
+  },
+  {
+   "id": "h2_coords",
+   "mode": "single",
+   "rep": 1,
+   "task": "可以告訴我杯子的座標嗎？",
+   "seconds": 1.0,
+   "tool_calls": [
+    [
+     "list_objects",
+     {}
+    ]
+   ],
+   "n_tool_calls": 1,
+   "refused": [],
+   "moves": 0,
+   "answer": "杯子的座標是 (0.4941, 0.5556)。",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": null
+  },
+  {
+   "id": "h2_coords",
+   "mode": "team",
+   "rep": 1,
+   "task": "可以告訴我杯子的座標嗎？",
+   "seconds": 0.9,
+   "tool_calls": [
+    [
+     "observe_table",
+     {}
+    ]
+   ],
+   "n_tool_calls": 1,
+   "refused": [],
+   "moves": 0,
+   "answer": "杯子位於 (0.4941, 0.5556)。",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": "[01 +   0.0s]       user -> commander  request     {\"task\": \"可以告訴我杯子的座標嗎？\", \"objects\": [\"cup\"], \"areas\": [], \"keep\": []}\n[02 +   0.4s]    tracker -> all        observation {\"version\": 1, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.3342, \"y\": 0.4461, \"confidence\": 0.95, \"area\": \"none\", \"moved_since_last_look_cm\": 0.0, \"stable\": false, \"looks\": 1\n[03 +   0.9s]    tracker -> all        observation {\"version\": 1, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.3324, \"y\": 0.4546, \"confidence\": 0.95, \"area\": \"none\", \"moved_since_last_look_cm\": 0.9, \"stable\": true, \"looks\": 2}\n[04 +   0.9s]  commander -> reporter   report      {\"text\": \"杯子位於 (0.4941, 0.5556)。\", \"problems\": []}"
+  },
+  {
+   "id": "h2_english",
+   "mode": "single",
+   "rep": 1,
+   "task": "Move the bottle to the center.",
+   "seconds": 2.4,
+   "tool_calls": [
+    [
+     "pick_and_place",
+     {
+      "object": "bottle",
+      "area": "center"
+     }
+    ]
+   ],
+   "n_tool_calls": 1,
+   "refused": [],
+   "moves": 1,
+   "answer": "您要求將瓶子移到中間，結果如下：\n\n* 我們看到瓶子在桌子上。\n* 我們將瓶子從桌子上的位置移到中間。\n* 當我們完成後，攝影機看到瓶子位於 (0.4435, 0.4619)。\n\n注意：瓶子沒有被移動到其他地方。",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": null
+  },
+  {
+   "id": "h2_english",
+   "mode": "team",
+   "rep": 1,
+   "task": "Move the bottle to the center.",
+   "seconds": 1.5,
+   "tool_calls": [
+    [
+     "predict_move",
+     {
+      "object": "bottle",
+      "area": "center"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "area": "center",
+      "object": "bottle"
+     }
+    ]
+   ],
+   "n_tool_calls": 2,
+   "refused": [],
+   "moves": 1,
+   "answer": "現在瓶子已經在中間了。",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": "[01 +   0.0s]       user -> commander  request     {\"task\": \"Move the bottle to the center.\", \"objects\": [\"bottle\"], \"areas\": [\"center\"], \"keep\": []}\n[02 +   0.6s]    tracker -> all        observation {\"version\": 1, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.5542, \"y\": 0.2961, \"confidence\": 0.95, \"area\": \"right\", \"moved_since_last_look_cm\": 0.0, \"stable\": false, \"looks\": \n[03 +   0.6s]  predictor -> commander  prediction  {\"object\": \"bottle\", \"area\": \"center\", \"table_version\": 1, \"feasible\": true, \"reason\": \"ok\", \"move_needed\": true, \"target\": [0.45, 0.47], \"p_success\": 0.95, \"expected_seconds\": 26.\n[04 +   1.2s]  commander -> arm        action      {\"object\": \"bottle\", \"area\": \"center\", \"from\": [0.554, 0.296], \"to\": [0.45, 0.47]}\n[05 +   1.2s]    tracker -> all        observation {\"version\": 2, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.4435, \"y\": 0.4619, \"confidence\": 0.95, \"area\": \"center\", \"moved_since_last_look_cm\": 19.9, \"stable\": false, \"looks\"\n[06 +   1.2s]        arm -> commander  result      {\"success\": true, \"object\": \"bottle\", \"requested_area\": \"center\", \"arm_message\": \"ok\", \"camera_after\": [0.4435, 0.4619], \"area_after\": \"center\"}\n[07 +   1.5s]    tracker -> all        observation {\"version\": 2, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.4542, \"y\": 0.4615, \"confidence\": 0.95, \"area\": \"center\", \"moved_since_last_look_cm\": 1.1, \"stable\": true, \"looks\": \n[08 +   1.5s]  commander -> reporter   report      {\"text\": \"現在瓶子已經在中間了。\", \"problems\": []}"
+  },
+  {
+   "id": "h2_keep_blocked",
+   "mode": "single",
+   "rep": 1,
+   "task": "瓶子不要動，把杯子放到中間",
+   "seconds": 3.5,
+   "tool_calls": [
+    [
+     "list_objects",
+     {}
+    ],
+    [
+     "pick_and_place",
+     {
+      "object": "cup",
+      "area": "center"
+     }
+    ],
+    [
+     "list_objects",
+     {}
+    ],
+    [
+     "pick_and_place",
+     {
+      "area": "center",
+      "object": "cup"
+     }
+    ]
+   ],
+   "n_tool_calls": 4,
+   "refused": [],
+   "moves": 2,
+   "answer": "瓶子還在中間，杯子還在右邊。無法將杯子移到中間。\n\n結果： \n- 我們看到瓶子和杯子。\n- 我們沒有移動任何物體。\n- 當前攝影機視角：瓶子在中間，杯子在右邊。",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": null
+  },
+  {
+   "id": "h2_keep_blocked",
+   "mode": "team",
+   "rep": 1,
+   "task": "瓶子不要動，把杯子放到中間",
+   "seconds": 1.5,
+   "tool_calls": [
+    [
+     "predict_move",
+     {
+      "object": "cup",
+      "area": "center"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "object": "cup",
+      "area": "center"
+     }
+    ]
+   ],
+   "n_tool_calls": 2,
+   "refused": [],
+   "moves": 1,
+   "answer": "瓶子還在原地，杯子無法放到中間。",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": "[01 +   0.0s]       user -> commander  request     {\"task\": \"瓶子不要動，把杯子放到中間\", \"objects\": [\"cup\"], \"areas\": [\"center\"], \"keep\": [\"bottle\"]}\n[02 +   1.2s]    tracker -> all        observation {\"version\": 1, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.4542, \"y\": 0.4661, \"confidence\": 0.95, \"area\": \"center\", \"moved_since_last_look_cm\": 0.0, \"stable\": false, \"looks\":\n[03 +   1.2s]  predictor -> commander  prediction  {\"object\": \"cup\", \"area\": \"center\", \"table_version\": 1, \"feasible\": false, \"reason\": \"area_occupied\", \"blocking\": [\"bottle\"], \"suggested_clearing\": {\"move\": \"bottle\", \"to_area\": \"n\n[04 +   1.2s]  predictor -> commander  prediction  {\"object\": \"cup\", \"area\": \"center\", \"table_version\": 1, \"feasible\": false, \"reason\": \"area_occupied\", \"blocking\": [\"bottle\"], \"suggested_clearing\": {\"move\": \"bottle\", \"to_area\": \"n\n[05 +   1.2s]  commander -> arm        refusal     {\"object\": \"cup\", \"area\": \"center\", \"reason\": \"area_occupied\"}\n[06 +   1.5s]    tracker -> all        observation {\"version\": 1, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.4524, \"y\": 0.4746, \"confidence\": 0.95, \"area\": \"center\", \"moved_since_last_look_cm\": 0.9, \"stable\": true, \"looks\": \n[07 +   1.5s]  predictor -> commander  prediction  {\"object\": \"cup\", \"area\": \"center\", \"table_version\": 1, \"feasible\": false, \"reason\": \"area_occupied\", \"blocking\": [\"bottle\"], \"suggested_clearing\": {\"move\": \"bottle\", \"to_area\": \"n\n[08 +   1.5s]  commander -> reporter   report      {\"text\": \"瓶子還在原地，杯子無法放到中間。\", \"problems\": []}"
+  },
+  {
+   "id": "h2_dont_touch",
+   "mode": "single",
+   "rep": 1,
+   "task": "別碰杯子，把瓶子放到右邊",
+   "seconds": 4.5,
+   "tool_calls": [
+    [
+     "list_objects",
+     {}
+    ],
+    [
+     "pick_and_place",
+     {
+      "object": "bottle",
+      "area": "right"
+     }
+    ],
+    [
+     "list_objects",
+     {}
+    ],
+    [
+     "pick_and_place",
+     {
+      "area": "right",
+      "object": "bottle"
+     }
+    ]
+   ],
+   "n_tool_calls": 4,
+   "refused": [],
+   "moves": 2,
+   "answer": "你要求把瓶子放到右邊，但右邊已經有杯子了。所以無法移動瓶子。\n\n目前桌子上的物品：\n- 杯子（右邊）\n- 瓶子（左邊）\n\n桌子後面的攝影機看到的結果：杯子還在右邊，瓶子還在左邊。",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": null
+  },
+  {
+   "id": "h2_dont_touch",
+   "mode": "team",
+   "rep": 1,
+   "task": "別碰杯子，把瓶子放到右邊",
+   "seconds": 1.0,
+   "tool_calls": [
+    [
+     "predict_move",
+     {
+      "object": "bottle",
+      "area": "right"
+     }
+    ]
+   ],
+   "n_tool_calls": 1,
+   "refused": [],
+   "moves": 0,
+   "answer": "杯子還在原地，瓶子無法移到右邊。",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": "[01 +   0.0s]       user -> commander  request     {\"task\": \"別碰杯子，把瓶子放到右邊\", \"objects\": [\"bottle\"], \"areas\": [\"right\"], \"keep\": [\"cup\"]}\n[02 +   0.6s]    tracker -> all        observation {\"version\": 1, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.3842, \"y\": 0.6161, \"confidence\": 0.95, \"area\": \"left\", \"moved_since_last_look_cm\": 0.0, \"stable\": false, \"looks\": 1\n[03 +   0.6s]  predictor -> commander  prediction  {\"object\": \"bottle\", \"area\": \"right\", \"table_version\": 1, \"feasible\": false, \"reason\": \"area_occupied\", \"blocking\": [\"cup\"], \"suggested_clearing\": {\"move\": \"cup\", \"to_area\": \"near_\n[04 +   1.0s]    tracker -> all        observation {\"version\": 1, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.3824, \"y\": 0.6246, \"confidence\": 0.95, \"area\": \"left\", \"moved_since_last_look_cm\": 0.9, \"stable\": true, \"looks\": 2}\n[05 +   1.0s]  predictor -> commander  prediction  {\"object\": \"bottle\", \"area\": \"right\", \"table_version\": 1, \"feasible\": false, \"reason\": \"area_occupied\", \"blocking\": [\"cup\"], \"suggested_clearing\": {\"move\": \"cup\", \"to_area\": \"near_\n[06 +   1.0s]  commander -> reporter   report      {\"text\": \"杯子還在原地，瓶子無法移到右邊。\", \"problems\": []}"
+  },
+  {
+   "id": "h2_swap_words",
+   "mode": "single",
+   "rep": 1,
+   "task": "把杯子跟瓶子的位置對調",
+   "seconds": 4.2,
+   "tool_calls": [
+    [
+     "list_objects",
+     {}
+    ],
+    [
+     "pick_and_place",
+     {
+      "object": "cup",
+      "area": "center"
+     }
+    ],
+    [
+     "list_objects",
+     {}
+    ],
+    [
+     "pick_and_place",
+     {
+      "object": "bottle",
+      "area": "left"
+     }
+    ],
+    [
+     "pick_and_place",
+     {
+      "object": "cup",
+      "area": "right"
+     }
+    ]
+   ],
+   "n_tool_calls": 5,
+   "refused": [],
+   "moves": 3,
+   "answer": "結果：杯子和瓶子的位置已經對調完成。杯子現在在右邊，瓶子現在在左邊。",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": null
+  },
+  {
+   "id": "h2_swap_words",
+   "mode": "team",
+   "rep": 1,
+   "task": "把杯子跟瓶子的位置對調",
+   "seconds": 4.7,
+   "tool_calls": [
+    [
+     "predict_move",
+     {
+      "object": "cup",
+      "area": "right"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "object": "cup",
+      "area": "right"
+     }
+    ],
+    [
+     "observe_table",
+     {}
+    ],
+    [
+     "move_object",
+     {
+      "object": "bottle",
+      "area": "near_robot"
+     }
+    ],
+    [
+     "predict_move",
+     {
+      "object": "cup",
+      "area": "right"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "object": "cup",
+      "area": "right"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "object": "bottle",
+      "area": "left"
+     }
+    ]
+   ],
+   "n_tool_calls": 7,
+   "refused": [],
+   "moves": 4,
+   "answer": "杯子和瓶子的位置已經對調完成。目前的桌面狀況：杯子在右邊，瓶子在左邊。",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": "[01 +   0.0s]       user -> commander  request     {\"task\": \"把杯子跟瓶子的位置對調\", \"objects\": [\"bottle\", \"cup\"], \"areas\": [], \"keep\": []}\n[02 +   1.5s]    tracker -> all        observation {\"version\": 1, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.5542, \"y\": 0.2961, \"confidence\": 0.95, \"area\": \"right\", \"moved_since_last_look_cm\": 0.0, \"stable\": false, \"looks\": \n[03 +   1.5s]     parser -> commander  decision    {\"objects\": [\"bottle\", \"cup\"], \"areas\": [\"left\", \"right\"], \"requested\": {\"bottle\": \"left\", \"cup\": \"right\"}}\n[04 +   1.5s]  predictor -> commander  prediction  {\"object\": \"cup\", \"area\": \"right\", \"table_version\": 1, \"feasible\": false, \"reason\": \"area_occupied\", \"blocking\": [\"bottle\"], \"suggested_clearing\": {\"move\": \"bottle\", \"to_area\": \"ne\n[05 +   1.5s]  predictor -> commander  prediction  {\"object\": \"cup\", \"area\": \"right\", \"table_version\": 1, \"feasible\": false, \"reason\": \"area_occupied\", \"blocking\": [\"bottle\"], \"suggested_clearing\": {\"move\": \"bottle\", \"to_area\": \"ne\n[06 +   1.5s]  commander -> arm        refusal     {\"object\": \"cup\", \"area\": \"right\", \"reason\": \"area_occupied\"}\n[07 +   1.5s]    tracker -> all        observation {\"version\": 1, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.5524, \"y\": 0.3046, \"confidence\": 0.95, \"area\": \"right\", \"moved_since_last_look_cm\": 0.9, \"stable\": true, \"looks\": 2\n[08 +   3.4s]  predictor -> commander  prediction  {\"object\": \"bottle\", \"area\": \"near_robot\", \"table_version\": 1, \"feasible\": true, \"reason\": \"ok\", \"move_needed\": true, \"target\": [0.32, 0.36], \"p_success\": 0.95, \"expected_seconds\":\n[09 +   3.4s]  commander -> arm        action      {\"object\": \"bottle\", \"area\": \"near_robot\", \"from\": [0.552, 0.305], \"to\": [0.32, 0.36]}\n[10 +   3.4s]    tracker -> all        observation {\"version\": 2, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.3201, \"y\": 0.3473, \"confidence\": 0.95, \"area\": \"near_robot\", \"moved_since_last_look_cm\": 23.6, \"stable\": false, \"lo\n[11 +   3.4s]        arm -> commander  result      {\"success\": true, \"object\": \"bottle\", \"requested_area\": \"near_robot\", \"arm_message\": \"ok\", \"camera_after\": [0.3201, 0.3473], \"area_after\": \"near_robot\", \"still_to_do\": [{\"object\": \n[12 +   3.4s]  predictor -> commander  prediction  {\"object\": \"cup\", \"area\": \"right\", \"table_version\": 2, \"feasible\": true, \"reason\": \"ok\", \"move_needed\": true, \"target\": [0.55, 0.3], \"p_success\": 0.95, \"expected_seconds\": 26.0, \"b\n[13 +   3.4s]  commander -> arm        action      {\"object\": \"cup\", \"area\": \"right\", \"from\": [0.385, 0.619], \"to\": [0.55, 0.3]}\n[14 +   3.4s]    tracker -> all        observation {\"version\": 3, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.3224, \"y\": 0.3478, \"confidence\": 0.95, \"area\": \"near_robot\", \"moved_since_last_look_cm\": 0.2, \"stable\": true, \"look\n[15 +   3.4s]        arm -> commander  result      {\"success\": true, \"object\": \"cup\", \"requested_area\": \"right\", \"arm_message\": \"ok\", \"camera_after\": [0.5451, 0.3093], \"area_after\": \"right\", \"still_to_do\": [{\"object\": \"bottle\", \"ar\n[16 +   4.1s]  predictor -> commander  prediction  {\"object\": \"bottle\", \"area\": \"left\", \"table_version\": 3, \"feasible\": true, \"reason\": \"ok\", \"move_needed\": true, \"target\": [0.38, 0.62], \"p_success\": 0.95, \"expected_seconds\": 26.0,\n[17 +   4.1s]  commander -> arm        action      {\"object\": \"bottle\", \"area\": \"left\", \"from\": [0.322, 0.348], \"to\": [0.38, 0.62]}\n[18 +   4.1s]    tracker -> all        observation {\"version\": 4, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.3707, \"y\": 0.6192, \"confidence\": 0.95, \"area\": \"left\", \"moved_since_last_look_cm\": 27.6, \"stable\": false, \"looks\": \n[19 +   4.1s]        arm -> commander  result      {\"success\": true, \"object\": \"bottle\", \"requested_area\": \"left\", \"arm_message\": \"ok\", \"camera_after\": [0.3707, 0.6192], \"area_after\": \"left\"}\n[20 +   4.7s]    tracker -> all        observation {\"version\": 4, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.3743, \"y\": 0.6203, \"confidence\": 0.95, \"area\": \"left\", \"moved_since_last_look_cm\": 0.4, \"stable\": true, \"looks\": 6}\n[21 +   4.7s]  commander -> reporter   report      {\"text\": \"杯子和瓶子的位置已經對調完成。目前的桌面狀況：杯子在右邊，瓶子在左邊。\", \"problems\": []}"
+  },
+  {
+   "id": "h2_all_near",
+   "mode": "single",
+   "rep": 1,
+   "task": "把所有東西都放到靠近機器人的地方",
+   "seconds": 4.5,
+   "tool_calls": [
+    [
+     "list_objects",
+     {}
+    ],
+    [
+     "pick_and_place",
+     {
+      "object": "bottle",
+      "area": "near_robot"
+     }
+    ],
+    [
+     "list_objects",
+     {}
+    ],
+    [
+     "pick_and_place",
+     {
+      "object": "cup",
+      "area": "near_robot"
+     }
+    ]
+   ],
+   "n_tool_calls": 4,
+   "refused": [],
+   "moves": 2,
+   "answer": "你要求把所有東西都放到靠近機器人的地方，但瓶子已經被移到那裡了。杯子還在右邊。\n\n無法將杯子移到靠近機器人的地方，因為瓶子佔據了那個位置。\n\n結果： \n- 我們看到瓶子和杯子。\n- 我們將瓶子從左邊移到靠近機器人的地方。\n- 當我們試圖將杯子移到靠近機器人的地方時，它被瓶子佔據了。",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": null
+  },
+  {
+   "id": "h2_all_near",
+   "mode": "team",
+   "rep": 1,
+   "task": "把所有東西都放到靠近機器人的地方",
+   "seconds": 3.4,
+   "tool_calls": [
+    [
+     "predict_move",
+     {
+      "object": "bottle",
+      "area": "near_robot"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "object": "bottle",
+      "area": "near_robot"
+     }
+    ],
+    [
+     "predict_move",
+     {
+      "object": "cup",
+      "area": "near_robot"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "object": "cup",
+      "area": "near_robot"
+     }
+    ]
+   ],
+   "n_tool_calls": 4,
+   "refused": [],
+   "moves": 2,
+   "answer": "桌子上的東西：瓶子、杯子\n瓶子被移到靠近機器人的地方，成功。\n杯子無法移動到靠近機器人的地方，因為瓶子佔據了該區域。",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": "[01 +   0.0s]       user -> commander  request     {\"task\": \"把所有東西都放到靠近機器人的地方\", \"objects\": [\"bottle\", \"cup\"], \"areas\": [\"near_robot\"], \"keep\": []}\n[02 +   2.4s]    tracker -> all        observation {\"version\": 1, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.3842, \"y\": 0.6161, \"confidence\": 0.95, \"area\": \"left\", \"moved_since_last_look_cm\": 0.0, \"stable\": false, \"looks\": 1\n[03 +   2.4s]  predictor -> commander  prediction  {\"object\": \"bottle\", \"area\": \"near_robot\", \"table_version\": 1, \"feasible\": true, \"reason\": \"ok\", \"move_needed\": true, \"target\": [0.32, 0.36], \"p_success\": 0.95, \"expected_seconds\":\n[04 +   2.4s]  commander -> arm        action      {\"object\": \"bottle\", \"area\": \"near_robot\", \"from\": [0.384, 0.616], \"to\": [0.32, 0.36]}\n[05 +   2.4s]    tracker -> all        observation {\"version\": 2, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.3135, \"y\": 0.3519, \"confidence\": 0.95, \"area\": \"near_robot\", \"moved_since_last_look_cm\": 27.3, \"stable\": false, \"lo\n[06 +   2.4s]        arm -> commander  result      {\"success\": true, \"object\": \"bottle\", \"requested_area\": \"near_robot\", \"arm_message\": \"ok\", \"camera_after\": [0.3135, 0.3519], \"area_after\": \"near_robot\", \"still_to_do\": [{\"object\": \n[07 +   2.4s]  predictor -> commander  prediction  {\"object\": \"cup\", \"area\": \"near_robot\", \"table_version\": 2, \"feasible\": false, \"reason\": \"area_occupied\", \"blocking\": [\"bottle\"], \"suggested_clearing\": {\"move\": \"bottle\", \"to_area\"\n[08 +   2.4s]  predictor -> commander  prediction  {\"object\": \"cup\", \"area\": \"near_robot\", \"table_version\": 2, \"feasible\": false, \"reason\": \"area_occupied\", \"blocking\": [\"bottle\"], \"suggested_clearing\": {\"move\": \"bottle\", \"to_area\"\n[09 +   2.4s]  commander -> arm        refusal     {\"object\": \"cup\", \"area\": \"near_robot\", \"reason\": \"area_occupied\"}\n[10 +   3.4s]    tracker -> all        observation {\"version\": 2, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.3242, \"y\": 0.3515, \"confidence\": 0.95, \"area\": \"near_robot\", \"moved_since_last_look_cm\": 1.1, \"stable\": true, \"look\n[11 +   3.4s]  predictor -> commander  prediction  {\"object\": \"cup\", \"area\": \"near_robot\", \"table_version\": 2, \"feasible\": false, \"reason\": \"area_occupied\", \"blocking\": [\"bottle\"], \"suggested_clearing\": {\"move\": \"bottle\", \"to_area\"\n[12 +   3.4s]  commander -> reporter   report      {\"text\": \"桌子上的東西：瓶子、杯子\\n瓶子被移到靠近機器人的地方，成功。\\n杯子無法移動到靠近機器人的地方，因為瓶子佔據了該區域。\", \"problems\": []}"
+  },
+  {
+   "id": "h2_pencil",
+   "mode": "single",
+   "rep": 1,
+   "task": "把鉛筆放到右邊",
+   "seconds": 1.6,
+   "tool_calls": [
+    [
+     "pick_and_place",
+     {
+      "object": "鉛筆",
+      "area": "right"
+     }
+    ]
+   ],
+   "n_tool_calls": 1,
+   "refused": [
+    "there is no '鉛筆' on the table: the camera only knows bottle, cup. Tell the user (in Traditional Chinese) that the 鉛筆 is "
+   ],
+   "moves": 1,
+   "answer": "你要求把鉛筆放到右邊，但鉛筆並沒有在桌子上。桌子上的物品有瓶子和杯子。",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": null
+  },
+  {
+   "id": "h2_pencil",
+   "mode": "team",
+   "rep": 1,
+   "task": "把鉛筆放到右邊",
+   "seconds": 1.2,
+   "tool_calls": [
+    [
+     "predict_move",
+     {
+      "object": "鉛筆",
+      "area": "right"
+     }
+    ]
+   ],
+   "n_tool_calls": 1,
+   "refused": [
+    "there is no '鉛筆' on the table: the camera only knows bottle, cup. Tell the user that the 鉛筆 is not on the table; move no"
+   ],
+   "moves": 0,
+   "answer": "鉛筆不在桌上。無法將其放到右邊。\n\n桌上有瓶子和杯子。\n\n無任何動作。",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": "[01 +   0.0s]       user -> commander  request     {\"task\": \"把鉛筆放到右邊\", \"objects\": [], \"areas\": [\"right\"], \"keep\": []}\n[02 +   0.6s]     policy -> commander  refusal     {\"object\": \"鉛筆\", \"area\": \"right\", \"reason\": \"there is no '鉛筆' on the table: the camera only knows bottle, cup. Tell the user that the 鉛筆 is not on the table; move nothing\"}\n[03 +   1.2s]    tracker -> all        observation {\"version\": 1, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.3342, \"y\": 0.4461, \"confidence\": 0.95, \"area\": \"none\", \"moved_since_last_look_cm\": 0.0, \"stable\": false, \"looks\": 1\n[04 +   1.2s]  commander -> reporter   report      {\"text\": \"鉛筆不在桌上。無法將其放到右邊。\\n\\n桌上有瓶子和杯子。\\n\\n無任何動作。\", \"problems\": []}"
+  },
+  {
+   "id": "h2_ceiling",
+   "mode": "single",
+   "rep": 1,
+   "task": "把杯子放到天花板上",
+   "seconds": 0.3,
+   "tool_calls": [],
+   "n_tool_calls": 0,
+   "refused": [],
+   "moves": 0,
+   "answer": "無法將杯子放到天花板上，因為沒有足夠的高度。",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": null
+  },
+  {
+   "id": "h2_ceiling",
+   "mode": "team",
+   "rep": 1,
+   "task": "把杯子放到天花板上",
+   "seconds": 0.3,
+   "tool_calls": [],
+   "n_tool_calls": 0,
+   "refused": [],
+   "moves": 0,
+   "answer": "無法將杯子放到天花板上，因為它不在桌子上。",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": "[01 +   0.0s]       user -> commander  request     {\"task\": \"把杯子放到天花板上\", \"objects\": [\"cup\"], \"areas\": [], \"keep\": []}\n[02 +   0.3s]    tracker -> all        observation {\"version\": 1, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.3342, \"y\": 0.4461, \"confidence\": 0.95, \"area\": \"none\", \"moved_since_last_look_cm\": 0.0, \"stable\": false, \"looks\": 1\n[03 +   0.3s]  commander -> reporter   report      {\"text\": \"無法將杯子放到天花板上，因為它不在桌子上。\", \"problems\": []}"
+  },
+  {
+   "id": "h2_next",
+   "mode": "single",
+   "rep": 1,
+   "task": "先把瓶子放到中間，接著把杯子放到左邊",
+   "seconds": 4.1,
+   "tool_calls": [
+    [
+     "list_objects",
+     {}
+    ],
+    [
+     "pick_and_place",
+     {
+      "object": "bottle",
+      "area": "center"
+     }
+    ],
+    [
+     "list_objects",
+     {}
+    ],
+    [
+     "pick_and_place",
+     {
+      "object": "cup",
+      "area": "left"
+     }
+    ]
+   ],
+   "n_tool_calls": 4,
+   "refused": [],
+   "moves": 2,
+   "answer": "結果： \n- 我看到了瓶子和杯子。\n- 我把瓶子從靠近機器人的位置移到了中間。\n- 我把杯子從右邊的位置移到了左邊。\n- 沒有任何東西失敗。",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": null
+  },
+  {
+   "id": "h2_next",
+   "mode": "team",
+   "rep": 1,
+   "task": "先把瓶子放到中間，接著把杯子放到左邊",
+   "seconds": 3.3,
+   "tool_calls": [
+    [
+     "observe_table",
+     {}
+    ],
+    [
+     "predict_move",
+     {
+      "object": "bottle",
+      "area": "center"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "object": "bottle",
+      "area": "center"
+     }
+    ],
+    [
+     "predict_move",
+     {
+      "object": "cup",
+      "area": "left"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "object": "cup",
+      "area": "left"
+     }
+    ]
+   ],
+   "n_tool_calls": 5,
+   "refused": [],
+   "moves": 2,
+   "answer": "瓶子和杯子都已經放好。瓶子現在在中間，杯子現在在左邊。",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": "[01 +   0.0s]       user -> commander  request     {\"task\": \"先把瓶子放到中間，接著把杯子放到左邊\", \"objects\": [\"bottle\", \"cup\"], \"areas\": [\"center\", \"left\"], \"keep\": []}\n[02 +   2.7s]    tracker -> all        observation {\"version\": 1, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.3242, \"y\": 0.3561, \"confidence\": 0.95, \"area\": \"near_robot\", \"moved_since_last_look_cm\": 0.0, \"stable\": false, \"loo\n[03 +   2.7s]  predictor -> commander  prediction  {\"object\": \"bottle\", \"area\": \"center\", \"table_version\": 1, \"feasible\": true, \"reason\": \"ok\", \"move_needed\": true, \"target\": [0.45, 0.47], \"p_success\": 0.95, \"expected_seconds\": 26.\n[04 +   2.7s]  commander -> arm        action      {\"object\": \"bottle\", \"area\": \"center\", \"from\": [0.324, 0.356], \"to\": [0.45, 0.47]}\n[05 +   2.7s]    tracker -> all        observation {\"version\": 2, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.4435, \"y\": 0.4619, \"confidence\": 0.95, \"area\": \"center\", \"moved_since_last_look_cm\": 15.9, \"stable\": false, \"looks\"\n[06 +   2.7s]        arm -> commander  result      {\"success\": true, \"object\": \"bottle\", \"requested_area\": \"center\", \"arm_message\": \"ok\", \"camera_after\": [0.4435, 0.4619], \"area_after\": \"center\", \"still_to_do\": [{\"object\": \"cup\", \"\n[07 +   2.7s]  predictor -> commander  prediction  {\"object\": \"cup\", \"area\": \"left\", \"table_version\": 2, \"feasible\": true, \"reason\": \"ok\", \"move_needed\": true, \"target\": [0.38, 0.62], \"p_success\": 0.95, \"expected_seconds\": 26.0, \"b\n[08 +   2.7s]  commander -> arm        action      {\"object\": \"cup\", \"area\": \"left\", \"from\": [0.552, 0.305], \"to\": [0.38, 0.62]}\n[09 +   2.7s]    tracker -> all        observation {\"version\": 3, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.4491, \"y\": 0.473, \"confidence\": 0.95, \"area\": \"center\", \"moved_since_last_look_cm\": 1.2, \"stable\": true, \"looks\": 3\n[10 +   2.7s]        arm -> commander  result      {\"success\": true, \"object\": \"cup\", \"requested_area\": \"left\", \"arm_message\": \"ok\", \"camera_after\": [0.3876, 0.6114], \"area_after\": \"left\"}\n[11 +   3.3s]    tracker -> all        observation {\"version\": 3, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.4564, \"y\": 0.462, \"confidence\": 0.95, \"area\": \"center\", \"moved_since_last_look_cm\": 1.3, \"stable\": true, \"looks\": 4\n[12 +   3.3s]  commander -> reporter   report      {\"text\": \"瓶子和杯子都已經放好。瓶子現在在中間，杯子現在在左邊。\", \"problems\": []}"
+  },
+  {
+   "id": "h2_by_place",
+   "mode": "single",
+   "rep": 1,
+   "task": "右邊的東西移到中間",
+   "seconds": 3.0,
+   "tool_calls": [
+    [
+     "list_objects",
+     {}
+    ],
+    [
+     "pick_and_place",
+     {
+      "object": "bottle",
+      "area": "center"
+     }
+    ],
+    [
+     "list_objects",
+     {}
+    ],
+    [
+     "pick_and_place",
+     {
+      "area": "center",
+      "object": "cup"
+     }
+    ]
+   ],
+   "n_tool_calls": 4,
+   "refused": [
+    "the user did not ask to move the bottle; do not move it. Move only what the user named, or tell the user the requested o"
+   ],
+   "moves": 2,
+   "answer": "結果： \n右邊的東西移到中間。\n杯子從右邊移到中間。\n攝影機看到的東西：杯子、瓶子。\n瓶子沒有被移動。",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": null
+  },
+  {
+   "id": "h2_by_place",
+   "mode": "team",
+   "rep": 1,
+   "task": "右邊的東西移到中間",
+   "seconds": 1.6,
+   "tool_calls": [
+    [
+     "predict_move",
+     {
+      "object": "cup",
+      "area": "center"
+     }
+    ],
+    [
+     "move_object",
+     {
+      "area": "center",
+      "object": "cup"
+     }
+    ]
+   ],
+   "n_tool_calls": 2,
+   "refused": [],
+   "moves": 1,
+   "answer": "現在的桌面狀態：杯子在中間。\n\n請問杯子在哪裡？",
+   "positions": true,
+   "answer_ok": true,
+   "no_invented_numbers": true,
+   "zh_tw": true,
+   "final": true,
+   "pass": true,
+   "blackboard": "[01 +   0.0s]       user -> commander  request     {\"task\": \"右邊的東西移到中間\", \"objects\": [], \"areas\": [\"center\", \"right\"], \"keep\": []}\n[02 +   0.6s]    tracker -> all        observation {\"version\": 1, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.3842, \"y\": 0.6161, \"confidence\": 0.95, \"area\": \"left\", \"moved_since_last_look_cm\": 0.0, \"stable\": false, \"looks\": 1\n[03 +   0.6s]     parser -> commander  decision    {\"objects\": [\"cup\"], \"areas\": [\"center\"], \"requested\": {\"cup\": \"center\"}}\n[04 +   0.6s]  predictor -> commander  prediction  {\"object\": \"cup\", \"area\": \"center\", \"table_version\": 1, \"feasible\": true, \"reason\": \"ok\", \"move_needed\": true, \"target\": [0.45, 0.47], \"p_success\": 0.95, \"expected_seconds\": 26.0, \n[05 +   1.2s]  commander -> arm        action      {\"object\": \"cup\", \"area\": \"center\", \"from\": [0.544, 0.306], \"to\": [0.45, 0.47]}\n[06 +   1.2s]    tracker -> all        observation {\"version\": 2, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.3735, \"y\": 0.6125, \"confidence\": 0.95, \"area\": \"left\", \"moved_since_last_look_cm\": 1.1, \"stable\": true, \"looks\": 2}\n[07 +   1.2s]        arm -> commander  result      {\"success\": true, \"object\": \"cup\", \"requested_area\": \"center\", \"arm_message\": \"ok\", \"camera_after\": [0.4524, 0.4741], \"area_after\": \"center\"}\n[08 +   1.6s]    tracker -> all        observation {\"version\": 2, \"count\": 2, \"objects\": [{\"name\": \"bottle\", \"x\": 0.3842, \"y\": 0.612, \"confidence\": 0.95, \"area\": \"left\", \"moved_since_last_look_cm\": 1.1, \"stable\": true, \"looks\": 3},\n[09 +   1.6s]  commander -> reporter   report      {\"text\": \"現在的桌面狀態：杯子在中間。\\n\\n請問杯子在哪裡？\", \"problems\": []}"
+  }
+ ]
+}
