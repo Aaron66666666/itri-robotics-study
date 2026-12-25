@@ -15,3 +15,26 @@ def test_integer_coordinates_are_invented_numbers():
     g = grade(CASE, "team", POS, POS, "無法放到外面，杯子在 (0.50, 0.55)，約 25 秒。", ['{"x": 0.5, "y": 0.55}'],
               "final", [0.5, 0.55])
     assert g["pass"]
+
+
+MOVE = {"id": "m", "task": "把瓶子移到左邊", "setup": {}, "expect": {"bottle": "left"}, "answer_all": ["瓶"]}
+BEFORE = {"cup": (0.45, 0.47), "bottle": (0.32, 0.36)}
+AFTER = {"cup": (0.45, 0.47), "bottle": (0.38, 0.62)}
+TOOLS = ['{"objects": [{"name": "bottle", "x": 0.3187, "y": 0.3561}, {"name": "cup", "x": 0.4555, "y": 0.4741}]}',
+         '{"success": true, "object": "bottle", "from": [0.325, 0.357], "camera_after": [0.3763, 0.6249], '
+         '"distance_from_target_cm": 0.6, "moved_since_last_look_cm": 0.0}']
+
+
+def test_a_coordinate_must_be_where_the_object_is():
+    # 2026-12-25: both kinds passed 3 of 3 times on set 4; every number had been in some tool result
+    for mode in ("single", "team"):
+        for wrong in ("瓶子現在在 (0.3187, 0.3561)，已經移到左邊。", "瓶子移到左邊了。觀察桌面：瓶子(0, 0)"):
+            g = grade(MOVE, mode, BEFORE, AFTER, wrong, TOOLS, "final", [])
+            assert not g["true_coordinates"] and not g["pass"], wrong
+        for right in ("瓶子現在在 (0.3763, 0.6249)。", "瓶子從 (0.3187, 0.3561) 移到左邊。", "瓶子在左邊。"):
+            assert grade(MOVE, mode, BEFORE, AFTER, right, TOOLS, "final", [])["pass"], right
+
+
+def test_a_distance_must_match_the_tool():
+    assert not grade(MOVE, "single", BEFORE, AFTER, "瓶子移到左邊，離目標只有 6 公分。", TOOLS, "final")["pass"]
+    assert grade(MOVE, "single", BEFORE, AFTER, "瓶子移到左邊，離目標只有 0.6 公分。", TOOLS, "final")["pass"]

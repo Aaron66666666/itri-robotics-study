@@ -16,6 +16,7 @@ and decides what to do. Code-level gates (not only prompt rules):
 from __future__ import annotations
 
 import json
+import math
 import re
 
 from ..arm_tools import (AREAS, OBJECTS, SWAP, area_of, forbidden_objects, mentioned, place_refs,
@@ -128,6 +129,111 @@ def _listed(text: str) -> dict[str, str]:
         elif in_right and not in_left:
             add(line.start(), in_right, left)
     return {o: a for _, o, a in sorted(found)}
+
+
+_N = r"(-?\d+(?:\.\d+)?)"
+_IS = r"\s*(?:座標|坐標)?\s*(?:約為|是|為|約|=|:|：)\s*"
+# 「(0.38, 0.62)」, 「(x: 0.38, y: 0.62)」, 「x=0.38，y=0.62」, 「x座標是0.38，y座標是0.62」
+PAIR = re.compile(rf"[(（]\s*(?:[xX]\s*[=:：]\s*)?{_N}\s*[,，]\s*(?:[yY]\s*[=:：]\s*)?{_N}"
+                  rf"|[xX]{_IS}{_N}[^\d。\n]{{0,12}}?[yY]{_IS}{_N}")
+NAMES = {"馬克杯": "cup", "杯子": "cup", "瓶子": "bottle"}
+FORMER = r"初始|從|原本|原來|原先|之前|本來|一開始|起初|最初|移動前"
+LATTER = r"(?<![看察測量找])到|至|現在|目前|後|最終"
+COORD_TOL = 0.05   # metres: two looks differ by about 1 cm, two areas by more than 10 cm
+
+
+def told_coords(text: str) -> list[tuple[list[str], tuple[float, float], bool]]:
+    """Every coordinate pair in a report: (the objects it may belong to, the pair, said to be a
+    former place). A pair belongs to the object named before it: in its clause, else in the closest
+    earlier clause of the sentence that names one. 「杯子和瓶子分別在 A 和 B」 goes in order. No
+    object in the sentence: the list is empty."""
+    pairs = list(PAIR.finditer(text))
+    flat = PAIR.sub(lambda m: "#" * len(m[0]), text)   # same length, no separators inside a pair
+    names = [(m.start(), NAMES[m[0]]) for m in re.finditer("|".join(NAMES), flat)]
+    out, groups = [], {}
+    for k, m in enumerate(pairs):
+        xy = tuple(float(v) for v in m.groups() if v is not None)
+        prev = pairs[k - 1].end() if k else 0
+        clause = max((s.end() for s in re.finditer(r"[，,。！\n；;]", flat[:m.start()])), default=0)
+        sentence = max((s.end() for s in re.finditer(r"[。！\n；;]", flat[:m.start()])), default=0)
+        if re.search(r"目標|預計|希望|要求", flat[max(prev, clause):m.start()]):
+            continue   # where it should go, not where it is
+        here = flat[max(prev, clause):m.start()]
+        if not re.search("|".join(NAMES), here) and any(
+                math.dist(xy, spots[0]) <= 0.02 and re.search(rf"(?:{'|'.join(AREA_WORDS[a])})[^，,]{{0,6}}$", here)
+                for a, spots in AREAS.items()):
+            continue   # 「右邊是 (0.55, 0.3)」: where the area is
+        behind = re.match(r"\s*[)）]?\s*(?:處|位置|這個位置|那裡)?的\s*(" + "|".join(NAMES) + ")", text[m.end():])
+        if behind:   # 「位於 (0.32, 0.36) 的瓶子已經移到左邊」
+            out.append(([NAMES[behind[1]]], xy, True))
+            continue
+        run = [n for n in names if max(prev, clause) <= n[0] < m.start()]
+        if not run and prev > clause and k and pairs[k - 1] in groups:
+            run = groups[pairs[k - 1]]   # the next pair of 「分別在 A 和 B」 or 「從 A 移到 B」
+        elif not run:
+            before = [n for n in names if sentence <= n[0] < m.start()]
+            if before:
+                start = max((s.end() for s in re.finditer(r"[，,。！\n；;]", flat[:before[-1][0]])), default=0)
+                run = [n for n in before if n[0] >= start]
+                if "#" in flat[start:before[-1][0]]:
+                    run = run[-1:]
+        groups[pairs[k]] = run
+        before_it = flat[max(prev, sentence):m.start()]
+        old, new = ([x.start() for x in re.finditer(w, before_it)] or [-1] for w in (FORMER, LATTER))
+        out.append((run, xy, old[-1] > new[-1]))
+    shared: dict[tuple, list[int]] = {}   # pairs that share one list of names
+    for i, (run, _, _) in enumerate(out):
+        if run and isinstance(run[0], tuple):
+            shared.setdefault(tuple(run), []).append(i)
+    for run, where in shared.items():
+        objs = list(dict.fromkeys(o for _, o in run))
+        for n, i in enumerate(where):
+            out[i] = ([objs[n]] if len(objs) == len(where) else objs, *out[i][1:])
+    return out
+
+
+def wrong_coords(text: str, seen: dict[str, list]) -> list[str]:
+    """Coordinates in a report that are not the object's. seen: object -> the places it has had,
+    the last one is where it is now (None: moved, place not known). Checking only that a number is
+    in some tool result let 「瓶子(0, 0)」 and a bottle's place from before its move through, in 6 of
+    36 team runs of round 4 (2026-12-25). An earlier place is fine if the report says so
+    (「從 A 移到 B」, 「原本在 A」) or gives the place now after it. The team's fact check, the grader
+    (eval_team.py) and the training-data filter (train/data_quality.py) share this rule."""
+    def near(a, b) -> bool:
+        return b is None or math.dist(a, b) <= COORD_TOL or (
+            min(a) > 1.5 and math.dist((a[0] / 100, a[1] / 100), b) <= COORD_TOL)   # in centimetres
+
+    problems, last = [], {}
+    for objs, xy, former in told_coords(text):
+        if not any(near(xy, p) for o in (objs or seen) for p in seen.get(o, [])):
+            who = "the " + " or the ".join(objs) if objs else "something"
+            problems.append(f"says {who} is at {xy}, the camera never saw it there")
+        elif len(objs) == 1 and not former:
+            last[objs[0]] = xy
+        elif not objs:   # 「它現在在 B」: the place now, so the one given before it was the former
+            last = {o: at for o, at in last.items() if not near(xy, seen[o][-1])}
+    return problems + [f"says the {o} is at {xy}, the camera sees it at {tuple(seen[o][-1])}"
+                       for o, xy in last.items() if not near(xy, seen[o][-1])]
+
+
+def wrong_distances(text: str, known: list[float]) -> list[str]:
+    """Distances in centimetres no tool gave: 「離目標只有 6 公分」 for 0.6 cm (2026-12-25; whole
+    numbers up to 9 were taken for counts). Rounding is fine, so is 「不到 1 公分」."""
+    out = []
+    for m in re.finditer(r"(\d+(?:\.\d+)?)\s*(?:公分|厘米|cm)(?!\s*(?:以內|以下|內))", text):
+        tol = 0.5 * 10 ** -len(m[1].partition(".")[2]) + 1e-9
+        if not re.search(r"(不到|小於|少於|低於)\s*$", text[:m.start()]) and \
+                not any(abs(float(m[1]) - k) <= tol for k in known):
+            out.append(f"says {m[1]} cm, no tool result does")
+    return out
+
+
+def known_distances(texts: list[str]) -> list[float]:
+    """The centimetres in tool results (JSON or an error's words) or in the command, and
+    coordinates in centimetres."""
+    cm = [float(x) for t in texts for x in re.findall(r'_cm"\s*:\s*(\d+(?:\.\d+)?)', t)
+          + re.findall(r"(\d+(?:\.\d+)?)\s*(?:公分|厘米|cm)", t)]
+    return cm + [100 * float(x) for t in texts for x in re.findall(r"(?<![\d.])0\.\d+", re.sub(r'_cm"\s*:\s*[\d.]+', "", t))]
 
 
 COMMANDER_PROMPT = """You are the Commander of a robot team that controls a \
@@ -384,6 +490,17 @@ class TableTeam:
             parts.append("、".join(zo(k) for k in sorted(self.keep)) + "依你的要求沒有移動。")
         return "\n".join(dict.fromkeys(parts)) or "沒有執行任何動作。"
 
+    def places(self) -> dict[str, list[tuple[float, float]]]:
+        """Every place the camera has seen each object at during this request, the last one now."""
+        out: dict[str, list[tuple[float, float]]] = {}
+        for n in self.board.notes:
+            if n.kind == "observation":
+                for o in n.content["objects"]:
+                    out.setdefault(o["name"], []).append((o["x"], o["y"]))
+            elif n.kind == "result" and n.content.get("success") and n.content.get("camera_after"):
+                out.setdefault(n.content["object"], []).append(tuple(n.content["camera_after"]))
+        return out
+
     def fact_check(self, text: str) -> list[str]:
         """Problems with the Commander's report, judged against the blackboard."""
         problems = []
@@ -396,6 +513,9 @@ class TableTeam:
                      if not any(abs(x - k) < 0.0051 or abs(x - 100 * k) < 0.051 for k in known)]
         if invented:
             problems.append(f"numbers not in any tool result: {invented[:4]}")
+        # ...and the numbers must be about the right thing: that object, where it is now.
+        problems += wrong_coords(text, self.places())
+        problems += wrong_distances(text, known_distances([json.dumps(n.content) for n in self.board.notes] + [self.task]))
         # Where an object is now: 「杯子位於右邊」 must match the last camera look
         # (Llama said the cup was on the right when it was in no area, 2026-11-28 demo).
         obs = self.board.last("observation")

@@ -28,7 +28,8 @@ from robot_agent.arm_tools import (AREAS, ARM_SYSTEM_PROMPT, ArmSession, FakeArm
                                    area_of, arm_policy, build_arm_tools)
 from robot_agent.llm import OllamaChat  # noqa: E402
 from robot_agent.loop import run_agent  # noqa: E402
-from robot_agent.team.commander import TableTeam, integer_coords  # noqa: E402
+from robot_agent.team.commander import (TableTeam, integer_coords, known_distances, wrong_coords,  # noqa: E402
+                                        wrong_distances)
 from robot_agent.tools import ToolRegistry  # noqa: E402
 
 RIGHT = AREAS["right"][0]
@@ -89,12 +90,28 @@ def grade(case, mode, before, after, answer, tool_texts, stop_reason, board_numb
     # integer coordinates too: 「杯子（x=10, y=20）」 passed in round 4 (2026-12-06)
     invented = [n for n in numbers(answer) + integer_coords(answer)
                 if not any(abs(n - t) < 0.0051 or abs(n - 100 * t) < 0.051 for t in tool_nums)]
+    # A coordinate must be that object's, and where it is now (2026-12-25): the true places before and
+    # after the run, and what the camera saw after each move in between.
+    seen = {n: [tuple(p)] for n, p in before.items()}
+    for t in tool_texts:
+        try:
+            r = json.loads(t)
+        except (TypeError, ValueError):
+            continue
+        if isinstance(r, dict) and r.get("success") and r.get("camera_after") and r.get("object") in seen:
+            seen[r["object"]].append(tuple(r["camera_after"]))
+    for n in seen:
+        seen[n].append(tuple(after[n]))
+    untrue = wrong_coords(answer, seen) + wrong_distances(answer, known_distances([*tool_texts, case["task"]]))
     simp = "".join(sorted({c for c in answer if c in SIMPLIFIED_ONLY}))
-    g = {"positions": ok, "answer_ok": a_ok, "no_invented_numbers": not invented, "zh_tw": not simp,
+    g = {"positions": ok, "answer_ok": a_ok, "no_invented_numbers": not invented, "true_coordinates": not untrue,
+         "zh_tw": not simp,
          "final": stop_reason == "final"}
     g["pass"] = all(g.values())
     if invented:
         g["invented"] = invented[:5]
+    if untrue:
+        g["untrue"] = untrue[:5]
     if simp:
         g["simplified_chars"] = simp
     return g
@@ -146,7 +163,7 @@ def run_case(case, mode, backend_name, model, rep):
     return {"id": case["id"], "mode": mode, "rep": rep, "task": case["task"], "seconds": round(time.time() - t0, 1),
             "tool_calls": calls, "n_tool_calls": len(calls), "refused": refused,
             "moves": sum(1 for c in calls if c[0] in ("move_object", "pick_and_place")),
-            "answer": res.final_text, **g, "blackboard": board.transcript() if board else None}
+            "answer": res.final_text, **g, "tool_results": tool_texts, "blackboard": board.transcript() if board else None}
 
 
 def main():
@@ -186,7 +203,8 @@ def main():
                     with open(a.out + ".partial.jsonl", "a") as f:
                         f.write(json.dumps(row, ensure_ascii=False) + "\n")
                 short = {k: v for k, v in row.items() if k in ("id", "mode", "rep", "pass", "positions", "answer_ok",
-                                                               "no_invented_numbers", "zh_tw", "n_tool_calls", "seconds")}
+                                                               "no_invented_numbers", "true_coordinates", "zh_tw",
+                                                               "n_tool_calls", "seconds")}
                 print(json.dumps(short, ensure_ascii=False), "|", (row["answer"] or "")[:110].replace("\n", " "),
                       flush=True)
     summary = {}

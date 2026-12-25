@@ -472,3 +472,72 @@ def test_cannot_move_counts_for_the_object_it_is_said_of():
                   "杯子在左邊，瓶子在右邊，兩個都不能移動。"):
         assert any("says the bottle could not move" in p for p in t.fact_check(wrong)), wrong
 
+
+
+# Where the bottle was, then where it is after its move; the cup never moved.
+SEEN = {"cup": [(0.4555, 0.4741)], "bottle": [(0.3187, 0.3561), (0.3797, 0.6204)]}
+
+
+def test_coordinates_must_be_the_objects_own_and_current():
+    # Round 4 (2026-12-25): 「瓶子(0, 0)」 and the bottle's place from before its move passed the
+    # fact check and the grader in 6 of 36 team runs of set 4: each number had been in some result.
+    from robot_agent.team.commander import wrong_coords
+    for text in ("瓶子已經在左邊了，無法移動。\n\n觀察桌面：瓶子(0, 0)\n\n請問瓶子在哪裡？",
+                 "杯子現在在 (0.4555, 0.4741)，瓶子現在在 (0.3187, 0.3561)。瓶子被成功移到左邊。",
+                 "杯子在 (0.4555, 0.4741)，瓶子在 (0.3187, 0.3561)。瓶子被移到左邊，成功。",
+                 "瓶子的 x 座標是 0.3187，y 座標是 0.3561。",
+                 "瓶子在左邊，x=0.3187，y=0.3561。",
+                 "瓶子（x: 0.32, y: 0.36）",
+                 "杯子和瓶子分別在 (0.3797, 0.6204) 和 (0.4555, 0.4741)。",
+                 "瓶子從 (0.3187, 0.3561) 移到 (0.4555, 0.4741)。",
+                 "桌上有兩樣東西，位置是 (0, 0)。"):
+        assert wrong_coords(text, SEEN), text
+
+
+def test_right_and_former_coordinates_are_fine():
+    from robot_agent.team.commander import wrong_coords
+    for text in ("杯子在 (0.4555, 0.4741)，瓶子被移到左邊。",
+                 "瓶子從 (0.319, 0.356) 移到 (0.380, 0.620)。",
+                 "瓶子從靠近機器人的地方移到左邊 (0.38, 0.62)。",
+                 "瓶子原本在 (0.3187, 0.3561)，已經移到左邊。",
+                 "位於 (0.3187, 0.3561) 的瓶子已經移到左邊。",
+                 "杯子和瓶子分別在 (0.4555, 0.4741) 和 (0.3797, 0.6204)。",
+                 "桌上：瓶子（0.377, 0.623，左邊）、杯子（0.457, 0.470，中間）。",
+                 "杯子位於 (0.4555, 0.4741)，瓶子位於 (0.3187, 0.3561)。瓶子被移到左邊。瓶子現在位於左邊，約為 (0.3763, 0.6249)。",
+                 "瓶子已經移到左邊。現在的位置是 (0.38, 0.62)。",
+                 "杯子在中間，x=0.4555，y=0.4741。瓶子在左邊，x座標是0.3797，y座標是0.6204。",
+                 "瓶子的初始位置是（0.3187, 0.3561），已經移到左邊。",
+                 # a new sentence that names nothing may be about either object
+                 "瓶子被移到左邊\n杯子沒有被移動\n攝影機看到的位置：(0.3797, 0.6204)",
+                 "目前瓶子在 (0.3187, 0.3561)，我把它放到左邊了。它現在在 (0.3787, 0.6202)。",
+                 "瓶子在左邊，x=37.97 公分，y=62.04 公分。",
+                 # where an area is, not where the bottle is
+                 "瓶子不能移到右邊，但右邊是 (0.55, 0.3)。", "你要求把瓶子移到右邊，右邊的位置在 (0.55, 0.30)。",
+                 "移動了 1 次，約 25 秒，桌上有 2 樣東西。", ""):
+        assert wrong_coords(text, SEEN) == [], text
+    assert wrong_coords("瓶子不能移到右邊，它在 (0.55, 0.3)。", SEEN)
+
+
+def test_fact_check_replaces_a_wrong_coordinate():
+    t = team({"cup": AREAS["left"][0], "bottle": AREAS["center"][0]}, "瓶子要擺在正中央喔")
+    t.observe_table()
+    t.observe_table()   # the second look has moved_since_last_look_cm, so 0.0 is a known number
+    assert any("the bottle" in p for p in t.fact_check("瓶子已經在中間了。\n\n觀察桌面：瓶子(0, 0)"))
+    t = team({"cup": AREAS["center"][0], "bottle": AREAS["near_robot"][0]}, "把瓶子移到左邊")
+    t.observe_table()
+    old = t.tracker.positions()["bottle"]
+    assert t.predict_move("bottle", "left")["feasible"] and t.move_object("bottle", "left")["success"]
+    new = t.tracker.positions()["bottle"]
+    said = "瓶子被成功移到左邊，瓶子現在在 ({:.4f}, {:.4f})。"
+    assert any("the bottle" in p for p in t.fact_check(said.format(*old)))
+    assert t.fact_check(said.format(*new)) == []
+    assert t.fact_check(t.fact_report()) == []   # the report written by code passes its own check
+
+
+def test_distances_must_match_the_tool():
+    # Round 4: 「離目標只有 6 公分」 for distance_from_target_cm 0.6, and 「1公分」 for 0.1
+    from robot_agent.team.commander import wrong_distances
+    assert wrong_distances("它離目標只有 6 公分。", [0.6]) and wrong_distances("離目標只有1公分", [0.1])
+    for text, known in (("離目標 0.6 公分", [0.6]), ("離目標只有1.3公分", [1.3]), ("約 1 公分", [1.3]),
+                        ("誤差不到 1 公分", [0.1]), ("移到左邊了", [])):
+        assert wrong_distances(text, known) == [], text

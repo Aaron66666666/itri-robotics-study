@@ -229,7 +229,7 @@ def test_numbers_no_tool_gave_are_dropped():
     look = (call("observe_table"), result({"objects": [{"name": "bottle", "x": 0.5663, "y": 0.313}], "count": 1}))
     # (the bottle is in no area, and a "where" answer has to say so since 2026-12-15)
     bad = _final("瓶子在哪裡", "瓶子 (x: 10, y: 20)，不在任何區域。", *look)
-    assert quality_flags(bad, "where", "team", on_table={"bottle"}) == {"invented_number"}
+    assert quality_flags(bad, "where", "team", on_table={"bottle"}) == {"invented_number", "wrong_coordinate"}
     assert "invented_number" in DROP_FLAGS
     # rounded camera numbers, a count, list markers and a percentage of a probability are fine
     ok = _final("瓶子在哪裡", "1. 瓶子在 (0.57, 0.313)，不在任何區域，桌上有 1 個物體。\n2. 成功率約 95%。", *look,
@@ -543,3 +543,42 @@ def test_outside_every_area_is_no_reason_not_to_move():
     assert "false_unmovable" not in flags(good)
     assert "false_unmovable" not in flags(good + "注意：只有這些物體可以被移動，只能移到這些區域。")
 
+
+
+def test_a_coordinate_must_be_where_the_object_is():
+    # 2026-12-25: round 4's training data had 29 answers with 「瓶子(0, 0)」 and some that gave a
+    # moved object's old place as if it were still there.
+    from data_quality import DROP_FLAGS
+    look = result({"count": 2, "objects": [{"name": "cup", "x": 0.4555, "y": 0.4741, "area": "center", "moved_since_last_look_cm": 0.0},
+                                           {"name": "bottle", "x": 0.3187, "y": 0.3561, "area": "near_robot"}]})
+    moved = result({"success": True, "object": "bottle", "from": [0.319, 0.356], "camera_after": [0.3763, 0.6249],
+                    "area_after": "left", "distance_from_target_cm": 0.6})
+
+    def flags(answer, *steps):
+        msgs = [{"role": "system", "content": "s"}, {"role": "user", "content": "把瓶子移到左邊"}, *steps,
+                {"role": "assistant", "content": answer}]
+        return quality_flags(msgs, "move", "team", on_table={"cup", "bottle"})
+    move = (call("observe_table"), look, call("move_object", object="bottle", area="left"), moved)
+    assert "wrong_coordinate" in DROP_FLAGS
+    assert "wrong_coordinate" in flags("瓶子已經在機器人附近。\n\n觀察桌面：瓶子(0, 0)", call("observe_table"), look)
+    assert "wrong_coordinate" in flags("瓶子在 (0.3187, 0.3561)。瓶子被移到左邊，成功。", *move)
+    assert "wrong_coordinate" in flags("瓶子被移到左邊，離目標只有 6 公分。", *move)
+    for right in ("瓶子從 (0.3187, 0.3561) 移到 (0.3763, 0.6249)。", "瓶子被移到左邊，離目標 0.6 公分。"):
+        assert "wrong_coordinate" not in flags(right, *move), right
+    # A move the Supervisor did has no coordinates; the look after it does, an earlier one is old.
+    sup = {"role": "user", "content": "（系統提醒：Supervisor 已經依 Predictor 的判斷完成：bottle -> left。）"}
+    assert "wrong_coordinate" not in flags("瓶子在左邊，(0.38, 0.62)。", call("observe_table"), look, sup)
+    # The single agent asked to put something where it already is gets only its position.
+    there = (call("pick_and_place", object="bottle", area="left"),
+             result({"success": True, "object": "bottle", "area": "left", "note": "already in that area, not moved",
+                     "position": [0.3986, 0.6233]}))
+    assert "wrong_coordinate" not in flags("瓶子現在的位置：左邊（0.3986, 0.6233）", *there)
+    assert "wrong_coordinate" in flags("瓶子現在的位置：左邊（0.5986, 0.6233）", *there)
+    # Without a look, the only places known are the ones in an error or where it was picked up.
+    far = (call("pick_and_place", object="cup", area="left"),
+           result({"error": "cup at (0.619, 0.610) is out of the arm's reach"}))
+    assert "wrong_coordinate" not in flags("馬克杯現在在 (0.619, 0.610)，機器人搆不到。", *far)
+    assert "wrong_coordinate" in flags("馬克杯現在在 (0.419, 0.610)，機器人搆不到。", *far)
+    only = (call("pick_and_place", object="bottle", area="left"), moved)
+    assert "wrong_coordinate" not in flags("我們將瓶子從 (0.319, 0.356) 移動到左邊 (0.3763, 0.6249)。", *only)
+    assert "wrong_coordinate" in flags("瓶子移到左邊了。杯子目前位於中間，(0.319, 0.356)。", *only)   # the bottle's old place

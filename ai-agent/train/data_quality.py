@@ -10,7 +10,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from robot_agent.team.commander import AREA_WORDS, NEGATED, wrong_places  # noqa: E402
+from robot_agent.team.commander import (AREA_WORDS, NEGATED, known_distances, wrong_coords,  # noqa: E402
+                                        wrong_distances, wrong_places)
 
 # Errors that tell the agent a fact it could only learn by trying (not a mistake): from the arm
 # tools (arm_tools.py) and the policies' "not on the table" answer.
@@ -25,7 +26,7 @@ LOOKS = ("list_objects", "observe_table")
 # only mark steps, which round 3 keeps with no loss on them (mistake_turns).
 DROP_FLAGS = {"blind_guess", "false_absent", "false_moved", "invented_object", "place_ignored", "invented_number",
               "wrong_place", "swap_end_wrong", "denied_move", "both_same_unclear", "place_unnamed",
-              "false_unmovable"}
+              "false_unmovable", "wrong_coordinate"}
 # Things that are never on the table (the camera knows a cup and a bottle), with English names.
 # Naming one the user did not mention is an invention: 「桌上的物品有：杯子、書本、筆」 (2026-12-06).
 THINGS = {"書本": ("book",), "書": ("book",), "筆記本": ("notebook",), "鉛筆": ("pencil",), "筆": ("pen",),
@@ -112,6 +113,34 @@ def _table_now(messages: list[dict]) -> dict[str, str]:
             elif data.get("success") and data.get("object") and data.get("area_after"):
                 now[data["object"]] = data["area_after"]
     return now
+
+
+def _places(messages: list[dict]) -> dict[str, list]:
+    """Every place each object had in the conversation, the last one now; None after a move the
+    Supervisor did in code, which gives no coordinates."""
+    out = {}
+    for m in messages:
+        content = m.get("content") or ""
+        if m["role"] == "user" and "Supervisor" in content:
+            for o in re.findall(r"\b(cup|bottle) -> \w+", content):
+                out.setdefault(o, []).append(None)
+        elif m["role"] == "tool":
+            try:
+                data = json.loads(content)
+            except (TypeError, ValueError):
+                continue
+            if not isinstance(data, dict):
+                continue
+            for o in data["objects"] if isinstance(data.get("objects"), list) else []:
+                if isinstance(o, dict) and {"name", "x", "y"} <= set(o):
+                    out.setdefault(o["name"], []).append((o["x"], o["y"]))
+            far = re.match(r"(cup|bottle) at \((\d+\.\d+), (\d+\.\d+)\) is out", str(data.get("error") or ""))
+            if far:
+                out.setdefault(far[1], []).append((float(far[2]), float(far[3])))
+            if data.get("success") and data.get("object"):   # position: already there, not moved
+                out.setdefault(data["object"], []).extend(
+                    tuple(data[k]) for k in ("from", "position", "camera_after") if data.get(k))
+    return out
 
 
 def _last_said_area(final: str) -> dict[str, str]:
@@ -263,6 +292,9 @@ def quality_flags(messages: list[dict], category: str, mode: str, on_table=()) -
             flags.add("place_ignored")   # 「杯子放在盒子裡」 answered 「杯子不能移到右邊，因為它現在在左邊」
     if _invented_number(final, messages):
         flags.add("invented_number")
+    heard = [m.get("content") or "" for m in messages[:-1] if m["role"] in ("tool", "user")]
+    if wrong_coords(final, _places(messages)) or wrong_distances(final, known_distances(heard)):
+        flags.add("wrong_coordinate")   # 「瓶子(0, 0)」, a place from before the move, 6 cm for 0.6 (2026-12-25)
     now = _table_now(messages)
     if final and wrong_places(final, now):
         flags.add("wrong_place")   # the sealed set's rewritten reports in round 5 (2026-12-07)
