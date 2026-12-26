@@ -582,3 +582,34 @@ def test_a_coordinate_must_be_where_the_object_is():
     only = (call("pick_and_place", object="bottle", area="left"), moved)
     assert "wrong_coordinate" not in flags("我們將瓶子從 (0.319, 0.356) 移動到左邊 (0.3763, 0.6249)。", *only)
     assert "wrong_coordinate" in flags("瓶子移到左邊了。杯子目前位於中間，(0.319, 0.356)。", *only)   # the bottle's old place
+
+
+def test_replies_that_ask_back_or_misstate_the_request_are_dropped():
+    # 2026-12-27: round 5 passed every target, but 13 of its 108 team replies asked the user where
+    # the object is right after saying it, and 818 team conversations in its training data do too.
+    from data_quality import DROP_FLAGS
+    look = result({"count": 2, "objects": [{"name": "cup", "x": 0.4555, "y": 0.4741, "area": "center"},
+                                           {"name": "bottle", "x": 0.3187, "y": 0.3561, "area": "near_robot"}]})
+
+    def flags(task, answer):
+        msgs = [{"role": "system", "content": "s"}, {"role": "user", "content": task}, call("observe_table"), look,
+                {"role": "assistant", "content": answer}]
+        return quality_flags(msgs, "move", "team", on_table={"cup", "bottle"})
+    new = {"asks_where", "cannot_when_there", "invented_request"}
+    assert new <= DROP_FLAGS
+    stay = "把杯子放到中間"
+    for bad in ("杯子在中間。\n\n請問杯子在哪裡？", "杯子已經在中間了。請問馬克杯現在在哪裡？"):
+        assert "asks_where" in flags(stay, bad), bad
+    for bad in ("杯子已經在中間了，無法移動。", "杯子已經在中間了，所以不能再移動。"):
+        assert "cannot_when_there" in flags(stay, bad), bad
+    assert "invented_request" in flags(stay, "你要求把杯子放到中間。然後你要求把瓶子移到左邊，但瓶子在機器人旁邊。")
+    # Fine: a real question to the user, a real reason, and requests that were made.
+    for task, good in ((stay, "杯子已經在中間，不需要移動。"),
+                       (stay, "杯子已經在中間了，沒有移動。請問要移到其他地方嗎？"),
+                       ("把瓶子放到中間", "杯子已經在中間了，無法移動瓶子到那裡。"),
+                       ("把杯子放到中間，再把瓶子放到左邊", "你要求把杯子放到中間，然後你要求把瓶子移到左邊。"),
+                       ("把兩個東西都放到中間", "你要求把杯子放到中間，然後你要求把瓶子也放到中間。"),
+                       ("把機器人旁邊的東西放到左邊", "你要求把瓶子移到左邊。"),
+                       ("交換它們的位置", "你要求把杯子移到機器人旁邊，然後你要求把瓶子移到中間。"),
+                       ("杯子在哪裡？", "你要求知道杯子在哪裡。杯子在中間。")):
+        assert not new & flags(task, good), (task, good)

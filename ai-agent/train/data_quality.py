@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from robot_agent.arm_tools import ALL_OBJECTS, SWAP, mentioned, place_refs  # noqa: E402
 from robot_agent.team.commander import (AREA_WORDS, NEGATED, known_distances, wrong_coords,  # noqa: E402
                                         wrong_distances, wrong_places)
 
@@ -26,7 +27,7 @@ LOOKS = ("list_objects", "observe_table")
 # only mark steps, which round 3 keeps with no loss on them (mistake_turns).
 DROP_FLAGS = {"blind_guess", "false_absent", "false_moved", "invented_object", "place_ignored", "invented_number",
               "wrong_place", "swap_end_wrong", "denied_move", "both_same_unclear", "place_unnamed",
-              "false_unmovable", "wrong_coordinate"}
+              "false_unmovable", "wrong_coordinate", "asks_where", "cannot_when_there", "invented_request"}
 # Things that are never on the table (the camera knows a cup and a bottle), with English names.
 # Naming one the user did not mention is an invention: 「桌上的物品有：杯子、書本、筆」 (2026-12-06).
 THINGS = {"書本": ("book",), "書": ("book",), "筆記本": ("notebook",), "鉛筆": ("pencil",), "筆": ("pen",),
@@ -44,6 +45,12 @@ NO_AREA = r"不在任何|不屬於任何|沒有在任何|不在.{0,8}區域|沒�
 # 「瓶子被移到右邊」「杯子已經放到左邊」「瓶子移到了中間」: a reply saying an object was moved.
 # A quoted request (「你要求把杯子放到中間」) has none of 被/已/成功/了, so it does not count.
 _VERB = r"(?:移動|移|放|搬|擺|挪|送)"
+_ANY = "|".join(z for zs in ZH.values() for z in zs)
+# Bad habits the grader does not see (2026-12-27): 「杯子在中間。請問杯子在哪裡？」 asks the user what
+# the camera just answered; 「已經在中間了，無法移動」 gives a wrong reason (no move was needed), but
+# 「…，無法移動瓶子」 is about the other object.
+ASKS_WHERE = rf"請問[^。？?\n]{{0,3}}(?:{_ANY})[^。？?\n]{{0,4}}(?:在哪|在何處)"
+CANNOT_WHEN_THERE = r"已經在[^。\n]{0,14}[，,]?(?:所以)?(?:無法|不能)(?:再|被)*移動(?=[。，,；;\s]|$)"
 CLAIM = rf"(?:(?:已經|已)?被|已經成功|已經|已|成功地?){_VERB}(?:到|至)|{_VERB}到了"
 
 
@@ -218,6 +225,17 @@ def _place_unnamed(final: str, task: str, category: str, now: dict[str, str]) ->
     return False
 
 
+def _invented_request(final: str, task: str) -> bool:
+    """「然後你要求把瓶子拿到左邊」 when the user only asked for the cup."""
+    if re.search(ALL_OBJECTS, task, re.I) or re.search(SWAP, task, re.I) or place_refs(task):
+        return False
+    asked = mentioned(task)[0]
+    if not asked:
+        return False   # 「那個東西」: which one it means is not in the text
+    said = {m.group(1) for m in re.finditer(rf"你(?:又|也|還|再)?(?:要求|希望|想)(?:我)?(?:把|將)({_ANY})", final)}
+    return any(o not in asked for o, zs in ZH.items() if said & set(zs))
+
+
 def look_first(messages: list[dict]) -> list[dict]:
     """The same conversation with every call after a look at the table in a later reply, so that it
     is chosen after the look's result; the second of two looks in a row replaces the first.
@@ -295,6 +313,12 @@ def quality_flags(messages: list[dict], category: str, mode: str, on_table=()) -
     heard = [m.get("content") or "" for m in messages[:-1] if m["role"] in ("tool", "user")]
     if wrong_coords(final, _places(messages)) or wrong_distances(final, known_distances(heard)):
         flags.add("wrong_coordinate")   # 「瓶子(0, 0)」, a place from before the move, 6 cm for 0.6 (2026-12-25)
+    if re.search(ASKS_WHERE, final):
+        flags.add("asks_where")
+    if re.search(CANNOT_WHEN_THERE, final):
+        flags.add("cannot_when_there")
+    if _invented_request(final, task):
+        flags.add("invented_request")
     now = _table_now(messages)
     if final and wrong_places(final, now):
         flags.add("wrong_place")   # the sealed set's rewritten reports in round 5 (2026-12-07)
