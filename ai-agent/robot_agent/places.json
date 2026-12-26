@@ -1,0 +1,6 @@
+[
+ {"id": "workbench", "zh": ["工作桌", "工作台", "桌子"], "en": ["workbench", "work table", "table"], "x": 3.0, "y": 2.5, "yaw": 0.0},
+ {"id": "shelf", "zh": ["貨架", "架子"], "en": ["shelf", "shelves", "rack"], "x": -3.0, "y": 2.5, "yaw": 3.14},
+ {"id": "door", "zh": ["門口", "大門"], "en": ["door", "entrance"], "x": 3.0, "y": -2.5, "yaw": 0.0},
+ {"id": "charger", "zh": ["充電站", "充電座", "充電"], "en": ["charging station", "charger", "charging dock"], "x": -3.0, "y": -2.5, "yaw": 3.14}
+]

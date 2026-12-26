@@ -1,0 +1,255 @@
+"""Tools for language control of the self-driving vehicle (stage 1 of docs/plan_vehicle.md).
+
+The agent can ask which places there are (list_places), drive to one (go_to) and stop.
+Places are data (places.json), never named in the prompt or the code, so that a new place
+in the scene needs only a new entry. The coordinates are parking spots, not the objects;
+those in places.json are placeholders until the user's Gazebo scene exists.
+
+FakeVehicle is an in-memory vehicle for tests and training data (no ROS, no GPU). The Nav2
+backend comes later with the same interface.
+
+Rules that must hold are enforced in code (vehicle_policy), not only in the prompt: only
+places on the list, only places the user asked for, never one the user ruled out, no
+driving for a question or a "stop". The language model never sends speeds.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import random
+import re
+from dataclasses import dataclass
+from pathlib import Path
+
+from .tools import Tool
+
+AT_RADIUS = 0.5       # m; the vehicle is "at" a place within this distance of its parking spot
+ARRIVAL_ERROR = 0.34  # m; the largest arrival error measured with Nav2 (2026-11-28, 0.20-0.34 m)
+
+
+@dataclass(frozen=True)
+class Place:
+    id: str
+    zh: tuple[str, ...]      # Chinese names, the first one is shown to the model
+    en: tuple[str, ...]
+    x: float
+    y: float
+    yaw: float = 0.0
+
+
+def load_places(path) -> tuple[Place, ...]:
+    rows = json.loads(Path(path).read_text(encoding="utf-8"))
+    places = tuple(Place(r["id"], tuple(r["zh"]), tuple(r.get("en", ())), float(r["x"]), float(r["y"]),
+                         float(r.get("yaw", 0.0))) for r in rows)
+    names = [n for p in places for n in (*p.zh, *(e.lower() for e in p.en))]
+    if not places or any(not p.zh for p in places):
+        raise ValueError(f"{path}: needs at least one place, each with a Chinese name")
+    if len({p.id for p in places}) != len(places) or len(set(names)) != len(names):
+        raise ValueError(f"{path}: two places share an id or a name")
+    return places
+
+
+DEFAULT_PLACES = load_places(Path(__file__).with_name("places.json"))
+
+
+class FakeVehicle:
+    """In-memory vehicle: a drive ends within the arrival error measured with Nav2.
+    unreachable: places the planner finds no path to, to test error handling."""
+
+    def __init__(self, places=DEFAULT_PLACES, start=(0.0, 0.0, 0.0), seed: int = 0,
+                 unreachable=(), moving_to: str | None = None):
+        self.places = {p.id: p for p in places}
+        self.x, self.y, self.yaw = start
+        self.rng = random.Random(seed)
+        self.unreachable = set(unreachable)
+        self.moving_to = moving_to
+        self.trips: list[str] = []
+
+    def pose(self) -> tuple[float, float, float]:
+        return self.x, self.y, self.yaw
+
+    def drive(self, place: Place) -> tuple[bool, str]:
+        self.moving_to = None
+        if place.id in self.unreachable:
+            return False, "the planner found no path"
+        r, a = self.rng.uniform(0.0, ARRIVAL_ERROR), self.rng.uniform(-math.pi, math.pi)
+        self.x, self.y, self.yaw = place.x + r * math.cos(a), place.y + r * math.sin(a), place.yaw
+        self.trips.append(place.id)
+        return True, "ok"
+
+    def stop(self) -> None:
+        self.moving_to = None
+
+
+class VehicleSession:
+    """Tool functions over a backend (FakeVehicle or, later, Nav2)."""
+
+    def __init__(self, backend):
+        self.backend = backend
+
+    @property
+    def places(self) -> dict[str, Place]:
+        return self.backend.places
+
+    def _distance(self, p: Place) -> float:
+        x, y, _ = self.backend.pose()
+        return math.hypot(p.x - x, p.y - y)
+
+    def at(self) -> str:
+        near = min(self.places.values(), key=self._distance)
+        return near.id if self._distance(near) <= AT_RADIUS else "none"
+
+    def list_places(self) -> dict:
+        x, y, _ = self.backend.pose()
+        return {
+            "vehicle": {"x": round(x, 2), "y": round(y, 2), "at": self.at(),
+                        "moving_to": self.backend.moving_to or "none"},
+            "places": [{"id": p.id, "name": p.zh[0], "x": p.x, "y": p.y, "distance_m": round(self._distance(p), 1)}
+                       for p in self.places.values()],
+            "note": "Positions are parking spots on the map (metres); distances are straight lines. "
+                    "The vehicle can only drive to these places.",
+        }
+
+    def go_to(self, place: str) -> dict:
+        p = self.places.get(place)
+        if p is None:
+            return {"error": f"there is no place '{place}'; the places are {', '.join(self.places)}"}
+        if self.at() == place:
+            self.backend.stop()
+            return {"success": True, "place": place, "at": place, "note": "already there, not moved"}
+        ok, message = self.backend.drive(p)
+        out = {"success": ok and self.at() == place, "place": place, "at": self.at(),
+               "distance_from_target_m": round(self._distance(p), 2)}
+        if not ok:
+            out["error"] = message
+        return out
+
+    def stop(self) -> dict:
+        was = self.backend.moving_to or "none"
+        self.backend.stop()
+        x, y, _ = self.backend.pose()
+        return {"stopped": True, "was_moving_to": was, "x": round(x, 2), "y": round(y, 2), "at": self.at()}
+
+
+CLAUSE = r"[，。,.;；、！!？?\n]|然後|接著|再|\bbut\b|\bthen\b|\band\b"
+GO = (r"去|到|開|回|前往|移動|走|停在|停靠|靠近|過來|該充電|在.{1,8}等|"
+      r"\b(?:go|drive|move|head|return|park|come|get|take|bring|stop at)\b")
+QUESTION = (r"多遠|多久|幾公尺|在哪|哪裡|哪些|哪個|到.{0,8}了(?:嗎|沒)|在.{1,8}嗎|"
+            r"\b(?:how far|how long|where|which|what)\b|^\s*(?:is|are|was|did|has)\b")
+# 「可不可以」「要不要」 ask for something; 「不可以」「不要」 rule it out.
+NOT = (r"(?<!要)不要|不准|(?<!可)不可以|(?<!想)不想|(?<!用)不用|(?<!去)不去|不是|(?<!特)別(?![的人])|避開|繞開|不經過|"
+       r"\b(?:avoid|don['’]?t|do not|never|without|not)\b")
+# The place a drive starts from: 「從充電站開到…」「離開充電站」 "from the shelf".
+LEAVE = r"(?:從|離開|\b(?:from|leave)\s+(?:the\s+)?)$"
+STOP = (r"(?<!不要)(?<!不用)(?<!別)停|不要再?動|別再?動|煞車|"
+        r"(?<!don't )(?<!don’t )(?<!not )\b(?:stop|halt|freeze)\b")
+
+
+def _find(text: str, places) -> list[tuple[int, str]]:
+    """(position, place id) of every place named in the text; the longest name wins."""
+    names = sorted(((n, p.id, zh) for p in places for zh, ns in ((True, p.zh), (False, p.en)) for n in ns),
+                   key=lambda t: -len(t[0]))
+    taken, out = [False] * len(text), []
+    for name, pid, zh in names:
+        pattern = re.escape(name) if zh else r"\b" + re.escape(name) + r"\b"
+        for m in re.finditer(pattern, text, re.I):
+            if not any(taken[m.start():m.end()]):
+                taken[m.start():m.end()] = [True] * (m.end() - m.start())
+                out.append((m.start(), pid))
+    return sorted(out)
+
+
+def _read(task: str, places) -> tuple[list[str], set[str], bool]:
+    """(places to go to in order, places ruled out, whether the user asks for a drive at all)."""
+    wanted, avoided, drive = [], set(), False
+    for clause in re.split(CLAUSE, task, flags=re.I):
+        no = re.search(NOT, clause, re.I)
+        before = clause[:no.start()] if no else clause
+        if no:
+            avoided |= {pid for _, pid in _find(clause[no.start():], places)}
+        if re.search(QUESTION, clause, re.I) or not re.search(GO, before, re.I):
+            continue
+        drive = True
+        wanted += [pid for i, pid in _find(before, places)
+                   if pid not in wanted and not re.search(LEAVE, before[:i], re.I)]
+    if not drive and not avoided and not re.search(QUESTION, task, re.I):
+        # 「貨架，謝謝」: a place and nothing else is a request to go there
+        first = re.split(CLAUSE, task, flags=re.I)[0]
+        wanted = [pid for _, pid in _find(first, places)][:1] if any(first.strip() in p.zh for p in places) else []
+        drive = bool(wanted)
+    return [p for p in wanted if p not in avoided], avoided, drive
+
+
+def requested_places(task: str, places) -> list[str]:
+    return _read(task, places)[0]
+
+
+def avoided_places(task: str, places) -> set[str]:
+    return _read(task, places)[1]
+
+
+def stop_only(task: str, places) -> bool:
+    """「停下來」, not 「停在門口」 or 「去充電站停下來」."""
+    return bool(re.search(STOP, task, re.I)) and not requested_places(task, places)
+
+
+def vehicle_policy(task: str, session: VehicleSession):
+    places = tuple(session.places.values())
+    wanted, avoided, drive = _read(task, places)
+    stop = stop_only(task, places)
+
+    def check(name: str, args: dict):
+        if name != "go_to":
+            return None   # looking and stopping are always allowed
+        place = args.get("place")
+        if place not in session.places:
+            return (f"there is no place '{place}'; the places are {', '.join(session.places)}. If the user wants "
+                    "to go anywhere else, tell the user (in Traditional Chinese) that it is not on the list")
+        if place in avoided:
+            return f"the user said the vehicle must not go to {place}; do not drive there"
+        if stop:
+            return "the user only said to stop; call stop and do not drive anywhere"
+        if not drive:
+            return "the user only asked a question; answer it and do not drive anywhere"
+        if place not in wanted:
+            return (f"the user did not ask to go to {place}; do not drive there. If the place the user wants is not "
+                    "on the list, tell the user (in Traditional Chinese) and do not drive")
+        return None
+    return check
+
+
+def build_vehicle_tools(session: VehicleSession) -> list[Tool]:
+    nothing = {"type": "object", "properties": {}, "required": []}
+    return [
+        Tool("list_places",
+             "Returns the places the vehicle can drive to (id, name, position, distance) and where the vehicle is now.",
+             nothing, lambda: session.list_places()),
+        Tool("go_to",
+             "Drive the vehicle to ONE place from list_places and wait until it arrives or fails.",
+             {"type": "object", "properties": {"place": {"type": "string", "description": "a place id from list_places"}},
+              "required": ["place"]},
+             lambda place: session.go_to(place)),
+        Tool("stop", "Stop the vehicle where it is.", nothing, lambda: session.stop()),
+    ]
+
+
+VEHICLE_SYSTEM_PROMPT = """You control a self-driving vehicle in a simulated \
+factory. You can ask which places there are and where the vehicle is \
+(list_places), drive to one place (go_to) and stop (stop).
+
+Rules:
+- Call list_places first to see which places exist, and use their ids. The \
+exception is a command to stop: call stop at once.
+- Only drive to a place the user asked for. If it is not on the list, do not \
+drive anywhere; tell the user, and say which places there are.
+- For a question, answer from list_places and do not drive.
+- If a tool returns an error or a refusal, read it and act on it yourself \
+(call the right tool, or explain the problem to the user). Never ask the user \
+to call a tool, and never end with a plan or a promise.
+- Only report results that come from tool outputs; never invent positions, \
+distances or outcomes. If go_to returns success=false, report that honestly.
+- Finish with a short report: where the vehicle is now and anything that \
+failed. Do not ask the user something the tools already answered.
+- Always write in Traditional Chinese (繁體中文, Taiwan usage). Never use \
+Simplified Chinese characters. Use the Chinese name of a place, not its id."""
