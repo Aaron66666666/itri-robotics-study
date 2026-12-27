@@ -39,3 +39,29 @@ def heldout_similarity(task):
 
 def too_close(task):
     return heldout_similarity(task) >= MAX_SIM
+
+
+# ------------------------------------------------------------------ vehicle (2026-12-27)
+def _mask(task, names):
+    """Place names are only names: 「去餐廳接人」 and 「去門口接人」 are the same command."""
+    for n in sorted(names, key=len, reverse=True):
+        task = re.sub(re.escape(n), "＠", task, flags=re.I)
+    return norm(task)
+
+
+@lru_cache(maxsize=None)
+def _vehicle_sentences():
+    from robot_agent.vehicle_tools import DEFAULT_PLACES
+    from vehicle_cases import VEHICLE_HELDOUT, VEHICLE_NEW
+    out = set()
+    for c in VEHICLE_HELDOUT + VEHICLE_NEW:
+        names = [n for p in c.get("places", DEFAULT_PLACES) for n in (*p.zh, *p.en)]
+        out |= {_mask(c["task"], names), _mask(c["task"], [*names, "會議室", "二樓", "工作桌"])}
+    return tuple(sorted(out))
+
+
+def vehicle_similarity(task, names):
+    """Highest similarity (0-1) of a vehicle command to one of the held-out ones, place names (names:
+    those of its scene) not counted. The development set is not held out: it has the plainest commands."""
+    t = _mask(task, names)
+    return max(difflib.SequenceMatcher(None, t, h).ratio() for h in _vehicle_sentences())

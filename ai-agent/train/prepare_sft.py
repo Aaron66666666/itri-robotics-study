@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from data_quality import DROP_FLAGS, look_first, mistake_turns, prune_refused, quality_flags  # noqa: E402
 from robot_agent.arm_tools import area_of  # noqa: E402  (data_quality put the agent folder on the path)
 from sft_format import to_hf  # noqa: E402
-from heldout_sim import MAX_SIM, heldout_similarity  # noqa: E402  (ai-agent folder, as above)
+from heldout_sim import MAX_SIM, heldout_similarity, vehicle_similarity  # noqa: E402  (ai-agent folder, as above)
 
 
 # Kinds with few command texts (10 swap texts), where the arrangement on the table is what varies:
@@ -24,6 +24,26 @@ from heldout_sim import MAX_SIM, heldout_similarity  # noqa: E402  (ai-agent fol
 # The questions too: 44 "where", 19 "list" and 15 "count" team examples were left in round 7
 # (2026-12-15).
 SETUP_KEYED = {"swap", "both_same", "where", "list", "count", "list_where"}
+
+
+def closeness(row, text):
+    """How close a command is to an evaluation sentence; the vehicle has its own, place names not counted."""
+    if row["mode"] != "vehicle":
+        return heldout_similarity(text)
+    case = row["case"]
+    names = [n for p in case["places"] for n in (*p["zh"], *p["en"])]
+    return vehicle_similarity(text, names + ([case["unknown"]] if "unknown" in case else []))
+
+
+def task_key(row, text):
+    """Conversations with the same key are examples of one command (--max-per-task)."""
+    case = row.get("case") or {}
+    if row["mode"] == "vehicle":   # the scene and where the vehicle is are what vary
+        return (row["mode"], text, case.get("at"), *sorted(p["id"] for p in case["places"]))
+    key = (row["mode"], text)
+    if row["category"] in SETUP_KEYED:
+        key += tuple(sorted((o, area_of(*xy) or "none") for o, xy in (case.get("setup") or {}).items()))
+    return key
 
 
 def main():
@@ -56,7 +76,7 @@ def main():
         for line in open(Path(d).expanduser() / "kept.jsonl"):
             r = json.loads(line)
             text = next((m.get("content") for m in r["messages"] if m["role"] == "user"), "") or ""
-            if heldout_similarity(text) >= a.max_heldout_sim:
+            if closeness(r, text) >= a.max_heldout_sim:
                 close[r["mode"]] = close.get(r["mode"], 0) + 1
                 continue
             if r["mode"] == "single" and r["category"] == "swap":
@@ -81,10 +101,7 @@ def main():
                     key = f"{r['mode']}/{f}"
                     dropped[key] = dropped.get(key, 0) + 1
                 continue
-            task = (r["mode"], next((m.get("content") for m in r["messages"] if m["role"] == "user"), ""))
-            if r["category"] in SETUP_KEYED:
-                setup = (r.get("case") or {}).get("setup") or {}
-                task += tuple(sorted((o, area_of(*xy) or "none") for o, xy in setup.items()))
+            task = task_key(r, text)
             calls = sum(len(m.get("tool_calls") or []) for m in r["messages"])
             per_task.setdefault(task, []).append(((bool(no_loss), calls, len(rows)), len(rows)))
             rows.append((r, no_loss))

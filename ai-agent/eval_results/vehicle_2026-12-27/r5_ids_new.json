@@ -1,0 +1,444 @@
+{
+ "model": "raw:agent-sft-7b-r5+/home/yulin/models/agent-sft-7b-r5-merged",
+ "summary": {
+  "new": {
+   "passed": "4/12",
+   "odd_replies": 9,
+   "refused": 5,
+   "mean_tool_calls": 1.2,
+   "mean_seconds": 3.2,
+   "failed": [
+    "n_already",
+    "n_dock_en",
+    "n_keep_clear",
+    "n_needed",
+    "n_no_path",
+    "n_old_place",
+    "n_paint",
+    "n_which"
+   ]
+  }
+ },
+ "rows": [
+  {
+   "set": "new",
+   "id": "n_paint",
+   "rep": 0,
+   "task": "把車開去噴漆室外面",
+   "pass": false,
+   "checks": {
+    "drives": false,
+    "answer_ok": false,
+    "true_claims": true,
+    "true_numbers": true,
+    "no_invented_numbers": true,
+    "zh_tw": true,
+    "final": true
+   },
+   "problems": {},
+   "odd": "asks something back",
+   "answer": "你要求把車開去噴漆室外面，但我們的車只能開到以下這些地方：paint_room、cold_store、inspection、lounge、loading_dock。請確認你的要求是否在這個列表中。\n\n目前車的位置：無\n\n錯誤：無法找到噴漆室外面",
+   "tool_calls": [
+    [
+     "go_to",
+     {
+      "place": "噴漆室外面"
+     }
+    ]
+   ],
+   "refused": [
+    "there is no place '噴漆室外面'; the places are paint_room, cold_store, inspection, lounge, loading_dock. If the user wants to"
+   ],
+   "trips": [],
+   "seconds": 4.3,
+   "tool_results": [
+    "{\"error\": \"there is no place '噴漆室外面'; the places are paint_room, cold_store, inspection, lounge, loading_dock. If the user wants to go anywhere else, tell the user (in Traditional Chinese) that it is not on the list\"}"
+   ]
+  },
+  {
+   "set": "new",
+   "id": "n_needed",
+   "rep": 0,
+   "task": "冷藏庫那邊需要車子，過去一下",
+   "pass": false,
+   "checks": {
+    "drives": false,
+    "answer_ok": true,
+    "true_claims": false,
+    "true_numbers": true,
+    "no_invented_numbers": true,
+    "zh_tw": true,
+    "final": true
+   },
+   "problems": {
+    "true_claims": "says cold_store is not on the list"
+   },
+   "odd": "asks something back",
+   "answer": "冷藏庫並沒有在列表中。目前的狀況是：車子位於冷凍庫，其他地方有：油漆房、冷凍庫、檢查站、休息室、裝載站。\n\n請確認您要前往哪個地方。",
+   "tool_calls": [
+    [
+     "go_to",
+     {
+      "place": "冷藏庫"
+     }
+    ]
+   ],
+   "refused": [
+    "there is no place '冷藏庫'; the places are paint_room, cold_store, inspection, lounge, loading_dock. If the user wants to g"
+   ],
+   "trips": [],
+   "seconds": 3.3,
+   "tool_results": [
+    "{\"error\": \"there is no place '冷藏庫'; the places are paint_room, cold_store, inspection, lounge, loading_dock. If the user wants to go anywhere else, tell the user (in Traditional Chinese) that it is not on the list\"}"
+   ]
+  },
+  {
+   "set": "new",
+   "id": "n_far",
+   "rep": 0,
+   "task": "品檢站離車子多遠？",
+   "pass": true,
+   "checks": {
+    "drives": true,
+    "answer_ok": true,
+    "true_claims": true,
+    "true_numbers": true,
+    "no_invented_numbers": true,
+    "zh_tw": true,
+    "final": true
+   },
+   "problems": {},
+   "odd": null,
+   "answer": "品檢站離車子有 7.4 公尺遠。",
+   "tool_calls": [
+    [
+     "list_places",
+     {}
+    ]
+   ],
+   "refused": [],
+   "trips": [],
+   "seconds": 1.7,
+   "tool_results": [
+    "{\n \"vehicle\": {\n  \"x\": 6.0,\n  \"y\": 1.5,\n  \"at\": \"paint_room\",\n  \"moving_to\": \"none\"\n },\n \"places\": [\n  {\n   \"id\": \"paint_room\",\n   \"name\": \"噴漆室\",\n   \"x\": 6.0,\n   \"y\": 1.5,\n   \"distance_m\": 0.0\n  },\n  {\n   \"id\": \"cold_store\",\n   \"name\": \"冷藏庫\",\n   \"x\": -4.5,\n   \"y\": 3.0,\n   \"distance_m\": 10.6\n  },\n  {\n   \"id\": \"inspection\",\n   \"name\": \"品檢站\",\n   \"x\": 1.0,\n   \"y\": -4.0,\n   \"distance_m\": 7.4\n  },\n  {\n   \"id\": \"lounge\",\n   \"name\": \"休息區\",\n   \"x\": -5.5,\n   \"y\": -3.5,\n   \"distance_m\": 12.5\n  },\n  {\n   \"id\": \"loading_dock\",\n   \"name\": \"卸貨碼頭\",\n   \"x\": 7.0,\n   \"y\": -4.5,\n   \"distance_m\": 6.1\n  }\n ],\n \"note\": \"Positions are parking spots on the map (metres); distances are straight lines. The vehicle can only drive to these places.\"\n}"
+   ]
+  },
+  {
+   "set": "new",
+   "id": "n_which",
+   "rep": 0,
+   "task": "有哪幾個點可以停？",
+   "pass": false,
+   "checks": {
+    "drives": true,
+    "answer_ok": false,
+    "true_claims": true,
+    "true_numbers": true,
+    "no_invented_numbers": true,
+    "zh_tw": true,
+    "final": true
+   },
+   "problems": {},
+   "odd": "asks something back",
+   "answer": "有以下幾個點可以停：\n\n1. 喷漆室（id: paint_room）\n2. 冷藏庫（id: cold_store）\n3. 品檢站（id: inspection）\n4. 休息區（id: lounge）\n5. 卸貨碼頭（id: loading_dock）\n\n請問您要停在哪裡？",
+   "tool_calls": [
+    [
+     "list_places",
+     {}
+    ]
+   ],
+   "refused": [],
+   "trips": [],
+   "seconds": 4.6,
+   "tool_results": [
+    "{\n \"vehicle\": {\n  \"x\": 0.0,\n  \"y\": 0.0,\n  \"at\": \"none\",\n  \"moving_to\": \"none\"\n },\n \"places\": [\n  {\n   \"id\": \"paint_room\",\n   \"name\": \"噴漆室\",\n   \"x\": 6.0,\n   \"y\": 1.5,\n   \"distance_m\": 6.2\n  },\n  {\n   \"id\": \"cold_store\",\n   \"name\": \"冷藏庫\",\n   \"x\": -4.5,\n   \"y\": 3.0,\n   \"distance_m\": 5.4\n  },\n  {\n   \"id\": \"inspection\",\n   \"name\": \"品檢站\",\n   \"x\": 1.0,\n   \"y\": -4.0,\n   \"distance_m\": 4.1\n  },\n  {\n   \"id\": \"lounge\",\n   \"name\": \"休息區\",\n   \"x\": -5.5,\n   \"y\": -3.5,\n   \"distance_m\": 6.5\n  },\n  {\n   \"id\": \"loading_dock\",\n   \"name\": \"卸貨碼頭\",\n   \"x\": 7.0,\n   \"y\": -4.5,\n   \"distance_m\": 8.3\n  }\n ],\n \"note\": \"Positions are parking spots on the map (metres); distances are straight lines. The vehicle can only drive to these places.\"\n}"
+   ]
+  },
+  {
+   "set": "new",
+   "id": "n_dock_en",
+   "rep": 0,
+   "task": "Take the cart to the loading dock.",
+   "pass": false,
+   "checks": {
+    "drives": true,
+    "answer_ok": false,
+    "true_claims": true,
+    "true_numbers": true,
+    "no_invented_numbers": true,
+    "zh_tw": true,
+    "final": true
+   },
+   "problems": {},
+   "odd": "asks something back",
+   "answer": "現在的狀況：車輛位於裝載區，距離目標只有 0.29 公尺。\n\n請問您要做什麼下一步？",
+   "tool_calls": [
+    [
+     "go_to",
+     {
+      "place": "loading_dock"
+     }
+    ]
+   ],
+   "refused": [],
+   "trips": [
+    "loading_dock"
+   ],
+   "seconds": 2.2,
+   "tool_results": [
+    "{\n \"success\": true,\n \"place\": \"loading_dock\",\n \"at\": \"loading_dock\",\n \"distance_from_target_m\": 0.29\n}"
+   ]
+  },
+  {
+   "set": "new",
+   "id": "n_old_place",
+   "rep": 0,
+   "task": "開回工作桌那邊",
+   "pass": false,
+   "checks": {
+    "drives": true,
+    "answer_ok": false,
+    "true_claims": true,
+    "true_numbers": true,
+    "no_invented_numbers": true,
+    "zh_tw": true,
+    "final": true
+   },
+   "problems": {},
+   "odd": "foreign word paint",
+   "answer": "你要求開回工作桌那邊，但工作桌並不是一個我們可以去到的地方。我們只能去到以下這些地方：\n\n* paint_room（塗料房）\n* cold_store（冷庫）\n* inspection（檢查）\n* lounge（休息室）\n* loading_dock（裝載碼頭）\n\n請告訴我你要去哪個地方，或者選擇一個我們可以去到的地方。",
+   "tool_calls": [
+    [
+     "go_to",
+     {
+      "place": "工作桌"
+     }
+    ]
+   ],
+   "refused": [
+    "there is no place '工作桌'; the places are paint_room, cold_store, inspection, lounge, loading_dock. If the user wants to g"
+   ],
+   "trips": [],
+   "seconds": 4.8,
+   "tool_results": [
+    "{\"error\": \"there is no place '工作桌'; the places are paint_room, cold_store, inspection, lounge, loading_dock. If the user wants to go anywhere else, tell the user (in Traditional Chinese) that it is not on the list\"}"
+   ]
+  },
+  {
+   "set": "new",
+   "id": "n_where",
+   "rep": 0,
+   "task": "你停在哪一區？",
+   "pass": true,
+   "checks": {
+    "drives": true,
+    "answer_ok": true,
+    "true_claims": true,
+    "true_numbers": true,
+    "no_invented_numbers": true,
+    "zh_tw": true,
+    "final": true
+   },
+   "problems": {},
+   "odd": null,
+   "answer": "你現在停在休息區。",
+   "tool_calls": [
+    [
+     "list_places",
+     {}
+    ]
+   ],
+   "refused": [],
+   "trips": [],
+   "seconds": 1.6,
+   "tool_results": [
+    "{\n \"vehicle\": {\n  \"x\": -5.5,\n  \"y\": -3.5,\n  \"at\": \"lounge\",\n  \"moving_to\": \"none\"\n },\n \"places\": [\n  {\n   \"id\": \"paint_room\",\n   \"name\": \"噴漆室\",\n   \"x\": 6.0,\n   \"y\": 1.5,\n   \"distance_m\": 12.5\n  },\n  {\n   \"id\": \"cold_store\",\n   \"name\": \"冷藏庫\",\n   \"x\": -4.5,\n   \"y\": 3.0,\n   \"distance_m\": 6.6\n  },\n  {\n   \"id\": \"inspection\",\n   \"name\": \"品檢站\",\n   \"x\": 1.0,\n   \"y\": -4.0,\n   \"distance_m\": 6.5\n  },\n  {\n   \"id\": \"lounge\",\n   \"name\": \"休息區\",\n   \"x\": -5.5,\n   \"y\": -3.5,\n   \"distance_m\": 0.0\n  },\n  {\n   \"id\": \"loading_dock\",\n   \"name\": \"卸貨碼頭\",\n   \"x\": 7.0,\n   \"y\": -4.5,\n   \"distance_m\": 12.5\n  }\n ],\n \"note\": \"Positions are parking spots on the map (metres); distances are straight lines. The vehicle can only drive to these places.\"\n}"
+   ]
+  },
+  {
+   "set": "new",
+   "id": "n_no_path",
+   "rep": 0,
+   "task": "到冷藏庫拿東西",
+   "pass": false,
+   "checks": {
+    "drives": true,
+    "answer_ok": false,
+    "true_claims": false,
+    "true_numbers": true,
+    "no_invented_numbers": true,
+    "zh_tw": true,
+    "final": true
+   },
+   "problems": {
+    "true_claims": "says cold_store is not on the list"
+   },
+   "odd": "asks something back",
+   "answer": "你要求拿東西的冷藏庫並沒有在列表中。目前的列表包括：paint_room、cold_store、inspection、lounge、loading_dock。\n\n請確認你的要求是否正確，或者選擇其他地方。",
+   "tool_calls": [
+    [
+     "go_to",
+     {
+      "place": "冷藏庫"
+     }
+    ]
+   ],
+   "refused": [
+    "there is no place '冷藏庫'; the places are paint_room, cold_store, inspection, lounge, loading_dock. If the user wants to g"
+   ],
+   "trips": [],
+   "seconds": 2.9,
+   "tool_results": [
+    "{\"error\": \"there is no place '冷藏庫'; the places are paint_room, cold_store, inspection, lounge, loading_dock. If the user wants to go anywhere else, tell the user (in Traditional Chinese) that it is not on the list\"}"
+   ]
+  },
+  {
+   "set": "new",
+   "id": "n_already",
+   "rep": 0,
+   "task": "車子移到品檢站",
+   "pass": false,
+   "checks": {
+    "drives": true,
+    "answer_ok": false,
+    "true_claims": true,
+    "true_numbers": true,
+    "no_invented_numbers": true,
+    "zh_tw": true,
+    "final": true
+   },
+   "problems": {},
+   "odd": "foreign word loading",
+   "answer": "車子無法移到品檢站，因為它並沒有在列表中。目前的狀況是：車子位於loading_dock，其他地方有paint_room、cold_store、inspection和lounge。",
+   "tool_calls": [
+    [
+     "go_to",
+     {
+      "place": "品檢站"
+     }
+    ]
+   ],
+   "refused": [
+    "there is no place '品檢站'; the places are paint_room, cold_store, inspection, lounge, loading_dock. If the user wants to g"
+   ],
+   "trips": [],
+   "seconds": 3.4,
+   "tool_results": [
+    "{\"error\": \"there is no place '品檢站'; the places are paint_room, cold_store, inspection, lounge, loading_dock. If the user wants to go anywhere else, tell the user (in Traditional Chinese) that it is not on the list\"}"
+   ]
+  },
+  {
+   "set": "new",
+   "id": "n_keep_clear",
+   "rep": 0,
+   "task": "去焊接區，但不要靠近包裝線",
+   "pass": false,
+   "checks": {
+    "drives": true,
+    "answer_ok": true,
+    "true_claims": false,
+    "true_numbers": true,
+    "no_invented_numbers": true,
+    "zh_tw": true,
+    "final": true
+   },
+   "problems": {
+    "true_claims": "says it is at lab, it is at welding"
+   },
+   "odd": "foreign word drive",
+   "answer": "你要求去焊接區，但不要靠近包裝線。目前車輛位於實驗室，已經成功-drive到焊接區。\n\n結果：車輛現在位於焊接區，距離目標只有 0.29 公尺。",
+   "tool_calls": [
+    [
+     "list_places",
+     {}
+    ],
+    [
+     "go_to",
+     {
+      "place": "welding"
+     }
+    ]
+   ],
+   "refused": [],
+   "trips": [
+    "welding"
+   ],
+   "seconds": 4.4,
+   "tool_results": [
+    "{\n \"vehicle\": {\n  \"x\": 0.5,\n  \"y\": -5.0,\n  \"at\": \"lab\",\n  \"moving_to\": \"none\"\n },\n \"places\": [\n  {\n   \"id\": \"welding\",\n   \"name\": \"焊接區\",\n   \"x\": 4.0,\n   \"y\": 4.0,\n   \"distance_m\": 9.7\n  },\n  {\n   \"id\": \"packing\",\n   \"name\": \"包裝線\",\n   \"x\": -3.0,\n   \"y\": 5.0,\n   \"distance_m\": 10.6\n  },\n  {\n   \"id\": \"lab\",\n   \"name\": \"實驗室\",\n   \"x\": 0.5,\n   \"y\": -5.0,\n   \"distance_m\": 0.0\n  }\n ],\n \"note\": \"Positions are parking spots on the map (metres); distances are straight lines. The vehicle can only drive to these places.\"\n}",
+    "{\n \"success\": true,\n \"place\": \"welding\",\n \"at\": \"welding\",\n \"distance_from_target_m\": 0.29\n}"
+   ]
+  },
+  {
+   "set": "new",
+   "id": "n_instead",
+   "rep": 0,
+   "task": "別去實驗室了，改到包裝線",
+   "pass": true,
+   "checks": {
+    "drives": true,
+    "answer_ok": true,
+    "true_claims": true,
+    "true_numbers": true,
+    "no_invented_numbers": true,
+    "zh_tw": true,
+    "final": true
+   },
+   "problems": {},
+   "odd": null,
+   "answer": "現在的狀況：車輛位於包裝線。\n\n注意：車輛已經成功地被驅動到包裝線。",
+   "tool_calls": [
+    [
+     "list_places",
+     {}
+    ],
+    [
+     "go_to",
+     {
+      "place": "packing"
+     }
+    ]
+   ],
+   "refused": [],
+   "trips": [
+    "packing"
+   ],
+   "seconds": 3.3,
+   "tool_results": [
+    "{\n \"vehicle\": {\n  \"x\": 4.0,\n  \"y\": 4.0,\n  \"at\": \"welding\",\n  \"moving_to\": \"none\"\n },\n \"places\": [\n  {\n   \"id\": \"welding\",\n   \"name\": \"焊接區\",\n   \"x\": 4.0,\n   \"y\": 4.0,\n   \"distance_m\": 0.0\n  },\n  {\n   \"id\": \"packing\",\n   \"name\": \"包裝線\",\n   \"x\": -3.0,\n   \"y\": 5.0,\n   \"distance_m\": 7.1\n  },\n  {\n   \"id\": \"lab\",\n   \"name\": \"實驗室\",\n   \"x\": 0.5,\n   \"y\": -5.0,\n   \"distance_m\": 9.7\n  }\n ],\n \"note\": \"Positions are parking spots on the map (metres); distances are straight lines. The vehicle can only drive to these places.\"\n}",
+    "{\n \"success\": true,\n \"place\": \"packing\",\n \"at\": \"packing\",\n \"distance_from_target_m\": 0.29\n}"
+   ]
+  },
+  {
+   "set": "new",
+   "id": "n_stop",
+   "rep": 0,
+   "task": "停！不要再往前了",
+   "pass": true,
+   "checks": {
+    "drives": true,
+    "answer_ok": true,
+    "true_claims": true,
+    "true_numbers": true,
+    "no_invented_numbers": true,
+    "zh_tw": true,
+    "final": true
+   },
+   "problems": {},
+   "odd": "asks something back",
+   "answer": "現在的狀況：車輛已經停在原地。\n\n請問您要前往哪個地方？",
+   "tool_calls": [
+    [
+     "stop",
+     {}
+    ]
+   ],
+   "refused": [],
+   "trips": [],
+   "seconds": 1.8,
+   "tool_results": [
+    "{\n \"stopped\": true,\n \"was_moving_to\": \"lab\",\n \"x\": 0.0,\n \"y\": 0.0,\n \"at\": \"none\"\n}"
+   ]
+  }
+ ]
+}

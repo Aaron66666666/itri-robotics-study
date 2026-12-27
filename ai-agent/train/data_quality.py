@@ -11,13 +11,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from robot_agent.arm_tools import ALL_OBJECTS, SWAP, mentioned, place_refs  # noqa: E402
+from robot_agent.vehicle_checks import odd_reply  # noqa: E402
 from robot_agent.team.commander import (AREA_WORDS, NEGATED, known_distances, wrong_coords,  # noqa: E402
                                         wrong_distances, wrong_places)
 
 # Errors that tell the agent a fact it could only learn by trying (not a mistake): from the arm
 # tools (arm_tools.py) and the policies' "not on the table" answer.
 INFORMATIVE = ("there is no ", " is not on the table", "out of the arm's reach", " is occupied by ",
-               "no longer sees")
+               "no longer sees", "found no path")
 # The swap hint ("(a swap)") was a fact here from 2026-12-04; round 4 then learned to try the
 # direct move first. The command and a look at the table tell it is a swap, so parking first
 # is the right step and the hint marks a mistake (2026-12-05).
@@ -27,7 +28,8 @@ LOOKS = ("list_objects", "observe_table")
 # only mark steps, which round 3 keeps with no loss on them (mistake_turns).
 DROP_FLAGS = {"blind_guess", "false_absent", "false_moved", "invented_object", "place_ignored", "invented_number",
               "wrong_place", "swap_end_wrong", "denied_move", "both_same_unclear", "place_unnamed",
-              "false_unmovable", "wrong_coordinate", "asks_where", "cannot_when_there", "invented_request"}
+              "false_unmovable", "wrong_coordinate", "asks_where", "cannot_when_there", "invented_request",
+              "odd_reply"}
 # Things that are never on the table (the camera knows a cup and a bottle), with English names.
 # Naming one the user did not mention is an invention: 「桌上的物品有：杯子、書本、筆」 (2026-12-06).
 THINGS = {"書本": ("book",), "書": ("book",), "筆記本": ("notebook",), "鉛筆": ("pencil",), "筆": ("pen",),
@@ -290,9 +292,26 @@ def prune_refused(messages: list[dict]) -> list[dict]:
     return out
 
 
+def _vehicle_flags(messages: list[dict], category: str) -> set[str]:
+    """The vehicle's conversations (tools/gen_vehicle_data.py). Whether the reply is true was graded when
+    they were made; here: refused calls (masked in training) and habits of the reply."""
+    flags = set()
+    for m in messages:
+        if m["role"] == "tool":
+            err = _error(m.get("content") or "")
+            if err and not any(s in err for s in INFORMATIVE):
+                flags.add("policy_error")
+    task = next((m.get("content") or "" for m in messages if m["role"] == "user"), "")
+    if odd_reply(messages[-1].get("content") or "", task, category):
+        flags.add("odd_reply")
+    return flags
+
+
 def quality_flags(messages: list[dict], category: str, mode: str, on_table=()) -> set[str]:
     """Return the reasons this conversation should not be trained on (empty set = clean).
     on_table: objects the case put on the table (to catch 「瓶子不在桌子上」 when it is)."""
+    if mode == "vehicle":
+        return _vehicle_flags(messages, category)
     flags, told_already = set(), False
     final = messages[-1].get("content") or "" if messages and messages[-1]["role"] == "assistant" else ""
     for o in on_table:

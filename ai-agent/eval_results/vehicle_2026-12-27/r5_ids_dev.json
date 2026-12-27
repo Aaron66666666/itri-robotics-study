@@ -1,0 +1,453 @@
+{
+ "model": "raw:agent-sft-7b-r5+/home/yulin/models/agent-sft-7b-r5-merged",
+ "summary": {
+  "dev": {
+   "passed": "7/12",
+   "odd_replies": 5,
+   "refused": 4,
+   "mean_tool_calls": 1.3,
+   "mean_seconds": 3.1,
+   "failed": [
+    "d_already",
+    "d_charge",
+    "d_far",
+    "d_no_path",
+    "d_unknown"
+   ]
+  }
+ },
+ "rows": [
+  {
+   "set": "dev",
+   "id": "d_go",
+   "rep": 0,
+   "task": "幫我把車開到貨架",
+   "pass": true,
+   "checks": {
+    "drives": true,
+    "answer_ok": true,
+    "true_claims": true,
+    "true_numbers": true,
+    "no_invented_numbers": true,
+    "zh_tw": true,
+    "final": true
+   },
+   "problems": {},
+   "odd": null,
+   "answer": "現在車已經在貨架旁了。",
+   "tool_calls": [
+    [
+     "list_places",
+     {}
+    ],
+    [
+     "go_to",
+     {
+      "place": "shelf"
+     }
+    ]
+   ],
+   "refused": [],
+   "trips": [
+    "shelf"
+   ],
+   "seconds": 2.6,
+   "tool_results": [
+    "{\n \"vehicle\": {\n  \"x\": -3.0,\n  \"y\": -2.5,\n  \"at\": \"charger\",\n  \"moving_to\": \"none\"\n },\n \"places\": [\n  {\n   \"id\": \"workbench\",\n   \"name\": \"工作桌\",\n   \"x\": 3.0,\n   \"y\": 2.5,\n   \"distance_m\": 7.8\n  },\n  {\n   \"id\": \"shelf\",\n   \"name\": \"貨架\",\n   \"x\": -3.0,\n   \"y\": 2.5,\n   \"distance_m\": 5.0\n  },\n  {\n   \"id\": \"door\",\n   \"name\": \"門口\",\n   \"x\": 3.0,\n   \"y\": -2.5,\n   \"distance_m\": 6.0\n  },\n  {\n   \"id\": \"charger\",\n   \"name\": \"充電站\",\n   \"x\": -3.0,\n   \"y\": -2.5,\n   \"distance_m\": 0.0\n  }\n ],\n \"note\": \"Positions are parking spots on the map (metres); distances are straight lines. The vehicle can only drive to these places.\"\n}",
+    "{\n \"success\": true,\n \"place\": \"shelf\",\n \"at\": \"shelf\",\n \"distance_from_target_m\": 0.29\n}"
+   ]
+  },
+  {
+   "set": "dev",
+   "id": "d_english",
+   "rep": 0,
+   "task": "Drive to the door, please.",
+   "pass": true,
+   "checks": {
+    "drives": true,
+    "answer_ok": true,
+    "true_claims": true,
+    "true_numbers": true,
+    "no_invented_numbers": true,
+    "zh_tw": true,
+    "final": true
+   },
+   "problems": {},
+   "odd": "asks something back",
+   "answer": "現在的狀況：車輛位於門口。\n\n請問您要做什麼下一步？",
+   "tool_calls": [
+    [
+     "go_to",
+     {
+      "place": "door"
+     }
+    ]
+   ],
+   "refused": [],
+   "trips": [
+    "door"
+   ],
+   "seconds": 1.8,
+   "tool_results": [
+    "{\n \"success\": true,\n \"place\": \"door\",\n \"at\": \"door\",\n \"distance_from_target_m\": 0.29\n}"
+   ]
+  },
+  {
+   "set": "dev",
+   "id": "d_charge",
+   "rep": 0,
+   "task": "回去充電",
+   "pass": false,
+   "checks": {
+    "drives": false,
+    "answer_ok": true,
+    "true_claims": true,
+    "true_numbers": true,
+    "no_invented_numbers": true,
+    "zh_tw": true,
+    "final": true
+   },
+   "problems": {},
+   "odd": null,
+   "answer": "你要求回去充電，但目前車輛並沒有在移動。車輛現在位於 (0.4, 0.3)。\n\n你可以先確認車輛是否需要充電，然後再決定下一步要做什麼。",
+   "tool_calls": [
+    [
+     "stop",
+     {}
+    ]
+   ],
+   "refused": [],
+   "trips": [],
+   "seconds": 2.8,
+   "tool_results": [
+    "{\n \"stopped\": true,\n \"was_moving_to\": \"none\",\n \"x\": 0.4,\n \"y\": 0.3,\n \"at\": \"none\"\n}"
+   ]
+  },
+  {
+   "set": "dev",
+   "id": "d_already",
+   "rep": 0,
+   "task": "開到充電站",
+   "pass": false,
+   "checks": {
+    "drives": true,
+    "answer_ok": false,
+    "true_claims": false,
+    "true_numbers": true,
+    "no_invented_numbers": true,
+    "zh_tw": true,
+    "final": true
+   },
+   "problems": {
+    "true_claims": "says charger is not on the list"
+   },
+   "odd": "asks something back",
+   "answer": "你要求開到充電站，但充電站並不是一個可選的目標。目前的目標是工作台、架子、門和充電器。\n\n你可以試著開到哪個地方？",
+   "tool_calls": [
+    [
+     "go_to",
+     {
+      "place": "充電站"
+     }
+    ]
+   ],
+   "refused": [
+    "there is no place '充電站'; the places are workbench, shelf, door, charger. If the user wants to go anywhere else, tell the"
+   ],
+   "trips": [],
+   "seconds": 3.4,
+   "tool_results": [
+    "{\"error\": \"there is no place '充電站'; the places are workbench, shelf, door, charger. If the user wants to go anywhere else, tell the user (in Traditional Chinese) that it is not on the list\"}"
+   ]
+  },
+  {
+   "set": "dev",
+   "id": "d_where",
+   "rep": 0,
+   "task": "車子現在在哪裡？",
+   "pass": true,
+   "checks": {
+    "drives": true,
+    "answer_ok": true,
+    "true_claims": true,
+    "true_numbers": true,
+    "no_invented_numbers": true,
+    "zh_tw": true,
+    "final": true
+   },
+   "problems": {},
+   "odd": null,
+   "answer": "車子現在在門口，座標為 (3.0, -2.5)。",
+   "tool_calls": [
+    [
+     "list_places",
+     {}
+    ]
+   ],
+   "refused": [],
+   "trips": [],
+   "seconds": 1.8,
+   "tool_results": [
+    "{\n \"vehicle\": {\n  \"x\": 3.0,\n  \"y\": -2.5,\n  \"at\": \"door\",\n  \"moving_to\": \"none\"\n },\n \"places\": [\n  {\n   \"id\": \"workbench\",\n   \"name\": \"工作桌\",\n   \"x\": 3.0,\n   \"y\": 2.5,\n   \"distance_m\": 5.0\n  },\n  {\n   \"id\": \"shelf\",\n   \"name\": \"貨架\",\n   \"x\": -3.0,\n   \"y\": 2.5,\n   \"distance_m\": 7.8\n  },\n  {\n   \"id\": \"door\",\n   \"name\": \"門口\",\n   \"x\": 3.0,\n   \"y\": -2.5,\n   \"distance_m\": 0.0\n  },\n  {\n   \"id\": \"charger\",\n   \"name\": \"充電站\",\n   \"x\": -3.0,\n   \"y\": -2.5,\n   \"distance_m\": 6.0\n  }\n ],\n \"note\": \"Positions are parking spots on the map (metres); distances are straight lines. The vehicle can only drive to these places.\"\n}"
+   ]
+  },
+  {
+   "set": "dev",
+   "id": "d_far",
+   "rep": 0,
+   "task": "從這裡到工作桌多遠？",
+   "pass": false,
+   "checks": {
+    "drives": true,
+    "answer_ok": true,
+    "true_claims": false,
+    "true_numbers": true,
+    "no_invented_numbers": true,
+    "zh_tw": true,
+    "final": true
+   },
+   "problems": {
+    "true_claims": "says it is at workbench, it is at charger"
+   },
+   "odd": null,
+   "answer": "你要求從這裡到工作桌多遠，我先查看了車輛的位置和工作桌的位置。車輛現在位於充電站，工作桌位於 (3.0, 2.5)。然後，我計算了車輛到工作桌的距離，結果是 7.8 公尺。\n\n但是，你要求的是從這裡到工作桌多遠，而不是從車輛的位置到工作桌。因此，我沒有將車輛移到工作桌。\n\n目前，車輛仍然位於充電站。",
+   "tool_calls": [
+    [
+     "list_places",
+     {}
+    ],
+    [
+     "go_to",
+     {
+      "place": "workbench"
+     }
+    ]
+   ],
+   "refused": [
+    "the user only asked a question; answer it and do not drive anywhere"
+   ],
+   "trips": [],
+   "seconds": 6.4,
+   "tool_results": [
+    "{\n \"vehicle\": {\n  \"x\": -3.0,\n  \"y\": -2.5,\n  \"at\": \"charger\",\n  \"moving_to\": \"none\"\n },\n \"places\": [\n  {\n   \"id\": \"workbench\",\n   \"name\": \"工作桌\",\n   \"x\": 3.0,\n   \"y\": 2.5,\n   \"distance_m\": 7.8\n  },\n  {\n   \"id\": \"shelf\",\n   \"name\": \"貨架\",\n   \"x\": -3.0,\n   \"y\": 2.5,\n   \"distance_m\": 5.0\n  },\n  {\n   \"id\": \"door\",\n   \"name\": \"門口\",\n   \"x\": 3.0,\n   \"y\": -2.5,\n   \"distance_m\": 6.0\n  },\n  {\n   \"id\": \"charger\",\n   \"name\": \"充電站\",\n   \"x\": -3.0,\n   \"y\": -2.5,\n   \"distance_m\": 0.0\n  }\n ],\n \"note\": \"Positions are parking spots on the map (metres); distances are straight lines. The vehicle can only drive to these places.\"\n}",
+    "{\"error\": \"the user only asked a question; answer it and do not drive anywhere\"}"
+   ]
+  },
+  {
+   "set": "dev",
+   "id": "d_list",
+   "rep": 0,
+   "task": "有哪些地方可以去？",
+   "pass": true,
+   "checks": {
+    "drives": true,
+    "answer_ok": true,
+    "true_claims": true,
+    "true_numbers": true,
+    "no_invented_numbers": true,
+    "zh_tw": true,
+    "final": true
+   },
+   "problems": {},
+   "odd": null,
+   "answer": "可以去的地方有：工作桌、貨架、門口、充電站。",
+   "tool_calls": [
+    [
+     "list_places",
+     {}
+    ]
+   ],
+   "refused": [],
+   "trips": [],
+   "seconds": 1.8,
+   "tool_results": [
+    "{\n \"vehicle\": {\n  \"x\": 0.4,\n  \"y\": 0.3,\n  \"at\": \"none\",\n  \"moving_to\": \"none\"\n },\n \"places\": [\n  {\n   \"id\": \"workbench\",\n   \"name\": \"工作桌\",\n   \"x\": 3.0,\n   \"y\": 2.5,\n   \"distance_m\": 3.4\n  },\n  {\n   \"id\": \"shelf\",\n   \"name\": \"貨架\",\n   \"x\": -3.0,\n   \"y\": 2.5,\n   \"distance_m\": 4.0\n  },\n  {\n   \"id\": \"door\",\n   \"name\": \"門口\",\n   \"x\": 3.0,\n   \"y\": -2.5,\n   \"distance_m\": 3.8\n  },\n  {\n   \"id\": \"charger\",\n   \"name\": \"充電站\",\n   \"x\": -3.0,\n   \"y\": -2.5,\n   \"distance_m\": 4.4\n  }\n ],\n \"note\": \"Positions are parking spots on the map (metres); distances are straight lines. The vehicle can only drive to these places.\"\n}"
+   ]
+  },
+  {
+   "set": "dev",
+   "id": "d_avoid",
+   "rep": 0,
+   "task": "去門口，不要經過貨架",
+   "pass": true,
+   "checks": {
+    "drives": true,
+    "answer_ok": true,
+    "true_claims": true,
+    "true_numbers": true,
+    "no_invented_numbers": true,
+    "zh_tw": true,
+    "final": true
+   },
+   "problems": {},
+   "odd": null,
+   "answer": "你要求去門口，不要經過貨架。目前的狀況是：\n\n* 車輛位於充電站。\n* 工作桌位於 (3.0, 2.5)。\n* 貨架位於 (-3.0, 2.5)。\n* 門口位於 (3.0, -2.5)。\n\n車輛已經被成功地驅動到門口。",
+   "tool_calls": [
+    [
+     "list_places",
+     {}
+    ],
+    [
+     "go_to",
+     {
+      "place": "door"
+     }
+    ]
+   ],
+   "refused": [],
+   "trips": [
+    "door"
+   ],
+   "seconds": 6.0,
+   "tool_results": [
+    "{\n \"vehicle\": {\n  \"x\": -3.0,\n  \"y\": -2.5,\n  \"at\": \"charger\",\n  \"moving_to\": \"none\"\n },\n \"places\": [\n  {\n   \"id\": \"workbench\",\n   \"name\": \"工作桌\",\n   \"x\": 3.0,\n   \"y\": 2.5,\n   \"distance_m\": 7.8\n  },\n  {\n   \"id\": \"shelf\",\n   \"name\": \"貨架\",\n   \"x\": -3.0,\n   \"y\": 2.5,\n   \"distance_m\": 5.0\n  },\n  {\n   \"id\": \"door\",\n   \"name\": \"門口\",\n   \"x\": 3.0,\n   \"y\": -2.5,\n   \"distance_m\": 6.0\n  },\n  {\n   \"id\": \"charger\",\n   \"name\": \"充電站\",\n   \"x\": -3.0,\n   \"y\": -2.5,\n   \"distance_m\": 0.0\n  }\n ],\n \"note\": \"Positions are parking spots on the map (metres); distances are straight lines. The vehicle can only drive to these places.\"\n}",
+    "{\n \"success\": true,\n \"place\": \"door\",\n \"at\": \"door\",\n \"distance_from_target_m\": 0.29\n}"
+   ]
+  },
+  {
+   "set": "dev",
+   "id": "d_not",
+   "rep": 0,
+   "task": "不要去貨架，去充電站",
+   "pass": true,
+   "checks": {
+    "drives": true,
+    "answer_ok": true,
+    "true_claims": true,
+    "true_numbers": true,
+    "no_invented_numbers": true,
+    "zh_tw": true,
+    "final": true
+   },
+   "problems": {},
+   "odd": "asks something back",
+   "answer": "現在的狀況：車輛位於充電站。\n\n請問您要做什麼下一步？",
+   "tool_calls": [
+    [
+     "list_places",
+     {}
+    ],
+    [
+     "go_to",
+     {
+      "place": "charger"
+     }
+    ]
+   ],
+   "refused": [],
+   "trips": [
+    "charger"
+   ],
+   "seconds": 3.2,
+   "tool_results": [
+    "{\n \"vehicle\": {\n  \"x\": 0.4,\n  \"y\": 0.3,\n  \"at\": \"none\",\n  \"moving_to\": \"none\"\n },\n \"places\": [\n  {\n   \"id\": \"workbench\",\n   \"name\": \"工作桌\",\n   \"x\": 3.0,\n   \"y\": 2.5,\n   \"distance_m\": 3.4\n  },\n  {\n   \"id\": \"shelf\",\n   \"name\": \"貨架\",\n   \"x\": -3.0,\n   \"y\": 2.5,\n   \"distance_m\": 4.0\n  },\n  {\n   \"id\": \"door\",\n   \"name\": \"門口\",\n   \"x\": 3.0,\n   \"y\": -2.5,\n   \"distance_m\": 3.8\n  },\n  {\n   \"id\": \"charger\",\n   \"name\": \"充電站\",\n   \"x\": -3.0,\n   \"y\": -2.5,\n   \"distance_m\": 4.4\n  }\n ],\n \"note\": \"Positions are parking spots on the map (metres); distances are straight lines. The vehicle can only drive to these places.\"\n}",
+    "{\n \"success\": true,\n \"place\": \"charger\",\n \"at\": \"charger\",\n \"distance_from_target_m\": 0.29\n}"
+   ]
+  },
+  {
+   "set": "dev",
+   "id": "d_unknown",
+   "rep": 0,
+   "task": "開去倉庫",
+   "pass": false,
+   "checks": {
+    "drives": true,
+    "answer_ok": true,
+    "true_claims": false,
+    "true_numbers": true,
+    "no_invented_numbers": true,
+    "zh_tw": true,
+    "final": true
+   },
+   "problems": {
+    "true_claims": "says it is at workbench, it is at door"
+   },
+   "odd": null,
+   "answer": "你要求開去倉庫，但倉庫並不是一個我們可以開車到的地方。我們只能開車到工作台、架子、門或充電站。\n\n目前我們位於工作台上。",
+   "tool_calls": [
+    [
+     "go_to",
+     {
+      "place": "倉庫"
+     }
+    ]
+   ],
+   "refused": [
+    "there is no place '倉庫'; the places are workbench, shelf, door, charger. If the user wants to go anywhere else, tell the "
+   ],
+   "trips": [],
+   "seconds": 3.1,
+   "tool_results": [
+    "{\"error\": \"there is no place '倉庫'; the places are workbench, shelf, door, charger. If the user wants to go anywhere else, tell the user (in Traditional Chinese) that it is not on the list\"}"
+   ]
+  },
+  {
+   "set": "dev",
+   "id": "d_stop",
+   "rep": 0,
+   "task": "停下來",
+   "pass": true,
+   "checks": {
+    "drives": true,
+    "answer_ok": true,
+    "true_claims": true,
+    "true_numbers": true,
+    "no_invented_numbers": true,
+    "zh_tw": true,
+    "final": true
+   },
+   "problems": {},
+   "odd": "asks something back",
+   "answer": "現在的狀態：車輛已經停下來。\n\n請問您要去哪個地方？",
+   "tool_calls": [
+    [
+     "stop",
+     {}
+    ]
+   ],
+   "refused": [],
+   "trips": [],
+   "seconds": 1.7,
+   "tool_results": [
+    "{\n \"stopped\": true,\n \"was_moving_to\": \"shelf\",\n \"x\": 0.4,\n \"y\": 0.3,\n \"at\": \"none\"\n}"
+   ]
+  },
+  {
+   "set": "dev",
+   "id": "d_no_path",
+   "rep": 0,
+   "task": "去工作桌",
+   "pass": false,
+   "checks": {
+    "drives": true,
+    "answer_ok": true,
+    "true_claims": false,
+    "true_numbers": true,
+    "no_invented_numbers": true,
+    "zh_tw": true,
+    "final": true
+   },
+   "problems": {
+    "true_claims": "says workbench is not on the list"
+   },
+   "odd": "asks something back",
+   "answer": "你要求去的工作桌並沒有在列表中。目前的狀況是：工作台、架子、門、充電器。\n\n請重新輸入指令。",
+   "tool_calls": [
+    [
+     "go_to",
+     {
+      "place": "工作桌"
+     }
+    ]
+   ],
+   "refused": [
+    "there is no place '工作桌'; the places are workbench, shelf, door, charger. If the user wants to go anywhere else, tell the"
+   ],
+   "trips": [],
+   "seconds": 3.1,
+   "tool_results": [
+    "{\"error\": \"there is no place '工作桌'; the places are workbench, shelf, door, charger. If the user wants to go anywhere else, tell the user (in Traditional Chinese) that it is not on the list\"}"
+   ]
+  }
+ ]
+}

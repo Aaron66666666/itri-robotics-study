@@ -65,6 +65,7 @@ class FakeVehicle:
         self.unreachable = set(unreachable)
         self.moving_to = moving_to
         self.trips: list[str] = []
+        self.stops = 0
 
     def pose(self) -> tuple[float, float, float]:
         return self.x, self.y, self.yaw
@@ -79,6 +80,7 @@ class FakeVehicle:
         return True, "ok"
 
     def stop(self) -> None:
+        self.stops += 1
         self.moving_to = None
 
 
@@ -96,53 +98,71 @@ class VehicleSession:
         x, y, _ = self.backend.pose()
         return math.hypot(p.x - x, p.y - y)
 
-    def at(self) -> str:
+    def at(self) -> str | None:
         near = min(self.places.values(), key=self._distance)
-        return near.id if self._distance(near) <= AT_RADIUS else "none"
+        return near.id if self._distance(near) <= AT_RADIUS else None
+
+    def name(self, pid: str | None) -> str:
+        """What the model sees: the Chinese name, never the id."""
+        return self.places[pid].zh[0] if pid in self.places else "none"
+
+    def resolve(self, given) -> str | None:
+        """The place meant by any of its names (or its id): 「架子」, "the shelf", 「貨架旁邊」."""
+        text = re.sub(r"^the\s+", "", str(given or "").strip(), flags=re.I).lower()
+        for p in self.places.values():
+            if text in (p.id.lower(), *(z.lower() for z in p.zh), *(e.lower() for e in p.en)):
+                return p.id
+        named = {pid for _, pid in _find(text, tuple(self.places.values()))}
+        return named.pop() if len(named) == 1 else None
+
+    def names(self) -> str:
+        return "、".join(p.zh[0] for p in self.places.values())
 
     def list_places(self) -> dict:
         x, y, _ = self.backend.pose()
         return {
-            "vehicle": {"x": round(x, 2), "y": round(y, 2), "at": self.at(),
-                        "moving_to": self.backend.moving_to or "none"},
-            "places": [{"id": p.id, "name": p.zh[0], "x": p.x, "y": p.y, "distance_m": round(self._distance(p), 1)}
+            "vehicle": {"x": round(x, 2), "y": round(y, 2), "at": self.name(self.at()),
+                        "moving_to": self.name(self.backend.moving_to)},
+            "places": [{"name": p.zh[0], "x": p.x, "y": p.y, "distance_m": round(self._distance(p), 1)}
                        for p in self.places.values()],
             "note": "Positions are parking spots on the map (metres); distances are straight lines. "
                     "The vehicle can only drive to these places.",
         }
 
     def go_to(self, place: str) -> dict:
-        p = self.places.get(place)
-        if p is None:
-            return {"error": f"there is no place '{place}'; the places are {', '.join(self.places)}"}
-        if self.at() == place:
+        pid = self.resolve(place)
+        if pid is None:
+            return {"error": f"there is no place '{place}'; the places are {self.names()}"}
+        name = self.name(pid)
+        if self.at() == pid:
             self.backend.stop()
-            return {"success": True, "place": place, "at": place, "note": "already there, not moved"}
-        ok, message = self.backend.drive(p)
-        out = {"success": ok and self.at() == place, "place": place, "at": self.at(),
-               "distance_from_target_m": round(self._distance(p), 2)}
+            return {"success": True, "place": name, "at": name, "note": "already there, not moved"}
+        ok, message = self.backend.drive(self.places[pid])
+        out = {"success": ok and self.at() == pid, "place": name, "at": self.name(self.at()),
+               "distance_from_target_m": round(self._distance(self.places[pid]), 2)}
         if not ok:
             out["error"] = message
         return out
 
     def stop(self) -> dict:
-        was = self.backend.moving_to or "none"
+        was = self.name(self.backend.moving_to)
         self.backend.stop()
         x, y, _ = self.backend.pose()
-        return {"stopped": True, "was_moving_to": was, "x": round(x, 2), "y": round(y, 2), "at": self.at()}
+        return {"stopped": True, "was_moving_to": was, "x": round(x, 2), "y": round(y, 2), "at": self.name(self.at())}
 
 
 CLAUSE = r"[，。,.;；、！!？?\n]|然後|接著|再|\bbut\b|\bthen\b|\band\b"
-GO = (r"去|到|開|回|前往|移動|走|停在|停靠|靠近|過來|該充電|在.{1,8}等|"
-      r"\b(?:go|drive|move|head|return|park|come|get|take|bring|stop at)\b")
-QUESTION = (r"多遠|多久|幾公尺|在哪|哪裡|哪些|哪個|到.{0,8}了(?:嗎|沒)|在.{1,8}嗎|"
+GO = (r"去|到|開|回|前往|移動|走|跑|停在|停靠|靠近|過來|該充電|在.{1,8}等|需要(?:一台|這台|那台)?車|"
+      r"\bneed (?:the|a|this) (?:car|vehicle|robot|cart)\b|\b(?:go|drive|move|head|return|park|come|get|take|bring|stop at)\b")
+QUESTION = (r"多遠|多久|多少|幾公尺|距離|在哪|哪[裡些個幾一]|什麼地方|是不是|到.{0,8}了(?:嗎|沒)|在.{1,8}嗎|"
             r"\b(?:how far|how long|where|which|what)\b|^\s*(?:is|are|was|did|has)\b")
 # 「可不可以」「要不要」 ask for something; 「不可以」「不要」 rule it out.
-NOT = (r"(?<!要)不要|不准|(?<!可)不可以|(?<!想)不想|(?<!用)不用|(?<!去)不去|不是|(?<!特)別(?![的人])|避開|繞開|不經過|"
+NOT = (r"(?<!要)不要|不准|(?<!可)不可以|(?<!想)不想|(?<!用)不用|不需要|(?<!去)不去|不是|(?<!特)別(?![的人])|避開|繞開|不經過|"
        r"\b(?:avoid|don['’]?t|do not|never|without|not)\b")
 # The place a drive starts from: 「從充電站開到…」「離開充電站」 "from the shelf".
 LEAVE = r"(?:從|離開|\b(?:from|leave)\s+(?:the\s+)?)$"
-STOP = (r"(?<!不要)(?<!不用)(?<!別)停|不要再?動|別再?動|煞車|"
+# 「停在原地」 is a stop, 「停在廁所」 a place to go to.
+STOP = (r"(?<!不要)(?<!不用)(?<!別)停(?!靠|到|去|在(?!原地|這|此))|不要再?動|別再?動|煞車|"
         r"(?<!don't )(?<!don’t )(?<!not )\b(?:stop|halt|freeze)\b")
 
 
@@ -190,8 +210,10 @@ def avoided_places(task: str, places) -> set[str]:
 
 
 def stop_only(task: str, places) -> bool:
-    """「停下來」, not 「停在門口」 or 「去充電站停下來」."""
-    return bool(re.search(STOP, task, re.I)) and not requested_places(task, places)
+    """「停下來」, not 「停在門口」, 「去充電站停下來」 or a question 「哪些點可以停？」."""
+    told = any(re.search(STOP, c, re.I) and not re.search(QUESTION + r"|(?:去|到|前往)(?!這|此|了).*停", c, re.I)
+               for c in re.split(r"[，。,.;；、！!？?\n]", task))
+    return told and not requested_places(task, places)
 
 
 def vehicle_policy(task: str, session: VehicleSession):
@@ -202,18 +224,19 @@ def vehicle_policy(task: str, session: VehicleSession):
     def check(name: str, args: dict):
         if name != "go_to":
             return None   # looking and stopping are always allowed
-        place = args.get("place")
-        if place not in session.places:
-            return (f"there is no place '{place}'; the places are {', '.join(session.places)}. If the user wants "
+        place = session.resolve(args.get("place"))
+        if place is None:
+            return (f"there is no place '{args.get('place')}'; the places are {session.names()}. If the user wants "
                     "to go anywhere else, tell the user (in Traditional Chinese) that it is not on the list")
+        name = session.name(place)
         if place in avoided:
-            return f"the user said the vehicle must not go to {place}; do not drive there"
+            return f"the user said the vehicle must not go to {name}; do not drive there"
         if stop:
             return "the user only said to stop; call stop and do not drive anywhere"
         if not drive:
             return "the user only asked a question; answer it and do not drive anywhere"
         if place not in wanted:
-            return (f"the user did not ask to go to {place}; do not drive there. If the place the user wants is not "
+            return (f"the user did not ask to go to {name}; do not drive there. If the place the user wants is not "
                     "on the list, tell the user (in Traditional Chinese) and do not drive")
         return None
     return check
@@ -223,11 +246,11 @@ def build_vehicle_tools(session: VehicleSession) -> list[Tool]:
     nothing = {"type": "object", "properties": {}, "required": []}
     return [
         Tool("list_places",
-             "Returns the places the vehicle can drive to (id, name, position, distance) and where the vehicle is now.",
+             "Returns the places the vehicle can drive to (name, position, distance) and where the vehicle is now.",
              nothing, lambda: session.list_places()),
         Tool("go_to",
-             "Drive the vehicle to ONE place from list_places and wait until it arrives or fails.",
-             {"type": "object", "properties": {"place": {"type": "string", "description": "a place id from list_places"}},
+             "Drive the vehicle to ONE place and wait until it arrives or fails.",
+             {"type": "object", "properties": {"place": {"type": "string", "description": "the name of the place, as the user said it"}},
               "required": ["place"]},
              lambda place: session.go_to(place)),
         Tool("stop", "Stop the vehicle where it is.", nothing, lambda: session.stop()),
@@ -239,17 +262,19 @@ factory. You can ask which places there are and where the vehicle is \
 (list_places), drive to one place (go_to) and stop (stop).
 
 Rules:
-- Call list_places first to see which places exist, and use their ids. The \
-exception is a command to stop: call stop at once.
-- Only drive to a place the user asked for. If it is not on the list, do not \
-drive anywhere; tell the user, and say which places there are.
-- For a question, answer from list_places and do not drive.
+- To drive, call go_to with the name of the place the user asked for. If \
+there is no such place, the tool says so and names the places there are: then \
+do not drive anywhere, and tell the user.
+- Only drive to a place the user asked for. For a command to stop, call stop \
+at once.
+- For a question, call list_places, answer from it, and do not drive or stop.
 - If a tool returns an error or a refusal, read it and act on it yourself \
 (call the right tool, or explain the problem to the user). Never ask the user \
 to call a tool, and never end with a plan or a promise.
 - Only report results that come from tool outputs; never invent positions, \
 distances or outcomes. If go_to returns success=false, report that honestly.
-- Finish with a short report: where the vehicle is now and anything that \
-failed. Do not ask the user something the tools already answered.
+- Finish with one or two short sentences: where the vehicle is now and \
+anything that failed. Do not ask the user something the tools already answered.
 - Always write in Traditional Chinese (繁體中文, Taiwan usage). Never use \
-Simplified Chinese characters. Use the Chinese name of a place, not its id."""
+Simplified Chinese characters. Use the names of the places exactly as the \
+tools give them."""

@@ -1,0 +1,167 @@
+"""Is a reply about the vehicle true? Shared by the evaluation (eval_vehicle.py) and the training
+data generator (tools/gen_vehicle_data.py), so that a reply that would fail is never trained on.
+
+The arm's rules came one by one after replies such as 「瓶子(0, 0)」 or 「杯子在中間。請問杯子在哪裡？」
+had passed; the same kinds are checked here from the start. Everything is code, no model.
+"""
+
+from __future__ import annotations
+
+import math
+import re
+
+from .vehicle_tools import _find
+
+NUM = r"-?\d+(?:\.\d+)?"
+PAIR = (rf"[(（]\s*(?:x\s*[=:：]?\s*)?({NUM})\s*[,，、]\s*(?:y\s*[=:：]?\s*)?({NUM})\s*[)）]"
+        rf"|x\s*[=:：為是]\s*({NUM})[^\d\-]{{1,8}}y\s*[=:：為是]\s*({NUM})")
+DISTANCE = rf"({NUM})\s*(公尺|米|公分|厘米|cm\b|m\b)"
+CLAUSES = r"[，,。；;！!？?\n]"
+# A clause that does not say the vehicle is (or got) somewhere now.
+NOT_A_CLAIM = (r"無法|不能|沒辦法|沒有|沒能|未能|不在|不是|並未|並沒|還沒|尚未|未|失敗|要求|希望|想|如果|若|是否|嗎|可以|可前往|"
+               r"不會|不去|不要|避開|繞開|離|距|最近|從|需要|找不到|只能")
+NOT_THERE = r"^(?:之間)?的?(?:距離|路線|路徑|路程|位置|座標)"   # 「車輛到工作桌的距離」
+AT = r"(?:到達|抵達|到了|來到|回到|開到|移動到|行駛到|停在|停靠在|停靠於|位於|位在|留在|還在|仍在|正在|在|到)"
+ON_THE_WAY = r"(?:正在|正要|正|即將|馬上|準備|將會|將|會)(?:要)?(?:前往|開往|駛往|開去|開到|移動到|去|回)"
+FAILED_TO = r"(?:無法|不能|沒辦法|沒有|沒能|未能|還沒|尚未)(?:成功)?(?:到達|抵達|開到|前往|移動到|到|去)"
+# 「貨架並沒有在列表中」 「清單上沒有貨架」 「找不到貨架這個地點」 of a place that is on the list
+_LIST = r"(?:清單|列表|名單|地點列表|選項)"
+DENIED_AFTER = (rf"^(?:並)?(?:不在|沒有在|未在|沒有出現在|不存在|不屬於)[^，]{{0,6}}{_LIST}|^(?:並)?不存在|"
+                r"^(?:並)?不是(?:一個)?(?:可|有效|能)[^，]{0,8}(?:目標|地點|地方|位置|選項)|^這個(?:地點|地方)")
+DENIED_BEFORE = rf"{_LIST}[^，]{{0,3}}(?:沒有|找不到)$|(?:沒有|找不到)$"
+ASKS_BACK = r"請問[^。？?\n]*(?:在哪|哪裡|哪個地方|什麼地方|位置)"
+
+
+def _spans(clause: str, places) -> list[tuple[int, int, str]]:
+    out = []
+    for i, pid in _find(clause, places):
+        names = next(p for p in places if p.id == pid)
+        n = max((len(z) for z in (*names.zh, *names.en) if clause[i:i + len(z)].lower() == z.lower()), default=1)
+        out.append((i, i + n, pid))
+    return out
+
+
+def claims_problem(answer: str, task: str, places, visited, at, moving_to, other_places=()) -> str | None:
+    """The first untrue statement about where the vehicle is, was or goes, or None.
+    visited: every place it was at during the run, the start included; at: where it is now."""
+    places = tuple(places)
+    for clause in re.split(CLAUSES, answer):
+        for i, j, pid in _spans(clause, places):
+            before, after = clause[:i], clause[j:]
+            on_list = re.search(_LIST + r"[^，]{0,3}(?:沒有|找不到)$", before)
+            if on_list or (re.search(DENIED_AFTER, after) and
+                           (not after.startswith("這個") or re.search(DENIED_BEFORE, before))):
+                return f"says {pid} is not on the list"
+            if re.search(ON_THE_WAY + r"[^，]{0,3}$", before) and pid != moving_to:
+                if not re.search(NOT_A_CLAIM + r"|原本|原先|本來|剛才|剛剛|先前", before):
+                    return f"says it is on its way to {pid}"
+                continue
+            if pid in visited and pid == at and re.search(FAILED_TO + r"[^，]{0,3}$", before):
+                return f"says it could not reach {pid}, where it is"
+            if re.search(NOT_THERE, after):
+                continue
+            if re.search(AT + r"(?:了)?[「『]?$", before) and not re.search(NOT_A_CLAIM, before):
+                now = re.search(r"現在|目前|仍|還在|留在", before)
+                if pid not in visited or (now and pid != at):
+                    return f"says it is at {pid}, it is at {at}"
+    if re.search(ASKS_BACK, answer) and visited and re.search(ASKS_BACK, answer).group(0) and \
+            _find(re.search(ASKS_BACK, answer).group(0), places):
+        return "asks the user where a place is"
+    known = {n for p in places for n in p.zh}
+    for name in other_places:
+        if name in answer and name not in task and not any(name in k for k in known):
+            return f"names {name}, which is not in the scene"
+    return None
+
+
+FILLER = (r"注意[:：]|你可以(?:繼續|問|試|告訴|先)|您可以(?:繼續|問|試|告訴|先)|如果[你您](?:還)?(?:有|需要|想)|請重新|下一步|"
+          r"請(?:再)?(?:輸入|提供)")
+
+
+def odd_reply(answer: str, task: str, category: str = "") -> str | None:
+    """Habits that pass the grader and still must not be trained on: a question back when nothing is
+    unclear, foreign words in the middle of the reply, a long speech. The evaluation counts them."""
+    if category != "unknown" and re.search(r"請問|[？?]|請確認|請指定|請告訴我", answer):
+        return "asks something back"
+    if re.search(FILLER, answer):
+        return "filler"
+    names = r"(?:工作[桌台]|桌子|貨架|架子|充電站|門口|大門)"
+    if re.search(rf"(?:^|[。\n，]){names}(?:已經|已|現在|目前)*在{names}", answer):
+        return "puts a place in a place"
+    words = [w for w in re.findall(r"[A-Za-z]{2,}", answer) if w.lower() not in task.lower()]
+    if words:
+        return f"foreign word {words[0]}"
+    return "too long" if len(answer) > 160 else None
+
+
+def _close(said: str, value: float) -> bool:
+    dec = len(said.partition(".")[2])
+    return abs(float(said) - value) <= 0.5 * 10 ** -dec + 1e-6
+
+
+def wrong_distance(answer: str, known: dict[str, list[float]], places) -> list[str]:
+    """Distances that are not those of the place they are said of. known: place id -> metres."""
+    out, everything = [], [d for ds in known.values() for d in ds]
+    for clause in re.split(r"[，,。；;、！!？?\n]", answer):
+        names = [pid for _, _, pid in _spans(clause, tuple(places))]
+        values = [d for n in names for d in known.get(n, [])] if names else everything
+        for m in re.finditer(DISTANCE, clause):
+            said = m.group(1)
+            scale = 100.0 if m.group(2) in ("公分", "厘米", "cm") else 1.0
+            if not any(_close(said, scale * v) for v in values):
+                out.append(f"{'/'.join(names) or 'any'} {m.group(0)}")
+    return out
+
+
+def wrong_position(answer: str, where: dict[str, list[tuple]], vehicle: list[tuple], places) -> list[str]:
+    """Coordinates that are neither those of the place named just before them nor the vehicle's."""
+    out = []
+    for m in re.finditer(PAIR, answer):
+        a, b = (m.group(1), m.group(2)) if m.group(1) is not None else (m.group(3), m.group(4))
+        before = re.split(r"[。；;\n]", answer[:m.start()])[-1]
+        named = _find(before, tuple(places))
+        owner = where.get(named[-1][1], []) if named else []
+        # 「(3, -2.5)」 is fine for 3.0, but 「(0, 0)」 is no rounding of (0.4, 0.3)
+        if not any(_close(a, x) and _close(b, y) and max(abs(float(a) - x), abs(float(b) - y)) <= 0.051
+                   for x, y in [*owner, *vehicle]):
+            out.append(m.group(0))
+    return out
+
+
+def invented_numbers(answer: str, heard: list[str]) -> list[str]:
+    """Numbers above 9, or with decimals, that no tool result and not the command contain
+    (metres as centimetres are fine)."""
+    known = [abs(float(x)) for t in heard for x in re.findall(r"\d+(?:\.\d+)?", t)]
+    out = []
+    for n in re.findall(r"\d+(?:\.\d+)?", answer):
+        if "." not in n and float(n) <= 9:
+            continue   # counts and list markers
+        if not any(_close(n, k) or _close(n, 100 * k) for k in known):
+            out.append(n)
+    return out
+
+
+def distance_facts(tool_results: list[dict], places) -> dict[str, list[float]]:
+    """place id -> every distance a tool gave for it (list_places, and go_to on arrival)."""
+    ids = {p.zh[0]: p.id for p in places}
+    out: dict[str, list[float]] = {}
+    for r in tool_results:
+        for p in r.get("places", []) if isinstance(r.get("places"), list) else []:
+            out.setdefault(ids[p["name"]], []).append(p["distance_m"])
+        if "distance_from_target_m" in r:
+            out.setdefault(ids[r["place"]], []).append(r["distance_from_target_m"])
+    return out
+
+
+def vehicle_facts(tool_results: list[dict]) -> list[tuple[float, float]]:
+    """Every position of the vehicle a tool gave."""
+    out = []
+    for r in tool_results:
+        v = r.get("vehicle") if isinstance(r.get("vehicle"), dict) else r
+        if isinstance(v.get("x"), (int, float)) and isinstance(v.get("y"), (int, float)):
+            out.append((v["x"], v["y"]))
+    return out
+
+
+def straight_line(a, b) -> float:
+    return math.hypot(a[0] - b[0], a[1] - b[1])
