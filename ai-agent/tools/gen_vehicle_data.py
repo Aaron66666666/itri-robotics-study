@@ -2,7 +2,8 @@
 """Training data for the vehicle commands (docs/plan_vehicle.md, stage 1), with no Claude output in it.
 
 Like gen_train_data.py for the arm: commands come from templates with the right result worked out by
-code, a local model runs each one on the FakeVehicle and writes every reply itself, and only runs that
+code, a local model runs each one on the FakeVehicle and writes every reply itself (needless closing
+sentences such as 「請問你要做什麼下一步？」 are cut, nothing is reworded), and only runs that
 pass the evaluation's grader (eval_vehicle.grade_vehicle) and the habit rules (vehicle_checks) are kept.
 The scene changes every time (3 to 8 places, names, positions, order), because the model must learn to
 look places up, not to remember four of them. The place names of the VEHICLE_NEW set never occur here,
@@ -32,6 +33,7 @@ from data_quality import DROP_FLAGS, quality_flags  # noqa: E402
 from eval_vehicle import SOME_PLACES, load_model, run_case  # noqa: E402
 from gen_train_data import done_trying, pick_best  # noqa: E402
 from heldout_sim import MAX_SIM, vehicle_similarity  # noqa: E402
+from robot_agent.vehicle_checks import trim_reply  # noqa: E402
 from robot_agent.vehicle_tools import DEFAULT_PLACES, Place  # noqa: E402
 from vehicle_cases import ALREADY, FAILED, NO, STOPPED  # noqa: E402
 
@@ -287,11 +289,16 @@ ALL_NAMES = tuple(sorted({z for p in POOL for z in p.zh} | set(SOME_PLACES) | se
 
 
 def run(case, model, seed):
-    r = run_case(case, model, seed, ALL_NAMES)
+    said = []
+
+    def cut(answer):
+        said.append(answer)
+        return trim_reply(answer)
+    r = run_case(case, model, seed, ALL_NAMES, edit=cut)
     flags = sorted(quality_flags(r["transcript"], case["category"], "vehicle"))
     keep = r["pass"] and not set(flags) & DROP_FLAGS
     return {"mode": "vehicle", "seconds": r["seconds"], "grade": r["checks"], "problems": r["problems"], "flags": flags,
-            "keep": keep, "answer": r["answer"], "messages": r["transcript"] if keep else None,
+            "keep": keep, "trimmed": bool(said) and said[0].strip() != r["answer"], "answer": r["answer"], "messages": r["transcript"] if keep else None,
             "tools": r["tools"] if keep else None}
 
 

@@ -11,7 +11,7 @@ from data_quality import DROP_FLAGS, mistake_turns, quality_flags  # noqa: E402
 from gen_vehicle_data import CATEGORIES, POOL, make_case, place_names, run, too_close  # noqa: E402
 from robot_agent.llm import ScriptedModel  # noqa: E402
 from robot_agent.messages import Message, ToolCall  # noqa: E402
-from robot_agent.vehicle_checks import odd_reply  # noqa: E402
+from robot_agent.vehicle_checks import odd_reply, trim_reply  # noqa: E402
 from robot_agent.vehicle_tools import DEFAULT_PLACES, VehicleSession, stop_only, vehicle_policy  # noqa: E402
 from eval_vehicle import make_vehicle  # noqa: E402
 from vehicle_cases import FACTORY_A, FACTORY_B, VEHICLE_HELDOUT, VEHICLE_NEW  # noqa: E402
@@ -88,13 +88,28 @@ def test_odd_replies_are_not_trained_on():
     for bad in ("現在的狀況：車輛位於門口。請問您要做什麼下一步？", "車輛已經成功-drive到焊接區。", "車子已到貨架，還要去哪裡？",
                 # the generator's first trial (2026-12-27)
                 "車子已到貨架。你可以繼續下一步了。", "車子在貨架。如果您需要進行其他動作，請告訴我。",
-                "車子已經到貨架。注意：貨架的位置是固定的，無法移動。", "架子已經在貨架上了。現在車子在貨架。"):
+                "車子已經到貨架。注意：貨架的位置是固定的，無法移動。", "架子已經在貨架上了。現在車子在貨架。",
+                # the second trial: the vehicle called "you", a parking space, a vehicle on top of a shelf
+                "你現在在工作桌旁。", "您目前位於貨架旁。", "現在的車位在貨架，距離目標只有 0.17 公尺。", "車子停在貨架上。",
+                "車現在還在工作桌上。", "你現在在不在任何地點，在路上。", "你目前的位置是 (6.4, 3.8)。",
+                "車子在貨架。你可以再問我哪些地方有什麼東西。", "車子在貨架旁。任何失敗的結果：無。"):
         assert odd_reply(bad, "去貨架", "go"), bad
         assert "odd_reply" in quality_flags(convo(LOOK, tool(), DRIVE, tool(), answer=bad), "go", "vehicle")
-    for good in ("車子已經到貨架，距離停車點 0.21 公尺。", "已到貨架，座標 (x=1.0, y=2.0)。"):
+    for good in ("我們的車位於貨架旁。", "你要求去貨架，車子已經到了。", "車子在貨架旁邊，不在任何其他地點。",
+                 "車子已經到貨架，距離停車點 0.21 公尺。", "已到貨架，座標 (x=1.0, y=2.0)。"):
         assert not odd_reply(good, "去貨架", "go"), good
     assert odd_reply("清單上沒有游泳池。請重新輸入指令。", "去游泳池", "unknown")
     assert not odd_reply("清單上沒有游泳池，要改去別的地方嗎？", "去游泳池", "unknown")
+
+
+def test_needless_sentences_are_cut_and_nothing_is_written():
+    said = "你要求去充電座，但車輛無法找到路徑。目前車輛位於貨架旁。\n\n請確認你的目的地是否正確，或者選擇其他地方。"
+    assert trim_reply(said) == "你要求去充電座，但車輛無法找到路徑。目前車輛位於貨架旁。"
+    assert trim_reply("車子在貨架，距離 0.17 公尺。請問你要做什麼下一步？") == "車子在貨架，距離 0.17 公尺。"
+    assert trim_reply("車子已經到貨架。") == "車子已經到貨架。"
+    listed = "可以去的地方有：\n\n* 貨架\n* 門口\n\n你可以試著問我哪裡有什麼。"
+    assert trim_reply(listed) == "可以去的地方有：\n\n* 貨架\n* 門口"
+    assert trim_reply("請問你要去哪裡？") == "請問你要去哪裡？"   # nothing would be left: not usable, and it stays odd
 
 
 def test_a_failed_drive_is_a_fact_not_a_mistake():
@@ -112,9 +127,13 @@ def test_a_run_is_kept_only_when_it_is_right_and_clean():
     done = Message("assistant", f"車子已經到{goal.zh[0]}了。")
     good = run(c, ScriptedModel([Message("assistant", tool_calls=[look]), Message("assistant", tool_calls=[drive]), done]), 1)
     assert good["keep"] and good["messages"][-1]["content"] == done.content and good["tools"], good
-    asks = Message("assistant", f"車子已經到{goal.zh[0]}了。請問還要去哪裡？")
+    asks = Message("assistant", f"你現在在{goal.zh[0]}。")
     odd = run(c, ScriptedModel([Message("assistant", tool_calls=[drive]), asks]), 1)
     assert odd["grade"]["drives"] and not odd["keep"] and odd["messages"] is None
+    # a question of another kind is only cut off: the rest is the model's own reply
+    more = Message("assistant", f"車子已經到{goal.zh[0]}了。\n\n你可以繼續下一步了。")
+    cut = run(c, ScriptedModel([Message("assistant", tool_calls=[drive]), more]), 1)
+    assert cut["keep"] and cut["trimmed"] and cut["messages"][-1]["content"] == cut["answer"] == done.content
     lazy = run(c, ScriptedModel([done]), 1)
     assert not lazy["keep"] and not lazy["grade"]["drives"]
 

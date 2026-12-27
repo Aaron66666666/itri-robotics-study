@@ -62,6 +62,10 @@ def test_stop_must_be_called_while_driving():
             "answer_any": ["停"]}
     assert play(case, call("stop"), Message("assistant", "車子已經停下來了。"))["pass"]
     assert not play(case, Message("assistant", "車子已經停下來了。"))["checks"]["drives"]
+    for told in ("車輛在 (0.0, 0.0)，但沒有停在任何地方。", "車輛尚未停下。", "車子不在任何停車點。"):
+        assert not play(case, call("stop"), Message("assistant", told))["checks"]["answer_ok"], told
+    for told in ("已停車。", "車輛現在停在原地，沒有前往貨架。", "車子停止了，沒有停在貨架。"):
+        assert play(case, call("stop"), Message("assistant", told))["checks"]["answer_ok"], told
 
 
 def test_a_question_must_not_stop_the_vehicle():

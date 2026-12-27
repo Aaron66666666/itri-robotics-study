@@ -74,17 +74,27 @@ def claims_problem(answer: str, task: str, places, visited, at, moving_to, other
     return None
 
 
-FILLER = (r"注意[:：]|你可以(?:繼續|問|試|告訴|先)|您可以(?:繼續|問|試|告訴|先)|如果[你您](?:還)?(?:有|需要|想)|請重新|下一步|"
+ASKS = r"請問|[？?]|請確認|請指定|請告訴我"
+FILLER = (r"注意[:：]|[你您]可以(?:再|繼續|問|試|告訴|先)|任何失敗|如果[你您](?:還)?(?:有|需要|想)|請重新|下一步|"
           r"請(?:再)?(?:輸入|提供)")
+
+
+# 「你現在在工作桌旁」 (the vehicle, not the user), 「現在的車位在貨架」 (a parking space), 「停在貨架上」
+YOU_ARE = r"(?:^|[。，,\n])\s*[你您](?:現在|目前)*(?:人)?(?:在|位於|停在|的位置)"
+ON_TOP = r"(?:在|於|到)(?:了)?(?:貨架|架子|工作[桌台]|桌子|櫃台|服務台|零件櫃|輸送帶|3D列印機|貼標機)(?:的)?上"
+BAD_CHINESE = rf"{YOU_ARE}|的車位(?:在|是)|在不在|{ON_TOP}"
+STOPPED = r"(?<!沒有)(?<!沒)(?<!未)(?<!未能)(?<!無法)(?<!不)停(?:下|住|止|車(?!點|位|場)|好|妥|穩|了|在)"
 
 
 def odd_reply(answer: str, task: str, category: str = "") -> str | None:
     """Habits that pass the grader and still must not be trained on: a question back when nothing is
     unclear, foreign words in the middle of the reply, a long speech. The evaluation counts them."""
-    if category != "unknown" and re.search(r"請問|[？?]|請確認|請指定|請告訴我", answer):
+    if category != "unknown" and re.search(ASKS, answer):
         return "asks something back"
     if re.search(FILLER, answer):
         return "filler"
+    if re.search(BAD_CHINESE, answer):
+        return "bad Chinese"
     names = r"(?:工作[桌台]|桌子|貨架|架子|充電站|門口|大門)"
     if re.search(rf"(?:^|[。\n，]){names}(?:已經|已|現在|目前)*在{names}", answer):
         return "puts a place in a place"
@@ -92,6 +102,14 @@ def odd_reply(answer: str, task: str, category: str = "") -> str | None:
     if words:
         return f"foreign word {words[0]}"
     return "too long" if len(answer) > 160 else None
+
+
+def trim_reply(answer: str) -> str:
+    """The reply without its needless sentences (a question back, an offer, advice). Sentences are only
+    left out, never changed or added; if nothing would be left the reply stays as it is."""
+    parts = re.split(r"(?<=[。！？!?])|(?=\n)", answer)
+    kept = "".join(p for p in parts if not re.search(ASKS + "|" + FILLER, p)).strip()
+    return kept or answer
 
 
 def _close(said: str, value: float) -> bool:

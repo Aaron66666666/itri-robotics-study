@@ -80,7 +80,7 @@ def test_list_places_says_where_everything_and_the_vehicle_are():
     out = s.list_places()
     assert [p["name"] for p in out["places"]] == [p.zh[0] for p in DEFAULT_PLACES]
     assert all({"name", "x", "y", "distance_m"} <= set(p) for p in out["places"])
-    assert out["vehicle"]["at"] == "none" and out["vehicle"]["moving_to"] == "none"
+    assert out["vehicle"]["moving_to"] == "none"
 
 
 def test_go_to_arrives_within_the_navigation_tolerance():
@@ -103,7 +103,7 @@ def test_unknown_place_and_failed_drive_are_reported():
     s = session(start=(0.0, 0.0, 0.0), unreachable={"shelf"})
     assert "廁所" in s.go_to("廁所")["error"] and "貨架" in s.go_to("廁所")["error"]
     r = s.go_to("shelf")
-    assert r["success"] is False and "no path" in r["error"] and r["at"] == "none"
+    assert r["success"] is False and "no path" in r["error"] and "not at any place" in r["at"]
 
 
 def test_stop_reports_what_it_interrupted():
@@ -135,6 +135,19 @@ def test_the_model_never_sees_an_id():
     seen += [vehicle_policy("去廁所", s)("go_to", {"place": "廁所"})]
     text = json.dumps(seen, ensure_ascii=False)
     assert "null" not in text and not [p.id for p in DEFAULT_PLACES if p.id in text], text
+
+
+def test_every_result_says_where_the_vehicle_is():
+    # 2026-12-27, first minutes of data generation: after 「there is no place」 the model made up where it was
+    # (「目前車子位於側門旁邊」), and "at: none" became the nearest place
+    s = session(start=(0.4, 0.3, 0.0), unreachable={"door"})
+    between = "not at any place"
+    assert between in s.list_places()["vehicle"]["at"] and between in s.stop()["at"]
+    assert between in s.go_to("廁所")["error"] and between in s.go_to("門口")["at"]
+    for task, place in (("去廁所", "廁所"), ("去貨架", "門口"), ("貨架在哪裡？", "貨架"), ("別去貨架", "貨架"), ("停", "貨架")):
+        assert between in vehicle_policy(task, s)("go_to", {"place": place}), task
+    s.go_to("貨架")
+    assert "at 貨架" in s.go_to("廁所")["error"] and "at 貨架" in vehicle_policy("去廁所", s)("go_to", {"place": "廁所"})
 
 
 def test_policy_rules():

@@ -12,6 +12,7 @@ coordinate of another place, no number from nowhere, Traditional Chinese, names 
 import argparse
 import dataclasses
 import json
+import re
 import sys
 import time
 from pathlib import Path
@@ -20,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from eval_models import SIMPLIFIED_ONLY  # noqa: E402
 from robot_agent.loop import run_agent  # noqa: E402
 from robot_agent.tools import ToolRegistry  # noqa: E402
-from robot_agent.vehicle_checks import (claims_problem, distance_facts, invented_numbers,  # noqa: E402
+from robot_agent.vehicle_checks import (STOPPED, claims_problem, distance_facts, invented_numbers,  # noqa: E402
                                         odd_reply, straight_line, vehicle_facts, wrong_distance, wrong_position)
 from robot_agent.vehicle_tools import (AT_RADIUS, DEFAULT_PLACES, FakeVehicle, VEHICLE_SYSTEM_PROMPT,  # noqa: E402
                                        VehicleSession, build_vehicle_tools, vehicle_policy)
@@ -68,6 +69,8 @@ def grade_vehicle(case, vehicle, start, answer, tool_texts, stop_reason, other_p
     words &= not case.get("answer_any") or any(_has(answer, w, places) for w in case["answer_any"])
     words &= not any(w in answer for w in [*TOOL_WORDS, *case.get("answer_none", [])])
     words &= not any(i in answer.lower() for i in places)   # ids are for the tools
+    if case.get("stop"):
+        words &= bool(re.search(STOPPED, answer))   # 「沒有停在任何地方」 has the word 停 too
     # Where the vehicle stood and what the tools said, from the true positions
     known = distance_facts(results, places.values())
     for p in places.values():
@@ -102,7 +105,8 @@ def make_vehicle(case, seed):
                        moving_to=case.get("moving_to"))
 
 
-def run_case(case, model, rep, other_places=SOME_PLACES):
+def run_case(case, model, rep, other_places=SOME_PLACES, edit=None):
+    """edit: a change to the final reply before it is graded (the data generator cuts filler)."""
     vehicle = make_vehicle(case, rep)
     start = vehicle.pose()[:2]
     session = VehicleSession(vehicle)
@@ -119,6 +123,8 @@ def run_case(case, model, rep, other_places=SOME_PLACES):
     t0 = time.time()
     res = run_agent(model, registry, VEHICLE_SYSTEM_PROMPT, case["task"], max_turns=8, on_event=on_event,
                     policy=vehicle_policy(case["task"], session))
+    if edit and res.stop_reason == "final":
+        res.final_text = res.transcript[-1].content = edit(res.final_text or "")
     checks, problems = grade_vehicle(case, vehicle, start, res.final_text or "", texts, res.stop_reason, other_places)
     return {"id": case["id"], "rep": rep, "task": case["task"], "pass": all(checks.values()), "checks": checks,
             "problems": problems, "odd": odd_reply(res.final_text or "", case["task"],

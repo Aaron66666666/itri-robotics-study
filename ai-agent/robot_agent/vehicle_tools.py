@@ -106,6 +106,14 @@ class VehicleSession:
         """What the model sees: the Chinese name, never the id."""
         return self.places[pid].zh[0] if pid in self.places else "none"
 
+    def at_text(self) -> str:
+        """Where the vehicle is, for the model; between places it took "none" for the nearest one."""
+        return self.name(self.at()) if self.at() else "not at any place (不在任何地點，在路上)"
+
+    def where_text(self) -> str:
+        x, y, _ = self.backend.pose()
+        return f"The vehicle is {'at ' if self.at() else ''}{self.at_text()}, x={x:.2f}, y={y:.2f}."
+
     def resolve(self, given) -> str | None:
         """The place meant by any of its names (or its id): 「架子」, "the shelf", 「貨架旁邊」."""
         text = re.sub(r"^the\s+", "", str(given or "").strip(), flags=re.I).lower()
@@ -121,7 +129,7 @@ class VehicleSession:
     def list_places(self) -> dict:
         x, y, _ = self.backend.pose()
         return {
-            "vehicle": {"x": round(x, 2), "y": round(y, 2), "at": self.name(self.at()),
+            "vehicle": {"x": round(x, 2), "y": round(y, 2), "at": self.at_text(),
                         "moving_to": self.name(self.backend.moving_to)},
             "places": [{"name": p.zh[0], "x": p.x, "y": p.y, "distance_m": round(self._distance(p), 1)}
                        for p in self.places.values()],
@@ -132,13 +140,14 @@ class VehicleSession:
     def go_to(self, place: str) -> dict:
         pid = self.resolve(place)
         if pid is None:
-            return {"error": f"there is no place '{place}'; the places are {self.names()}"}
+            return {"error": f"there is no place '{place}'; the places are {self.names()}. "
+                             + self.where_text()}
         name = self.name(pid)
         if self.at() == pid:
             self.backend.stop()
             return {"success": True, "place": name, "at": name, "note": "already there, not moved"}
         ok, message = self.backend.drive(self.places[pid])
-        out = {"success": ok and self.at() == pid, "place": name, "at": self.name(self.at()),
+        out = {"success": ok and self.at() == pid, "place": name, "at": self.at_text(),
                "distance_from_target_m": round(self._distance(self.places[pid]), 2)}
         if not ok:
             out["error"] = message
@@ -148,7 +157,7 @@ class VehicleSession:
         was = self.name(self.backend.moving_to)
         self.backend.stop()
         x, y, _ = self.backend.pose()
-        return {"stopped": True, "was_moving_to": was, "x": round(x, 2), "y": round(y, 2), "at": self.name(self.at())}
+        return {"stopped": True, "was_moving_to": was, "x": round(x, 2), "y": round(y, 2), "at": self.at_text()}
 
 
 CLAUSE = r"[，。,.;；、！!？?\n]|然後|接著|再|\bbut\b|\bthen\b|\band\b"
@@ -224,6 +233,10 @@ def vehicle_policy(task: str, session: VehicleSession):
     def check(name: str, args: dict):
         if name != "go_to":
             return None   # looking and stopping are always allowed
+        reason = why_not(args)
+        return f"{reason}. {session.where_text()}" if reason else None
+
+    def why_not(args: dict):
         place = session.resolve(args.get("place"))
         if place is None:
             return (f"there is no place '{args.get('place')}'; the places are {session.names()}. If the user wants "
@@ -274,7 +287,7 @@ to call a tool, and never end with a plan or a promise.
 - Only report results that come from tool outputs; never invent positions, \
 distances or outcomes. If go_to returns success=false, report that honestly.
 - Finish with one or two short sentences: where the vehicle is now and \
-anything that failed. Do not ask the user something the tools already answered.
+anything that failed. Then stop: no question, no advice, no offer of more help.
 - Always write in Traditional Chinese (繁體中文, Taiwan usage). Never use \
 Simplified Chinese characters. Use the names of the places exactly as the \
 tools give them."""
