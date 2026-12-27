@@ -4,8 +4,8 @@
 
 | 步驟 | 內容 | 狀態 |
 |---|---|---|
-| 1 | 地板、燈光、一張桌子 | 進行中 |
-| 2 | 四面牆和門口 | |
+| 1 | 地板、燈光、一張桌子 | 完成（2026-12-27） |
+| 2 | 四面牆和門口 | 進行中 |
 | 3 | 貨架、充電站 | |
 | 4 | 放進自走車，確認光達看得到什麼 | |
 | 5 | 建地圖、試導航，量四個停車點的座標 | |
@@ -110,8 +110,85 @@ source /opt/ros/jazzy/setup.bash && gz sim ~/itri-robotics-study/projects/factor
 
 ### 完成的條件
 
-- [ ] `gz sdf -k` 顯示 `Valid.`
-- [ ] 四根桌腳站在地上，頂端碰到桌面，沒有浮空或穿出去
-- [ ] 你能說出：如果刪掉桌面的 `collision`，會發生什麼事
+- [x] `gz sdf -k` 顯示 `Valid.`
+- [x] 四根桌腳站在地上，頂端碰到桌面，沒有浮空或穿出去
+- [ ] 你能說出：如果刪掉桌面的 `collision`，會發生什麼事（答案在第 2 步開頭）
 
 想多試一點：把桌子的 `pose` 第六個數字改成 `1.57`，看它怎麼轉；把 `static` 拿掉，看會怎麼樣。
+
+## 第 2 步：四面牆和門口
+
+**上一步的答案：** 刪掉桌面的 `collision` 後，桌面看起來還在，但方塊會直接穿過去，掉到地板上（實測：有 `collision` 時停在桌面上，刪掉後停在地板上）。牆也一樣，`collision` 和 `visual` 都要寫，尺寸要一致。
+
+### 尺寸和原因
+
+| 項目 | 數字 | 為什麼 |
+|---|---|---|
+| 牆高 | 1.5 m | 光達離地 0.9 m，牆要比它高才看得到；又不會太高，從上面還看得到裡面 |
+| 牆厚 | 0.2 m | 太薄的話，車子撞上時可能會穿過去 |
+| 位置 | 牆的中心線在地板邊緣 | 地板是 16 × 12，所以是 x = ±8、y = ±6 |
+| 門口寬 | 2.4 m | 導航把車子當成 1.1 m 寬，兩邊各留 0.65 m |
+| 門口位置 | 南牆（y = -6），中心在 x = 5 | 和桌子（y = 4）隔很遠，兩邊都有空地可以轉彎 |
+
+方向：`x` 正的是東，`y` 正的是北。
+
+### 先打這一段：北牆
+
+放在 `workbench` 的 `</model>` 之後、`</world>` 之前。四面牆放在同一個 `model`、同一個 `link` 裡，就像桌面和桌腳一樣。
+
+```xml
+    <model name="walls">
+      <static>true</static>
+      <link name="link">
+
+        <collision name="north_collision">
+          <pose>0 6 0.75 0 0 0</pose>
+          <geometry><box><size>16 0.2 1.5</size></box></geometry>
+        </collision>
+        <visual name="north_visual">
+          <pose>0 6 0.75 0 0 0</pose>
+          <geometry><box><size>16 0.2 1.5</size></box></geometry>
+          <material>
+            <ambient>0.75 0.75 0.7 1</ambient>
+            <diffuse>0.75 0.75 0.7 1</diffuse>
+          </material>
+        </visual>
+
+        <!-- 東牆、西牆、南牆寫在這裡 -->
+
+      </link>
+    </model>
+```
+
+這個 `model` 沒有寫自己的 `pose`，就是放在 (0, 0, 0)，所以裡面的座標就是場景的座標。
+
+### 你的練習
+
+1. **東牆和西牆**：它們沿著 y 方向，長 12 m。想一下 `size` 的三個數字要怎麼換，不需要旋轉。
+2. **南牆和門口**：SDF 不能直接在牆上挖洞，所以門口是用**兩段牆中間留空**做出來的。
+   - 先算門口的左右邊緣：中心 x = 5、寬 2.4 m，邊緣各在哪裡？
+   - 左段從 x = -8 到門口左邊緣，右段從門口右邊緣到 x = 8。
+   - 每一段的長度 = 右端 − 左端，中心 = (左端 + 右端) ÷ 2。
+
+名字一樣不能重複，例如 `south_left_collision`、`south_right_visual`。牆角會重疊一點點，沒有關係。
+
+### 檢查
+
+```bash
+source /opt/ros/jazzy/setup.bash && gz sdf -k ~/itri-robotics-study/projects/factory_scene/worlds/factory.sdf
+```
+
+```bash
+source /opt/ros/jazzy/setup.bash && gz sim ~/itri-robotics-study/projects/factory_scene/worlds/factory.sdf
+```
+
+完成後從西南方上空看，大概是這個樣子：
+
+![第 2 步完成的樣子](images/scene_step2.png)
+
+### 完成的條件
+
+- [ ] `gz sdf -k` 顯示 `Valid.`
+- [ ] 四面牆圍起來，除了門口以外沒有縫隙
+- [ ] 門口寬 2.4 m，中心在 x = 5
+- [ ] 你能說出：為什麼牆只要比 0.9 m 高，而桌子（0.75 m）光達看不到
