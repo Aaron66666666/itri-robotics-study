@@ -1,0 +1,188 @@
+<?xml version="1.0"?>
+<sdf version="1.10">
+  <world name="factory">
+
+    <light name="sun" type="directional">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0.9 0.9 0.9 1</diffuse>
+      <direction>-0.5 0.2 -0.9</direction>
+    </light>
+
+    <model name="floor">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry><plane><normal>0 0 1</normal><size>16 12</size></plane></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><plane><normal>0 0 1</normal><size>16 12</size></plane></geometry>
+          <material>
+            <ambient>0.6 0.6 0.6 1</ambient>
+            <diffuse>0.6 0.6 0.6 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="workbench">
+      <static>true</static>
+      <pose>5 4 0 0 0 0</pose>
+      <link name="link">
+        <collision name="top_collision">
+          <pose>0 0 0.725 0 0 0</pose>
+          <geometry><box><size>1.6 0.8 0.05</size></box></geometry>
+        </collision>
+        <visual name="top_visual">
+          <pose>0 0 0.725 0 0 0</pose>
+          <geometry><box><size>1.6 0.8 0.05</size></box></geometry>
+          <material>
+            <ambient>0.55 0.35 0.2 1</ambient>
+            <diffuse>0.55 0.35 0.2 1</diffuse>
+          </material>
+        </visual>
+
+        <!-- 四根桌腳：每根 0.06 x 0.06 x 0.70 m，中心在 z = 0.35 -->
+        <collision name="leg1_collision">
+          <pose>0.72 0.32 0.35 0 0 0</pose>
+          <geometry><box><size>0.06 0.06 0.70</size></box></geometry>
+        </collision>
+        <visual name="leg1_visual">
+          <pose>0.72 0.32 0.35 0 0 0</pose>
+          <geometry><box><size>0.06 0.06 0.70</size></box></geometry>
+          <material>
+            <ambient>0.3 0.3 0.3 1</ambient>
+            <diffuse>0.3 0.3 0.3 1</diffuse>
+          </material>
+        </visual>
+
+        <collision name="leg2_collision">
+          <pose>0.72 -0.32 0.35 0 0 0</pose>
+          <geometry><box><size>0.06 0.06 0.70</size></box></geometry>
+        </collision>
+        <visual name="leg2_visual">
+          <pose>0.72 -0.32 0.35 0 0 0</pose>
+          <geometry><box><size>0.06 0.06 0.70</size></box></geometry>
+          <material>
+            <ambient>0.3 0.3 0.3 1</ambient>
+            <diffuse>0.3 0.3 0.3 1</diffuse>
+          </material>
+        </visual>
+
+        <collision name="leg3_collision">
+          <pose>-0.72 0.32 0.35 0 0 0</pose>
+          <geometry><box><size>0.06 0.06 0.70</size></box></geometry>
+        </collision>
+        <visual name="leg3_visual">
+          <pose>-0.72 0.32 0.35 0 0 0</pose>
+          <geometry><box><size>0.06 0.06 0.70</size></box></geometry>
+          <material>
+            <ambient>0.3 0.3 0.3 1</ambient>
+            <diffuse>0.3 0.3 0.3 1</diffuse>
+          </material>
+        </visual>
+
+        <collision name="leg4_collision">
+          <pose>-0.72 -0.32 0.35 0 0 0</pose>
+          <geometry><box><size>0.06 0.06 0.70</size></box></geometry>
+        </collision>
+        <visual name="leg4_visual">
+          <pose>-0.72 -0.32 0.35 0 0 0</pose>
+          <geometry><box><size>0.06 0.06 0.70</size></box></geometry>
+          <material>
+            <ambient>0.3 0.3 0.3 1</ambient>
+            <diffuse>0.3 0.3 0.3 1</diffuse>
+          </material>
+        </visual>
+
+      </link>
+    </model>
+      <!-- 四面牆：厚 0.2 m、高 2.5 m，貼著地板邊緣往內放。門口在西牆（x = -8）正中間，寬 2.4 m -->
+    <model name="walls">
+      <static>true</static>
+      <pose>0 0 0 0 0 0</pose>
+      <link name="link">
+        <collision name="north_collision">
+          <pose>0 5.9 1.25 0 0 0</pose>
+          <geometry><box><size>16 0.2 2.5</size></box></geometry>
+        </collision>
+        <visual name="north_visual">
+          <pose>0 5.9 1.25 0 0 0</pose>
+          <geometry><box><size>16 0.2 2.5</size></box></geometry>
+          <material>
+            <ambient>0.8 0.8 0.75 1</ambient>
+            <diffuse>0.8 0.8 0.75 1</diffuse>
+          </material>
+        </visual>
+
+        <collision name="south_collision">
+          <pose>0 -5.9 1.25 0 0 0</pose>
+          <geometry><box><size>16 0.2 2.5</size></box></geometry>
+        </collision>
+        <visual name="south_visual">
+          <pose>0 -5.9 1.25 0 0 0</pose>
+          <geometry><box><size>16 0.2 2.5</size></box></geometry>
+          <material>
+            <ambient>0.8 0.8 0.75 1</ambient>
+            <diffuse>0.8 0.8 0.75 1</diffuse>
+          </material>
+        </visual>
+
+        <collision name="east_collision">
+          <pose>7.9 0 1.25 0 0 0</pose>
+          <geometry><box><size>0.2 11.6 2.5</size></box></geometry>
+        </collision>
+        <visual name="east_visual">
+          <pose>7.9 0 1.25 0 0 0</pose>
+          <geometry><box><size>0.2 11.6 2.5</size></box></geometry>
+          <material>
+            <ambient>0.8 0.8 0.75 1</ambient>
+            <diffuse>0.8 0.8 0.75 1</diffuse>
+          </material>
+        </visual>
+
+        <!-- 西牆分成兩段，中間空出 2.4 m 的門口 -->
+        <collision name="west_a_collision">
+          <pose>-7.9 3.5 1.25 0 0 0</pose>
+          <geometry><box><size>0.2 4.6 2.5</size></box></geometry>
+        </collision>
+        <visual name="west_a_visual">
+          <pose>-7.9 3.5 1.25 0 0 0</pose>
+          <geometry><box><size>0.2 4.6 2.5</size></box></geometry>
+          <material>
+            <ambient>0.8 0.8 0.75 1</ambient>
+            <diffuse>0.8 0.8 0.75 1</diffuse>
+          </material>
+        </visual>
+
+        <collision name="west_b_collision">
+          <pose>-7.9 -3.5 1.25 0 0 0</pose>
+          <geometry><box><size>0.2 4.6 2.5</size></box></geometry>
+        </collision>
+        <visual name="west_b_visual">
+          <pose>-7.9 -3.5 1.25 0 0 0</pose>
+          <geometry><box><size>0.2 4.6 2.5</size></box></geometry>
+          <material>
+            <ambient>0.8 0.8 0.75 1</ambient>
+            <diffuse>0.8 0.8 0.75 1</diffuse>
+          </material>
+        </visual>
+
+        <!-- 門口上方的橫樑（門楣）：門高 2.1 m，上面補到 2.5 m -->
+        <collision name="door_top_collision">
+          <pose>-7.9 0 2.3 0 0 0</pose>
+          <geometry><box><size>0.2 2.4 0.4</size></box></geometry>
+        </collision>
+        <visual name="door_top_visual">
+          <pose>-7.9 0 2.3 0 0 0</pose>
+          <geometry><box><size>0.2 2.4 0.4</size></box></geometry>
+          <material>
+            <ambient>0.8 0.8 0.75 1</ambient>
+            <diffuse>0.8 0.8 0.75 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+  </world>
+</sdf>

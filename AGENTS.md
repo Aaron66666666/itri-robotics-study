@@ -27,10 +27,11 @@
 ## 測試與檢查
 
 - 自走車套件：`cd ~/robot_ws && colcon build --packages-select robot_control`，再 `cd src/robot_control && python3 -m pytest -q test`（含 flake8：每行 ≤ 99 字元、import 排序；pep257：docstring 用單行）。
-- AI Agent：`cd ai-agent && python3 -m pytest -q tests`。
+- AI Agent：`cd ai-agent && python3 -m pytest -q tests`（先 source ROS 2，否則 `test_nav2_vehicle.py` 會略過）。
+- 工廠場景：`cd projects/factory_scene && python3 -m pytest -q tests`；改了導航設定或停車點，要再用 `scripts/test_places.sh` 實測。
 - 改了行為就要重跑對應的評估，並和改之前比較：
   - 中文指令：`eval_team.py --set dev|heldout|heldout2|heldout3`；新功能要先寫「沒看過」的新指令，在修改前的程式跑一次，再實作。
-  - 自走車中文指令：`eval_vehicle.py --set dev heldout new`（考題在 `vehicle_cases.py`）。
+  - 自走車中文指令：`eval_vehicle.py --set dev heldout new cut`（考題在 `vehicle_cases.py`）。
   - 自走車：`tools/team/run_scenario.sh`（行人場景）、`tools/team/run_nav_trial.sh`（Nav2）、`tools/acceptance/regress_model.sh`（閉環回歸）。
   - microduck：`eval_fixed_cmd.py` 的預設指令已經包含左右兩個方向；有推力時的跌倒次數雜訊很大，比較時用 256 隻以上。
 - 每個實驗先寫好成功標準（在 `docs/plan_*.md`），結果寫進 `docs/three_agents_results.md` 或該專案的 README，原始紀錄放 `docs/evidence*/`（log、CSV 用 gzip）。

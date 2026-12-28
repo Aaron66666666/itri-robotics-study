@@ -1,0 +1,206 @@
+{
+ "summary": {
+  "arrived": "6/7",
+  "touched_something": 0,
+  "worst_true_error_m": 0.254,
+  "smallest_gap_m": 0.602,
+  "stop": {
+   "seconds_to_stand_still": 0.63,
+   "metres_after_stop": 0.16
+  }
+ },
+ "drives": [
+  {
+   "drive": "full",
+   "to": "shelf",
+   "arrived": true,
+   "message": "ok",
+   "sim_seconds": 22.2,
+   "metres": 7.7,
+   "true_error_m": 0.146,
+   "true_yaw_error_deg": 8.1,
+   "estimate_error_mean_m": 0.067,
+   "estimate_error_max_m": 0.141,
+   "smallest_gap_m": 0.752,
+   "gap_to": "shelf",
+   "gap_at": [
+    -1.95,
+    3.57,
+    -3.09
+   ],
+   "final": [
+    -3.557,
+    3.43,
+    -3.0
+   ]
+  },
+  {
+   "drive": "full",
+   "to": "charger",
+   "arrived": true,
+   "message": "ok",
+   "sim_seconds": 36.1,
+   "metres": 13.1,
+   "true_error_m": 0.065,
+   "true_yaw_error_deg": 1.8,
+   "estimate_error_mean_m": 0.071,
+   "estimate_error_max_m": 0.126,
+   "smallest_gap_m": 0.602,
+   "gap_to": "shelf",
+   "gap_at": [
+    -4.17,
+    3.08,
+    -2.33
+   ],
+   "final": [
+    4.641,
+    -3.626,
+    0.031
+   ]
+  },
+  {
+   "drive": "full",
+   "to": "workbench",
+   "arrived": true,
+   "message": "ok",
+   "sim_seconds": 20.7,
+   "metres": 6.8,
+   "true_error_m": 0.223,
+   "true_yaw_error_deg": 4.0,
+   "estimate_error_mean_m": 0.107,
+   "estimate_error_max_m": 0.173,
+   "smallest_gap_m": 0.633,
+   "gap_to": "charger",
+   "gap_at": [
+    5.37,
+    -3.32,
+    0.72
+   ],
+   "final": [
+    4.519,
+    1.941,
+    3.071
+   ]
+  },
+  {
+   "drive": "full",
+   "to": "door",
+   "arrived": false,
+   "message": "the navigation gave up: no safe path, or the way is blocked",
+   "sim_seconds": 46.7,
+   "metres": 12.6,
+   "true_error_m": 0.249,
+   "true_yaw_error_deg": 1.3,
+   "estimate_error_mean_m": 0.08,
+   "estimate_error_max_m": 0.139,
+   "smallest_gap_m": 0.703,
+   "gap_to": "workbench",
+   "gap_at": [
+    4.08,
+    1.98,
+    3.06
+   ],
+   "final": [
+    -4.337,
+    -0.076,
+    0.023
+   ]
+  },
+  {
+   "drive": "full",
+   "to": "charger",
+   "arrived": true,
+   "message": "ok",
+   "sim_seconds": 28.6,
+   "metres": 9.9,
+   "true_error_m": 0.052,
+   "true_yaw_error_deg": 1.3,
+   "estimate_error_mean_m": 0.062,
+   "estimate_error_max_m": 0.132,
+   "smallest_gap_m": 0.972,
+   "gap_to": "charger",
+   "gap_at": [
+    4.65,
+    -3.6,
+    -0.02
+   ],
+   "final": [
+    4.648,
+    -3.598,
+    -0.023
+   ]
+  },
+  {
+   "drive": "full",
+   "to": "shelf",
+   "arrived": true,
+   "message": "ok",
+   "sim_seconds": 36.8,
+   "metres": 13.2,
+   "true_error_m": 0.145,
+   "true_yaw_error_deg": 2.2,
+   "estimate_error_mean_m": 0.074,
+   "estimate_error_max_m": 0.152,
+   "smallest_gap_m": 0.648,
+   "gap_to": "charger",
+   "gap_at": [
+    5.36,
+    -3.32,
+    0.7
+   ],
+   "final": [
+    -3.557,
+    3.376,
+    3.103
+   ]
+  },
+  {
+   "drive": "full",
+   "to": "door",
+   "arrived": true,
+   "message": "ok",
+   "sim_seconds": 15.3,
+   "metres": 4.6,
+   "true_error_m": 0.254,
+   "true_yaw_error_deg": 7.1,
+   "estimate_error_mean_m": 0.061,
+   "estimate_error_max_m": 0.12,
+   "smallest_gap_m": 0.699,
+   "gap_to": "shelf",
+   "gap_at": [
+    -4.35,
+    3.06,
+    -2.41
+   ],
+   "final": [
+    -4.348,
+    -0.056,
+    -0.124
+   ]
+  },
+  {
+   "drive": "stopped",
+   "to": "workbench",
+   "arrived": false,
+   "message": "stopped by the user on the way",
+   "sim_seconds": 8.7,
+   "metres": 2.9,
+   "true_error_m": 6.169,
+   "true_yaw_error_deg": 175.9,
+   "estimate_error_mean_m": 0.071,
+   "estimate_error_max_m": 0.118,
+   "smallest_gap_m": 1.897,
+   "gap_to": "walls",
+   "gap_at": [
+    -4.35,
+    -0.06,
+    -0.12
+   ],
+   "final": [
+    -1.472,
+    -0.279,
+    -0.071
+   ]
+  }
+ ]
+}

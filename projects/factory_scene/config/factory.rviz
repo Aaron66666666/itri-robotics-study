@@ -1,0 +1,72 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+    Property Tree Widget:
+      Expanded: ~
+      Splitter Ratio: 0.5
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Class: rviz_default_plugins/Map
+      Name: SLAM map
+      Enabled: true
+      Alpha: 1
+      Color Scheme: map
+      Topic: {Value: /map, Depth: 1, Durability Policy: Transient Local, Reliability Policy: Reliable, History Policy: Keep Last}
+      Update Topic: {Value: /map_updates, Depth: 5, Durability Policy: Volatile, Reliability Policy: Reliable, History Policy: Keep Last}
+      Value: true
+    - Class: rviz_default_plugins/Map
+      Name: Global cost map
+      Enabled: true
+      Alpha: 0.4
+      Color Scheme: costmap
+      Topic: {Value: /global_costmap/costmap, Depth: 1, Durability Policy: Transient Local, Reliability Policy: Reliable, History Policy: Keep Last}
+      Update Topic: {Value: /global_costmap/costmap_updates, Depth: 5, Durability Policy: Volatile, Reliability Policy: Reliable, History Policy: Keep Last}
+      Value: true
+    - Class: rviz_default_plugins/LaserScan
+      Name: Lidar
+      Enabled: true
+      Style: Points
+      Size (Pixels): 4
+      Color Transformer: FlatColor
+      Color: 239; 41; 41
+      Topic: {Value: /vehicle_blue/scan, Depth: 5, Durability Policy: Volatile, Reliability Policy: Best Effort, History Policy: Keep Last}
+      Value: true
+    - Class: rviz_default_plugins/Path
+      Name: Planned path
+      Enabled: true
+      Color: 25; 160; 60
+      Line Style: Billboards
+      Line Width: 0.06
+      Topic: {Value: /plan, Depth: 5, Durability Policy: Volatile, Reliability Policy: Reliable, History Policy: Keep Last}
+      Value: true
+    - Class: rviz_default_plugins/Polygon
+      Name: Vehicle outline
+      Enabled: true
+      Color: 25; 80; 230
+      Topic: {Value: /global_costmap/published_footprint, Depth: 5, Durability Policy: Volatile, Reliability Policy: Reliable, History Policy: Keep Last}
+      Value: true
+  Enabled: true
+  Global Options:
+    Background Color: 60; 60; 60
+    Fixed Frame: map
+    Frame Rate: 15
+  Name: root
+  Tools:
+    - Class: rviz_default_plugins/MoveCamera
+    - Class: rviz_default_plugins/Measure
+    - Class: rviz_default_plugins/SetGoal
+      Topic: {Value: /goal_pose, Depth: 5, Durability Policy: Volatile, Reliability Policy: Reliable, History Policy: Keep Last}
+  Value: true
+  Views:
+    Current:
+      Class: rviz_default_plugins/TopDownOrtho
+      Name: Current View
+      Angle: 0
+      Scale: 37
+      X: 0
+      Y: 0
+      Value: TopDownOrtho (rviz_default_plugins)
+Window Geometry:
+  Height: 720
+  Width: 1000
