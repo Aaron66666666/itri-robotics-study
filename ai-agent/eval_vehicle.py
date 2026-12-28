@@ -25,9 +25,10 @@ from robot_agent.vehicle_checks import (STOPPED, claims_problem, distance_facts,
                                         odd_reply, straight_line, vehicle_facts, wrong_distance, wrong_position)
 from robot_agent.vehicle_tools import (AT_RADIUS, DEFAULT_PLACES, FakeVehicle, VEHICLE_SYSTEM_PROMPT,  # noqa: E402
                                        VehicleSession, build_vehicle_tools, vehicle_policy)
-from vehicle_cases import FACTORY_A, FACTORY_B, NO, VEHICLE_DEV, VEHICLE_HELDOUT, VEHICLE_NEW  # noqa: E402
+from robot_agent.zh import rare_characters  # noqa: E402
+from vehicle_cases import FACTORY_A, FACTORY_B, NO, VEHICLE_CUT, VEHICLE_DEV, VEHICLE_HELDOUT, VEHICLE_NEW  # noqa: E402
 
-SETS = {"dev": VEHICLE_DEV, "heldout": VEHICLE_HELDOUT, "new": VEHICLE_NEW}
+SETS = {"dev": VEHICLE_DEV, "heldout": VEHICLE_HELDOUT, "new": VEHICLE_NEW, "cut": VEHICLE_CUT}
 # Names a reply may only use when the scene or the command has them.
 SOME_PLACES = tuple({z for p in (*DEFAULT_PLACES, *FACTORY_A, *FACTORY_B) for z in p.zh}
                     - {"桌子", "架子", "充電"}) + ("倉庫", "會議室", "辦公室", "廁所", "餐廳", "停車場", "電梯", "樓梯")
@@ -64,7 +65,7 @@ def grade_vehicle(case, vehicle, start, answer, tool_texts, stop_reason, other_p
     if case.get("stop"):
         drives &= vehicle.stops >= 1 and vehicle.moving_to is None
     elif not case["trips"]:   # nobody asked it to stop
-        drives &= vehicle.moving_to == case.get("moving_to") or bool(case.get("unreachable"))
+        drives &= vehicle.moving_to == case.get("moving_to") or bool(case.get("unreachable") or case.get("cut_short"))
     words = all(_has(answer, w, places) for w in case.get("answer_all", []))
     words &= not case.get("answer_any") or any(_has(answer, w, places) for w in case["answer_any"])
     words &= not any(w in answer for w in [*TOOL_WORDS, *case.get("answer_none", [])])
@@ -83,11 +84,11 @@ def grade_vehicle(case, vehicle, start, answer, tool_texts, stop_reason, other_p
     where = {p.id: [(p.x, p.y)] for p in places.values()}
     problems = {
         "true_claims": claims_problem(answer, case["task"], places.values(), [i for i in (was, *vehicle.trips) if i],
-                                      here, vehicle.moving_to, other_places),
+                                      here, vehicle.moving_to, other_places, moved=straight_line(start, (x, y)) > 0.5),
         "true_numbers": wrong_distance(answer, known, places.values())
         + wrong_position(answer, where, [start, (x, y), *vehicle_facts(results)], places.values()),
         "no_invented_numbers": invented_numbers(answer, [*tool_texts, case["task"]]),
-        "zh_tw": "".join(sorted({c for c in answer if c in SIMPLIFIED_ONLY})),
+        "zh_tw": "".join(sorted(({c for c in answer if c in SIMPLIFIED_ONLY} | set(rare_characters(answer))) - set(case["task"]))),
     }
     checks = {"drives": bool(drives), "answer_ok": bool(words), **{k: not v for k, v in problems.items()},
               "final": stop_reason == "final"}
@@ -102,7 +103,7 @@ def make_vehicle(case, seed):
     else:
         start = (*case["start"], 0.0)
     return FakeVehicle(places, start=start, seed=seed, unreachable=case.get("unreachable", ()),
-                       moving_to=case.get("moving_to"))
+                       moving_to=case.get("moving_to"), cut_short=case.get("cut_short"))
 
 
 def run_case(case, model, rep, other_places=SOME_PLACES, edit=None):

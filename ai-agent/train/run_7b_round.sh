@@ -13,6 +13,10 @@
 #   EPOCHS=1 GEN_MODEL=agent-sft-7b-r1-q5 CATEGORIES="list_where where swap both_same" \
 #     setsid nohup train/run_7b_round.sh 7b-r2 sft_7b_r2 7b-r1 03:00 > /dev/null 2>&1 &
 # GEN_END none: no new data, only the earlier rounds' data built again with the current rules.
+# VEHICLE=v1_vehicle adds the self-driving vehicle (2026-12-27): its conversations in that folder of
+# ~/agent_train_data (made by train/run_vehicle_gen.sh) go into DATA first, and every evaluation also
+# runs the vehicle's four sets. Saved on the first start like EPOCHS. Arm and vehicle together:
+#   EPOCHS=1 VEHICLE=v1_vehicle setsid nohup train/run_7b_round.sh 7b-r6 sft_7b_r6 7b-r5 none > /dev/null 2>&1 &
 # STOP_AFTER=data stops once the data is built; the same command without it then trains.
 # STOP_AFTER=hf stops after the Hugging Face evaluation, before the merge and Ollama (a merge cut
 # off half-way would be taken as done on the next start).
@@ -25,6 +29,8 @@ NAME=$1; DATA=$HOME/agent_train_data/$2; PREV=$3; GEN_END=$4
 BASE=$HOME/models/qwen2.5-7b-instruct; OUT=$HOME/models/agent-sft-$NAME
 mkdir -p "$OUT"; LOG=$OUT/chain.log
 OLLAMA_URL=http://172.24.0.1:11434
+[ -n "$VEHICLE" ] && [ ! -f "$OUT/vehicle" ] && echo "$VEHICLE" > "$OUT/vehicle"
+VEHICLE=$(cat "$OUT/vehicle" 2>/dev/null)
 say() { echo "$(date '+%m-%d %H:%M') $*" >> "$LOG"; }
 ollama_up() {
   curl -s -m 5 "$OLLAMA_URL/api/version" > /dev/null && return
@@ -51,6 +57,9 @@ eval_sets() {   # $1 model, $2 folder, $3 file suffix; a set with a result file 
       | grep SUMMARY | sed "s/^/$3 $s /" >> "$LOG"
   done
   rm -f "${2:?}"/*.partial.jsonl
+  f=$2/vehicle_$3.json
+  [ -z "$VEHICLE" ] || [ -f "$f" ] || ~/train_venv/bin/python eval_vehicle.py --repeat 3 --model "$1" --out "$f" 2>&1 \
+    | grep SUMMARY | sed "s/^/$3 vehicle /" >> "$LOG"
 }
 
 if [ -n "$GEN_END" ] && [ ! -f "$DATA/summary.json" ]; then   # summary.json is written last
@@ -69,6 +78,10 @@ if [ -n "$GEN_END" ] && [ ! -f "$DATA/summary.json" ]; then   # summary.json is 
   say "   generation done: $(cat "$GEN"/w*/kept.jsonl 2>/dev/null | wc -l) conversations kept"
   unload_ollama
   dirs=()   # newest first: the cap of 4 per command keeps the first ones
+  if [ -n "$VEHICLE" ]; then
+    for d in "$ROOT/$VEHICLE"/w*/; do [ -f "$d/kept.jsonl" ] && dirs+=("$d"); done
+    [ ${#dirs[@]} -gt 0 ] || { say "   no vehicle data in $ROOT/$VEHICLE"; exit 1; }
+  fi
   for d in "$GEN"/w*/; do [ -f "$d/kept.jsonl" ] && dirs+=("$d"); done
   for g in $(ls -d "$ROOT"/7b-r*_self 2>/dev/null | sort -rV); do   # earlier 7B rounds, newest first
     [ "$g" = "$GEN" ] && continue

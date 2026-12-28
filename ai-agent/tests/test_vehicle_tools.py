@@ -8,7 +8,7 @@ from robot_agent.llm import ScriptedModel
 from robot_agent.loop import run_agent
 from robot_agent.messages import Message, ToolCall
 from robot_agent.tools import ToolRegistry
-from robot_agent.vehicle_tools import (AT_RADIUS, DEFAULT_PLACES, FakeVehicle, Place, VEHICLE_SYSTEM_PROMPT,
+from robot_agent.vehicle_tools import (AT_RADIUS, DEFAULT_PLACES, FakeVehicle, Place, STOPPED_ON_THE_WAY, VEHICLE_SYSTEM_PROMPT,
                                        VehicleSession, avoided_places, build_vehicle_tools, load_places,
                                        requested_places, stop_only, vehicle_policy)
 
@@ -198,3 +198,19 @@ def test_the_prompt_names_no_place():
     # Places come from list_places, so a new one needs no new prompt (and no new training, we hope).
     for p in DEFAULT_PLACES:
         assert p.id not in VEHICLE_SYSTEM_PROMPT and not any(z in VEHICLE_SYSTEM_PROMPT for z in p.zh)
+
+
+@pytest.mark.parametrize("task", ["去停車場一趟", "跑一趟停車場", "有人在停車場等", "停車位在哪？"])
+def test_a_parking_lot_that_is_not_on_the_list_is_not_a_stop(task):
+    assert not stop_only(task, DEFAULT_PLACES)
+
+
+def test_a_drive_can_end_half_way():
+    # In Gazebo (2026-12-27) the model said 「目前車輛位於工作桌旁」 after a drive stopped on the way there:
+    # until then the vehicle of the training data either arrived or never left.
+    s = session(start=(0.0, 0.0, 0.0), cut_short={"shelf": STOPPED_ON_THE_WAY})
+    r = s.go_to("貨架")
+    shelf = next(p for p in DEFAULT_PLACES if p.id == "shelf")
+    assert r["success"] is False and r["error"] == STOPPED_ON_THE_WAY and "not at any place" in r["at"]
+    assert 0.5 < r["distance_from_target_m"] < (shelf.x ** 2 + shelf.y ** 2) ** 0.5
+    assert s.backend.trips == [] and s.backend.moving_to is None

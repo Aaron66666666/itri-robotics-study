@@ -18,3 +18,15 @@ S2T = str.maketrans(
 
 def to_traditional(text: str) -> str:
     return text.translate(S2T)
+
+
+def rare_characters(text: str) -> str:
+    """Characters that everyday Traditional Chinese does not use: simplified ones (「当」「带」) and wrong ones
+    that look alike (「位罝」). Everyday = the 5,401 frequently used characters of the Big5 standard."""
+    def everyday(c):
+        try:
+            b = c.encode("big5")
+        except UnicodeEncodeError:
+            return False
+        return len(b) == 2 and 0xA4 <= b[0] <= 0xC6
+    return "".join(sorted({c for c in text if "\u4e00" <= c <= "\u9fff" and not everyday(c)}))

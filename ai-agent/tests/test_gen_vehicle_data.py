@@ -36,7 +36,7 @@ def test_the_safety_rules_allow_what_each_command_asks_and_nothing_else():
     for c in MANY:
         s = VehicleSession(make_vehicle(c, 0))
         check = vehicle_policy(c["task"], s)
-        goal = set(c["trips"]) | set(c.get("unreachable", []))
+        goal = set(c["trips"]) | set(c.get("unreachable", [])) | set(c.get("cut_short", {}))
         if c["category"] == "already":
             goal = {c["at"]}
         allowed = {p for p in s.places if check("go_to", {"place": p}) is None}
@@ -95,7 +95,7 @@ def test_odd_replies_are_not_trained_on():
                 "車子在貨架。你可以再問我哪些地方有什麼東西。", "車子在貨架旁。任何失敗的結果：無。"):
         assert odd_reply(bad, "去貨架", "go"), bad
         assert "odd_reply" in quality_flags(convo(LOOK, tool(), DRIVE, tool(), answer=bad), "go", "vehicle")
-    for good in ("我們的車位於貨架旁。", "你要求去貨架，車子已經到了。", "車子在貨架旁邊，不在任何其他地點。",
+    for good in ("車子位於貨架旁。", "你要求去貨架，車子已經到了。", "車子在貨架旁邊，不在任何其他地點。",
                  "車子已經到貨架，距離停車點 0.21 公尺。", "已到貨架，座標 (x=1.0, y=2.0)。"):
         assert not odd_reply(good, "去貨架", "go"), good
     assert odd_reply("清單上沒有游泳池。請重新輸入指令。", "去游泳池", "unknown")

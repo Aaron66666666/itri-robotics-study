@@ -1,6 +1,6 @@
 [
- {"id": "workbench", "zh": ["工作桌", "工作台", "桌子"], "en": ["workbench", "work table", "table"], "x": 3.0, "y": 2.5, "yaw": 0.0},
- {"id": "shelf", "zh": ["貨架", "架子"], "en": ["shelf", "shelves", "rack"], "x": -3.0, "y": 2.5, "yaw": 3.14},
- {"id": "door", "zh": ["門口", "大門"], "en": ["door", "entrance"], "x": 3.0, "y": -2.5, "yaw": 0.0},
- {"id": "charger", "zh": ["充電站", "充電座", "充電"], "en": ["charging station", "charger", "charging dock"], "x": -3.0, "y": -2.5, "yaw": 3.14}
+ {"id": "workbench", "zh": ["工作桌", "工作台", "桌子"], "en": ["workbench", "work table", "table"], "x": 4.3, "y": 1.9, "yaw": 3.1416},
+ {"id": "shelf", "zh": ["貨架", "架子"], "en": ["shelf", "shelves", "rack"], "x": -3.7, "y": 3.4, "yaw": 3.1416},
+ {"id": "door", "zh": ["門口", "大門"], "en": ["door", "entrance"], "x": -4.1, "y": 0.0, "yaw": 0.0},
+ {"id": "charger", "zh": ["充電站", "充電座", "充電"], "en": ["charging station", "charger", "charging dock"], "x": 4.7, "y": -3.6, "yaw": 0.0}
 ]

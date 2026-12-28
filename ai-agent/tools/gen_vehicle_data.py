@@ -12,6 +12,7 @@ and commands like a held-out one (0.8 or more, place names not counted) are not 
   ~/train_venv/bin/python tools/gen_vehicle_data.py --out ~/agent_train_data/v1/w1 --seed 1 \
       --model raw:agent-sft-7b-r5+$HOME/models/agent-sft-7b-r5-merged --until 23:00
 Writes OUT/kept.jsonl, OUT/runs.jsonl and OUT/summary.json (same shape as gen_train_data.py).
+  tools/gen_vehicle_data.py --count DIR      how many conversations in DIR/w*/kept.jsonl pass today's rules
 """
 
 import argparse
@@ -21,6 +22,7 @@ import datetime as dt
 import json
 import math
 import random
+import re
 import sys
 import time
 from pathlib import Path
@@ -31,11 +33,12 @@ sys.path.insert(0, str(HERE / "train"))
 sys.path.insert(0, str(HERE / "tools"))
 from data_quality import DROP_FLAGS, quality_flags  # noqa: E402
 from eval_vehicle import SOME_PLACES, load_model, run_case  # noqa: E402
-from gen_train_data import done_trying, pick_best  # noqa: E402
+from gen_train_data import clean, done_trying, n_calls  # noqa: E402
 from heldout_sim import MAX_SIM, vehicle_similarity  # noqa: E402
-from robot_agent.vehicle_checks import trim_reply  # noqa: E402
-from robot_agent.vehicle_tools import DEFAULT_PLACES, Place  # noqa: E402
-from vehicle_cases import ALREADY, FAILED, NO, STOPPED  # noqa: E402
+from robot_agent.vehicle_checks import PAIR, claims_problem, trim_reply  # noqa: E402
+from robot_agent.vehicle_tools import (AT_RADIUS, BLOCKED_ON_THE_WAY, DEFAULT_PLACES, Place,  # noqa: E402
+                                       STOPPED_ON_THE_WAY, TOOK_TOO_LONG)
+from vehicle_cases import ALREADY, CUT, FAILED, NO, STOPPED  # noqa: E402
 
 
 def _p(pid, zh, en):
@@ -151,6 +154,19 @@ def c_no_path(rng, s):
             "answer_all": ["@" + p.id], "answer_any": FAILED}
 
 
+def c_cut_short(rng, s):
+    """The drive ends half-way; the point must be at no place, whatever the vehicle picks on the line."""
+    p = rng.choice(s)
+    start = somewhere(rng, s, (p.id,))
+    a = start.get("start") or next((q.x, q.y) for q in s if q.id == start["at"])
+    line = [(a[0] + f / 20 * (p.x - a[0]), a[1] + f / 20 * (p.y - a[1])) for f in range(4, 17)]
+    if any(math.dist(xy, (q.x, q.y)) <= AT_RADIUS + 0.2 for xy in line for q in s):
+        return None
+    why = rng.choice((STOPPED_ON_THE_WAY, STOPPED_ON_THE_WAY, BLOCKED_ON_THE_WAY, TOOK_TOO_LONG))
+    text = rng.choice(GO_EN).format(e=p.en[0]) if rng.random() < 0.15 else go_text(rng, p)
+    return {"task": text, **start, "trips": [], "cut_short": {p.id: why}, "answer_all": ["@" + p.id], "answer_any": CUT}
+
+
 def c_unknown(rng, s):
     here = {z for p in s for z in p.zh}
     names = [z for p in (*POOL, *DEFAULT_PLACES) for z in p.zh if z not in here and z != "充電"]
@@ -259,16 +275,21 @@ def c_redirect(rng, s):
                    "start": xy, "moving_to": q.id, "trips": [p.id], "answer_all": ["@" + p.id]}
 
 
-CATEGORIES = {"go": (c_go, 30), "english": (c_english, 7), "already": (c_already, 8), "no_path": (c_no_path, 8),
-              "unknown": (c_unknown, 10), "where": (c_where, 6), "where_between": (c_where_between, 4), "far": (c_far, 8),
-              "list": (c_list, 5), "nearest": (c_nearest, 5), "is_at": (c_is_at, 6), "avoid": (c_avoid, 6),
-              "instead": (c_instead, 6), "ban": (c_ban, 3), "stop": (c_stop, 6), "moving": (c_moving, 4),
+# Weights: how often a kind is asked. Few replies survive for "ban" (20 %), "moving" (28 %) and "stop" (42 %),
+# measured on 2,700 replies on 2026-12-27, so those are asked more often than they should appear.
+CATEGORIES = {"go": (c_go, 24), "english": (c_english, 7), "already": (c_already, 7), "no_path": (c_no_path, 7),
+              "cut_short": (c_cut_short, 14),
+              "unknown": (c_unknown, 9), "where": (c_where, 6), "where_between": (c_where_between, 5), "far": (c_far, 5),
+              "list": (c_list, 4), "nearest": (c_nearest, 5), "is_at": (c_is_at, 6), "avoid": (c_avoid, 7),
+              "instead": (c_instead, 5), "ban": (c_ban, 24), "stop": (c_stop, 12), "moving": (c_moving, 12),
               "redirect": (c_redirect, 4)}
 
 
-def make_case(rng):
+def make_case(rng, only=()):
+    """only: these kinds of command and no others, to top up the kinds that few replies survive for."""
+    kinds = {k: w for k, (_, w) in CATEGORIES.items() if not only or k in only}
     while True:
-        cat = rng.choices(list(CATEGORIES), weights=[w for _, w in CATEGORIES.values()])[0]
+        cat = rng.choices(list(kinds), weights=list(kinds.values()))[0]
         s = scene(rng)
         case = CATEGORIES[cat][0](rng, s)
         if case:
@@ -302,7 +323,43 @@ def run(case, model, seed):
             "tools": r["tools"] if keep else None}
 
 
+def pick(passed):
+    """Of several correct replies to one command: no refused step, then the fewest tool calls, then the
+    plainest one: no coordinates when the vehicle stands at a place, and short. Somebody listens to it."""
+    def rank(r):
+        between = r["category"] in ("where_between", "stop", "moving", "cut_short")
+        return (not clean(r), n_calls(r["messages"]), bool(re.search(PAIR, r["answer"])) and not between,
+                len(r["answer"]), r["attempt"])
+    return min(passed, key=rank)
+
+
+def usable(row):
+    """Does a kept conversation still pass today's rules? They get stricter while the data is being made."""
+    if set(quality_flags(row["messages"], row["category"], "vehicle")) & DROP_FLAGS:
+        return False
+    case = row["case"]
+    places = [Place(q["id"], tuple(q["zh"]), tuple(q["en"]), q["x"], q["y"], q["yaw"]) for q in case["places"]]
+    at, moving = case.get("at"), case.get("moving_to")
+    visited = [at] if at else []
+    if case["trips"] or case.get("stop"):
+        moving = None
+    if case.get("cut_short"):
+        at = None
+    if case["trips"]:
+        at = case["trips"][-1]
+        visited += case["trips"]
+    return not claims_problem(row["answer"], row["task"], places, visited, at, moving, ALL_NAMES,
+                              moved=bool(case["trips"] or case.get("cut_short")))
+
+
+def rows_of(folder):
+    return [(f, json.loads(line)) for f in sorted(Path(folder).expanduser().glob("w*/kept.jsonl")) for line in open(f)]
+
+
 def main():
+    if sys.argv[1:2] == ["--count"]:      # how many conversations in DIR/w*/kept.jsonl are usable
+        print(sum(usable(r) for _, r in rows_of(sys.argv[2])))
+        return
     p = argparse.ArgumentParser()
     p.add_argument("--out", required=True)
     p.add_argument("--model", required=True)
@@ -312,6 +369,7 @@ def main():
     p.add_argument("--retries", type=int, default=4)
     p.add_argument("--retry-temperature", type=float, default=0.7)
     p.add_argument("--best-of", type=int, default=2)
+    p.add_argument("--only", nargs="*", default=[], choices=list(CATEGORIES), help="only these kinds of command")
     a = p.parse_args()
     out = Path(a.out).expanduser()
     out.mkdir(parents=True, exist_ok=True)
@@ -330,7 +388,7 @@ def main():
     t0, i = time.time(), 0
     with open(out / "kept.jsonl", "a") as kept_f, open(out / "runs.jsonl", "a") as runs_f:
         while stats["cases"] < a.max_cases and (stop_at is None or dt.datetime.now() < stop_at):
-            case = make_case(rng)
+            case = make_case(rng, a.only)
             i += 1
             key = (case["task"], case.get("at"), tuple(sorted(q.id for q in case["places"])))
             if key in seen:
@@ -360,7 +418,7 @@ def main():
             print(f"{row['id']} {cat:13s} {len(passed)} of {attempt + 1} kept | {case['task']} | "
                   f"{(passed or [row])[-1]['answer'][:60]!r}", flush=True)
             if passed:
-                best = dict(pick_best(passed), candidates=len(passed))
+                best = dict(pick(passed), candidates=len(passed))
                 stats["kept"][cat] = stats["kept"].get(cat, 0) + 1
                 if passed[0]["attempt"] == 0:
                     stats["first_try"][cat] = stats["first_try"].get(cat, 0) + 1

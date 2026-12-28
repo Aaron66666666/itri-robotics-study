@@ -2,11 +2,11 @@
 
 The agent can ask which places there are (list_places), drive to one (go_to) and stop.
 Places are data (places.json), never named in the prompt or the code, so that a new place
-in the scene needs only a new entry. The coordinates are parking spots, not the objects;
-those in places.json are placeholders until the user's Gazebo scene exists.
+in the scene needs only a new entry. The coordinates are parking spots in
+projects/factory_scene (where the middle of the two big wheels stands), not the objects.
 
-FakeVehicle is an in-memory vehicle for tests and training data (no ROS, no GPU). The Nav2
-backend comes later with the same interface.
+FakeVehicle is an in-memory vehicle for tests and training data (no ROS, no GPU).
+Nav2Vehicle (nav2_vehicle.py) drives the one in Gazebo and has the same interface.
 
 Rules that must hold are enforced in code (vehicle_policy), not only in the prompt: only
 places on the list, only places the user asked for, never one the user ruled out, no
@@ -26,6 +26,13 @@ from .tools import Tool
 
 AT_RADIUS = 0.5       # m; the vehicle is "at" a place within this distance of its parking spot
 ARRIVAL_ERROR = 0.34  # m; the largest arrival error measured with Nav2 (2026-11-28, 0.20-0.34 m)
+
+# Why a drive did not arrive. Both vehicles say it in the same words, so the model meets in training
+# what it will hear in Gazebo.
+NO_PATH = "the planner found no path"
+STOPPED_ON_THE_WAY = "stopped by the user on the way"
+BLOCKED_ON_THE_WAY = "stopped on the way: the way is blocked"
+TOOK_TOO_LONG = "stopped on the way: the time limit was reached"
 
 
 @dataclass(frozen=True)
@@ -55,14 +62,15 @@ DEFAULT_PLACES = load_places(Path(__file__).with_name("places.json"))
 
 class FakeVehicle:
     """In-memory vehicle: a drive ends within the arrival error measured with Nav2.
-    unreachable: places the planner finds no path to, to test error handling."""
+    unreachable: places the planner finds no path to; cut_short: {place id: why} drives that end half-way."""
 
     def __init__(self, places=DEFAULT_PLACES, start=(0.0, 0.0, 0.0), seed: int = 0,
-                 unreachable=(), moving_to: str | None = None):
+                 unreachable=(), moving_to: str | None = None, cut_short=None):
         self.places = {p.id: p for p in places}
         self.x, self.y, self.yaw = start
         self.rng = random.Random(seed)
         self.unreachable = set(unreachable)
+        self.cut_short = dict(cut_short or {})
         self.moving_to = moving_to
         self.trips: list[str] = []
         self.stops = 0
@@ -73,7 +81,13 @@ class FakeVehicle:
     def drive(self, place: Place) -> tuple[bool, str]:
         self.moving_to = None
         if place.id in self.unreachable:
-            return False, "the planner found no path"
+            return False, NO_PATH
+        if place.id in self.cut_short:
+            # the point on the straight line, not close to either end, that is furthest from every place
+            line = [(self.x + f * (place.x - self.x), self.y + f * (place.y - self.y))
+                    for f in (self.rng.uniform(0.2, 0.8) for _ in range(8))]
+            self.x, self.y = max(line, key=lambda q: min(math.dist(q, (p.x, p.y)) for p in self.places.values()))
+            return False, self.cut_short[place.id]
         r, a = self.rng.uniform(0.0, ARRIVAL_ERROR), self.rng.uniform(-math.pi, math.pi)
         self.x, self.y, self.yaw = place.x + r * math.cos(a), place.y + r * math.sin(a), place.yaw
         self.trips.append(place.id)
@@ -85,7 +99,7 @@ class FakeVehicle:
 
 
 class VehicleSession:
-    """Tool functions over a backend (FakeVehicle or, later, Nav2)."""
+    """Tool functions over a backend (FakeVehicle or Nav2Vehicle)."""
 
     def __init__(self, backend):
         self.backend = backend
@@ -170,8 +184,8 @@ NOT = (r"(?<!要)不要|不准|(?<!可)不可以|(?<!想)不想|(?<!用)不用|�
        r"\b(?:avoid|don['’]?t|do not|never|without|not)\b")
 # The place a drive starts from: 「從充電站開到…」「離開充電站」 "from the shelf".
 LEAVE = r"(?:從|離開|\b(?:from|leave)\s+(?:the\s+)?)$"
-# 「停在原地」 is a stop, 「停在廁所」 a place to go to.
-STOP = (r"(?<!不要)(?<!不用)(?<!別)停(?!靠|到|去|在(?!原地|這|此))|不要再?動|別再?動|煞車|"
+# 「停在原地」 is a stop, 「停在廁所」 and 「停車場」 are places to go to.
+STOP = (r"(?<!不要)(?<!不用)(?<!別)停(?!靠|到|去|車[場位格點區]|在(?!原地|這|此))|不要再?動|別再?動|煞車|"
         r"(?<!don't )(?<!don’t )(?<!not )\b(?:stop|halt|freeze)\b")
 
 

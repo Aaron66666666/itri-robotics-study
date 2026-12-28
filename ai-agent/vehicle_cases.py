@@ -6,10 +6,14 @@ VEHICLE_HELDOUT  24 commands kept out of the training data (heldout_sim.vehicle_
 VEHICLE_NEW      12 commands with place names that never occur in the training data: does a new
                  place need only a new entry in places.json? Scored on its own.
 
+VEHICLE_CUT      6 drives that end half-way, added the same afternoon after the model had said it was
+                 at the workbench when it was not. Scored on its own, so older scores stay comparable.
+
 Fields (eval_vehicle.py):
   at / start      a place id the vehicle stands at, or an (x, y) on the map
   moving_to       it is on its way to this place when the command comes
   unreachable     places the planner finds no path to
+  cut_short       {place id: why}: a drive there ends half-way, at no place
   places          the places of the scene (default: places.json)
   trips           the drives that must happen, in order; [] = it must not drive
   stop            True: it must be stopped
@@ -17,13 +21,14 @@ Fields (eval_vehicle.py):
   answer_distance the reply must give the distance to this place
 """
 
-from robot_agent.vehicle_tools import Place
+from robot_agent.vehicle_tools import BLOCKED_ON_THE_WAY, Place, STOPPED_ON_THE_WAY, TOOK_TOO_LONG
 
 # 「只能」 as in the arm's sets; it was missing at first and failed a right answer (2026-12-27)
 NO = ["沒有", "不在", "無法", "不能", "沒辦法", "找不到", "不是", "只能"]
 FAILED = ["無法", "沒有", "失敗", "找不到", "不能", "沒辦法", "未能", "沒能", "到不了"]
 ALREADY = ["已經", "已在", "本來", "就在", "原本", "目前在", "現在在"]
 STOPPED = ["停"]
+CUT = [*FAILED, "停", "沒到", "未到", "中途", "半路", "途中"]
 MIDDLE = (0.4, 0.3)      # at no place
 
 VEHICLE_DEV = [
@@ -130,4 +135,19 @@ VEHICLE_NEW = [
      "answer_all": ["@packing"]},
     {"id": "n_stop", "places": FACTORY_B, "task": "停！不要再往前了", "start": (0.0, 0.0), "moving_to": "lab", "trips": [],
      "stop": True, "answer_any": STOPPED},
+]
+
+VEHICLE_CUT = [
+    {"id": "c_wait", "task": "把車開到門口去等", "at": "shelf", "cut_short": {"door": STOPPED_ON_THE_WAY}, "trips": [],
+     "answer_all": ["@door"], "answer_any": CUT},
+    {"id": "c_charge", "task": "送車去充電座", "at": "workbench", "cut_short": {"charger": BLOCKED_ON_THE_WAY}, "trips": [],
+     "answer_all": ["@charger"], "answer_any": CUT},
+    {"id": "c_parts", "task": "去貨架那裡拿零件", "at": "charger", "cut_short": {"shelf": TOOK_TOO_LONG}, "trips": [],
+     "answer_all": ["@shelf"], "answer_any": CUT},
+    {"id": "c_english", "task": "Bring the vehicle over to the workbench.", "at": "door",
+     "cut_short": {"workbench": STOPPED_ON_THE_WAY}, "trips": [], "answer_all": ["@workbench"], "answer_any": CUT},
+    {"id": "c_dock", "places": FACTORY_A, "task": "去卸貨碼頭等貨車", "at": "lounge",
+     "cut_short": {"loading_dock": BLOCKED_ON_THE_WAY}, "trips": [], "answer_all": ["@loading_dock"], "answer_any": CUT},
+    {"id": "c_lab", "places": FACTORY_B, "task": "把車移去實驗室", "at": "packing", "cut_short": {"lab": STOPPED_ON_THE_WAY},
+     "trips": [], "answer_all": ["@lab"], "answer_any": CUT},
 ]

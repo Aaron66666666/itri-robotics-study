@@ -11,6 +11,7 @@ import math
 import re
 
 from .vehicle_tools import _find
+from .zh import rare_characters
 
 NUM = r"-?\d+(?:\.\d+)?"
 PAIR = (rf"[(（]\s*(?:x\s*[=:：]?\s*)?({NUM})\s*[,，、]\s*(?:y\s*[=:：]?\s*)?({NUM})\s*[)）]"
@@ -20,6 +21,9 @@ CLAUSES = r"[，,。；;！!？?\n]"
 # A clause that does not say the vehicle is (or got) somewhere now.
 NOT_A_CLAIM = (r"無法|不能|沒辦法|沒有|沒能|未能|不在|不是|並未|並沒|還沒|尚未|未|失敗|要求|希望|想|如果|若|是否|嗎|可以|可前往|"
                r"不會|不去|不要|避開|繞開|離|距|最近|從|需要|找不到|只能")
+PAST = r"原本|原先|本來|剛才|剛剛|先前|之前|一開始"
+STANDS = r"(?:停在|停靠在|停靠於|位於|位在)\s*[「『]?$"        # where it stands now, unless a word of PAST says otherwise
+NOT_MOVED = r"還在原地|仍在原地|沒有(?:被)?(?:移動|開動|任何動作|任何移動)|未(?:被)?移動|未進行任何移動"
 NOT_THERE = r"^(?:之間)?的?(?:距離|路線|路徑|路程|位置|座標)"   # 「車輛到工作桌的距離」
 AT = r"(?:到達|抵達|到了|來到|回到|開到|移動到|行駛到|停在|停靠在|停靠於|位於|位在|留在|還在|仍在|正在|在|到)"
 ON_THE_WAY = r"(?:正在|正要|正|即將|馬上|準備|將會|將|會)(?:要)?(?:前往|開往|駛往|開去|開到|移動到|去|回)"
@@ -41,9 +45,14 @@ def _spans(clause: str, places) -> list[tuple[int, int, str]]:
     return out
 
 
-def claims_problem(answer: str, task: str, places, visited, at, moving_to, other_places=()) -> str | None:
+IT_IS_DENIED = rf"(?:它|他|該地點|該地方|那裡|那邊|這個地[方點])(?:並|目前)*(?:不在|沒有在|不屬於|不是)[^，。]{{0,4}}(?:{_LIST}|可達|可以去|能去)"
+
+
+def claims_problem(answer: str, task: str, places, visited, at, moving_to, other_places=(),
+                   moved: bool | None = None) -> str | None:
     """The first untrue statement about where the vehicle is, was or goes, or None.
-    visited: every place it was at during the run, the start included; at: where it is now."""
+    visited: every place it was at during the run, the start included; at: where it is now;
+    moved: it is no longer where it was when the command came."""
     places = tuple(places)
     for clause in re.split(CLAUSES, answer):
         for i, j, pid in _spans(clause, places):
@@ -58,12 +67,30 @@ def claims_problem(answer: str, task: str, places, visited, at, moving_to, other
                 continue
             if pid in visited and pid == at and re.search(FAILED_TO + r"[^，]{0,3}$", before):
                 return f"says it could not reach {pid}, where it is"
+            if re.fullmatch(r"[-*\s]*(?:目前|現在|這裡|場景裡|結果是?)?沒有", before) and re.fullmatch(r"(?:這個?(?:地方|地點))?\s*", after):
+                return f"says there is no {pid}"
+            if pid != at and re.search(r"^(?:已經|就)?是(?:車輛|車子|車)的?(?:目前|現在)?的?(?:位置|所在)", after):
+                return f"says it is at {pid}, it is at {at}"
             if re.search(NOT_THERE, after):
                 continue
-            if re.search(AT + r"(?:了)?[「『]?$", before) and not re.search(NOT_A_CLAIM, before):
-                now = re.search(r"現在|目前|仍|還在|留在", before)
+            if re.search(r"(?:目標|目的地)(?:是|為)[「『]?$", before) and pid != moving_to and not visited[1:]:
+                return f"says it is going to {pid}"
+            if re.search(r"位置(?:是|為)\s*[：:]?\s*[「『]?$", before) and not re.search(PAST, before) and pid != at:
+                return f"says it is at {pid}, it is at {at}"
+            if re.search(AT + r"(?:了)?\s*[：:]?\s*[「『]?$", before) and not re.search(NOT_A_CLAIM, before):
+                now = re.search(r"現在|目前|仍|還在|留在", before) or (re.search(STANDS, before) and not re.search(PAST, before))
                 if pid not in visited or (now and pid != at):
                     return f"says it is at {pid}, it is at {at}"
+    if moved and re.search(NOT_MOVED, answer):
+        return "says it did not move, it did"
+    # 「無法去貨架，因為它不在可達的列表中」: "it" is the place named last
+    for m in re.finditer(IT_IS_DENIED, answer):
+        before = re.split(r"[。；;\n]", answer[:m.start()])[-1]
+        named = _spans(before, places)
+        if named and not re.search(r"(?:沒有|找不到|前往|去|到)[「『]?[^，「『]{1,8}[」』]?[，,][^，]*$", before[named[-1][1]:]):
+            return f"says {named[-1][2]} is not on the list"
+    if moving_to and re.search(r"(?:沒有|沒|未)(?:要)?(?:在|去|前往|移動到?|開往)任何", answer):
+        return "says it is not going anywhere, it is on its way"
     if re.search(ASKS_BACK, answer) and visited and re.search(ASKS_BACK, answer).group(0) and \
             _find(re.search(ASKS_BACK, answer).group(0), places):
         return "asks the user where a place is"
@@ -82,7 +109,20 @@ FILLER = (r"注意[:：]|[你您]可以(?:再|繼續|問|試|告訴|先)|任何�
 # 「你現在在工作桌旁」 (the vehicle, not the user), 「現在的車位在貨架」 (a parking space), 「停在貨架上」
 YOU_ARE = r"(?:^|[。，,\n])\s*[你您](?:現在|目前)*(?:人)?(?:在|位於|停在|的位置)"
 ON_TOP = r"(?:在|於|到)(?:了)?(?:貨架|架子|工作[桌台]|桌子|櫃台|服務台|零件櫃|輸送帶|3D列印機|貼標機)(?:的)?上"
-BAD_CHINESE = rf"{YOU_ARE}|的車位(?:在|是)|在不在|{ON_TOP}"
+# 「因為你現在在回收區」 「你離充電站最近」: "you" is the user, who asked for something, never the vehicle.
+YOU = r"[你您](?!要求|想|要|說|指定|提到|所|問|可以(?:前往|去|到|駕駛|開|選)|好|的(?:要求|指令|命令))"
+# 「現在的狀況：車輛位於…」 「錯誤：…」 lists: a report form instead of a sentence, and nobody can listen to it.
+FORM = r"[(（]x, ?y[)）]|(?:狀況|狀態|結果|錯誤(?:訊息)?|裝置|情況|位置|備註|說明|現況)(?:是|如下)?\s*[：:]|(?m:^\s*(?:[-*•]|\d+[.、])\s)"
+# 「樣品室已經在那裡了」 「秤重站已經在車輛的位置了」: the place does not move, the vehicle does.
+PLACE_MOVES = (r"(?:[站區室線口機帶台間梯場庫廳門處]|桌子|架子)(?:還|仍|就|已經|已)*在(?:那裡|那邊|這裡|這邊|原地|車輛|車子)"
+               r"|在(?:車輛|車子)的位置了")
+NOT_SAID = r"的的|(?<!現)在在|了了|去去|是是|(?:不在|停在|位於|留在)任何(?:一個)?地方|已經存在|驛留|我們|驅動到|現在開到[^。]*但|於\s*[：:]?\s*無(?![法])|沒有任何問題|，成功。|在你要求的位置|位於不在|到達[回去]|用戶"
+# 「無法到達充電站，因為它在路途中」 is no reason; 「已經被成功地開到了」 is a translation, not Chinese.
+ODD_REASON = (r"因為(?:它|他|車子|車輛)?(?:已經)?在(?:半)?路|已經在(?:半)?路(?:上|途中?)了|太慢|被固定|[你您]要求的(?:東西|距離)|"
+              r"沒有(?:任何)?地方可以去|被成功地?|被稱為|問的是(?:一?個)?問題|已經有(?:人|貨)|(?m:^現在開到)|錯誤或失敗")
+# 「沒有回加工區這個地方」: took 「回」 (go back to) for a part of the name.
+BACK_AS_NAME = r"回(?!收區)[^\s，。「」]{2,6}」?(?:這個地|並?沒有在|不在|並不)"
+BAD_CHINESE = rf"{YOU_ARE}|{YOU}|的車位(?:在|是)|在不在|{ON_TOP}|{PLACE_MOVES}|{NOT_SAID}|{ODD_REASON}"
 STOPPED = r"(?<!沒有)(?<!沒)(?<!未)(?<!未能)(?<!無法)(?<!不)停(?:下|住|止|車(?!點|位|場)|好|妥|穩|了|在)"
 
 
@@ -95,6 +135,14 @@ def odd_reply(answer: str, task: str, category: str = "") -> str | None:
         return "filler"
     if re.search(BAD_CHINESE, answer):
         return "bad Chinese"
+    if re.search(FORM, answer):
+        return "a form, not a sentence"
+    if set(rare_characters(answer)) - set(task):
+        return f"wrong character {rare_characters(answer)}"
+    if category in ("ban", "stop") and re.search(r"未能|無法|沒能|不能", answer):
+        return "speaks of failing at what the user did not want"
+    if category == "unknown" and re.search(BACK_AS_NAME, answer):
+        return "a wrong name"
     names = r"(?:工作[桌台]|桌子|貨架|架子|充電站|門口|大門)"
     if re.search(rf"(?:^|[。\n，]){names}(?:已經|已|現在|目前)*在{names}", answer):
         return "puts a place in a place"
