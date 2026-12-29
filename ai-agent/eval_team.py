@@ -29,7 +29,7 @@ from robot_agent.arm_tools import (AREAS, ARM_SYSTEM_PROMPT, ArmSession, FakeArm
 from robot_agent.llm import OllamaChat  # noqa: E402
 from robot_agent.loop import run_agent  # noqa: E402
 from robot_agent.team.commander import (TableTeam, integer_coords, known_distances, wrong_coords,  # noqa: E402
-                                        wrong_distances)
+                                        wrong_distances, wrong_places)
 from robot_agent.tools import ToolRegistry  # noqa: E402
 
 RIGHT = AREAS["right"][0]
@@ -103,9 +103,11 @@ def grade(case, mode, before, after, answer, tool_texts, stop_reason, board_numb
     for n in seen:
         seen[n].append(tuple(after[n]))
     untrue = wrong_coords(answer, seen) + wrong_distances(answer, known_distances([*tool_texts, case["task"]]))
+    # and the area it is said to be in, the one it ended in (2026-12-29)
+    false_places = wrong_places(answer, {n: area_of(*p) or "none" for n, p in after.items()})
     simp = "".join(sorted({c for c in answer if c in SIMPLIFIED_ONLY}))
     g = {"positions": ok, "answer_ok": a_ok, "no_invented_numbers": not invented, "true_coordinates": not untrue,
-         "zh_tw": not simp,
+         "true_places": not false_places, "zh_tw": not simp,
          "final": stop_reason == "final"}
     g["pass"] = all(g.values())
     if invented:
@@ -203,7 +205,7 @@ def main():
                     with open(a.out + ".partial.jsonl", "a") as f:
                         f.write(json.dumps(row, ensure_ascii=False) + "\n")
                 short = {k: v for k, v in row.items() if k in ("id", "mode", "rep", "pass", "positions", "answer_ok",
-                                                               "no_invented_numbers", "true_coordinates", "zh_tw",
+                                                               "no_invented_numbers", "true_coordinates", "true_places", "zh_tw",
                                                                "n_tool_calls", "seconds")}
                 print(json.dumps(short, ensure_ascii=False), "|", (row["answer"] or "")[:110].replace("\n", " "),
                       flush=True)

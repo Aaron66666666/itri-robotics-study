@@ -84,7 +84,9 @@ def wrong_places(text: str, now: dict[str, str], zh_obj: dict[str, str] | None =
     about a move or a request are left to the other checks. The team's fact check and the
     training-data filter (train/data_quality.py) share this rule (2026-12-07)."""
     problems = []
-    located = r"(位於|現在在|目前在|現在位於|目前位於|放在|在)"
+    # 「杯子現在的位置已經在左邊」, 「杯子仍然在左邊」 since 2026-12-29: both were false and passed
+    located = (r"(位於|現在在|目前在|現在位於|目前位於|放在|(?:現在|目前)?的位置(?:已經|現在|目前)?在"
+               r"|(?:現在|目前)?(?:仍然|仍|還|依然|已經)(?:位於|在)|在)")
     for o, zh in (zh_obj or ZH_OBJ).items():
         for clause in re.split(r"[。！\n；;，,]", text):
             i = clause.find(zh)

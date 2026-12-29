@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "train"))
-from data_quality import quality_flags  # noqa: E402
+from data_quality import mistake_turns, quality_flags  # noqa: E402
 
 
 def call(name, **args):
@@ -30,6 +30,15 @@ def test_blocked_mistake_is_flagged():
                  result({"error": "the user did not ask to move the bottle; do not move it."}),
                  call("pick_and_place", object="cup", area="right"), result({"success": True}))
     assert quality_flags(msgs, "move", "single") == {"policy_error"}
+
+
+def test_moving_something_else_is_a_mistake_whatever_the_refusal_adds():
+    # 2026-12-29: "is not on the table" in the refusal made it a fact, so 602 of 603 were trained
+    msgs = convo(call("pick_and_place", object="bottle", area="right"),
+                 result({"error": "the user did not ask to move the bottle; do not move it. Move only what the user "
+                                  "named, or tell the user the requested object is not on the table"}))
+    assert quality_flags(msgs, "far", "single") >= {"policy_error"}
+    assert mistake_turns(msgs) == {2}
 
 
 def test_facts_only_the_arm_can_tell_are_not_mistakes():

@@ -386,6 +386,11 @@ def arm_policy(task: str, session: ArmSession):
         if o in keep:
             return f"the user said the {o} must not move; do not move it, tell the user if the request cannot be done"
         if o not in objs:
+            if objs and all(n in session.seen for n in objs):   # the model repeats this text (2026-12-29)
+                facts = "; ".join(f"the {n} is out of the arm's reach" if math.hypot(*session.seen[n]) > MAX_REACH_XY
+                                  else f"the {n} is on the table" for n in sorted(objs))
+                return (f"the user did not ask to move the {o}; do not move it. Move only what the user named: "
+                        f"{facts}. If it cannot be moved, tell the user why")
             return (f"the user did not ask to move the {o}; do not move it. Move only what the user named, "
                     "or tell the user the requested object is not on the table")
         # A swap (user decision 2026-12-04): both places are taken by each other, so one

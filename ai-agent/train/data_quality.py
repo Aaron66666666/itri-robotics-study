@@ -19,6 +19,9 @@ from robot_agent.team.commander import (AREA_WORDS, NEGATED, known_distances, wr
 # tools (arm_tools.py) and the policies' "not on the table" answer.
 INFORMATIVE = ("there is no ", " is not on the table", "out of the arm's reach", " is occupied by ",
                "no longer sees", "found no path", "on the way")
+# Always a mistake, although its hint may end with "... is not on the table" (2026-12-29: that made it a
+# fact, and 602 of 603 such steps were trained instead of masked).
+NOT_ASKED = "the user did not ask to "
 # The swap hint ("(a swap)") was a fact here from 2026-12-04; round 4 then learned to try the
 # direct move first. The command and a look at the table tell it is a swap, so parking first
 # is the right step and the hint marks a mistake (2026-12-05).
@@ -62,6 +65,11 @@ def _error(content: str) -> str | None:
     except (TypeError, ValueError):
         return None
     return data.get("error") if isinstance(data, dict) else None
+
+
+def _mistake(err: str | None) -> bool:
+    """The call was refused for what the model did, not for a fact it could only learn by trying."""
+    return bool(err) and (NOT_ASKED in err or not any(s in err for s in INFORMATIVE))
 
 
 def _moved(messages: list[dict]) -> set[str]:
@@ -276,7 +284,7 @@ def prune_refused(messages: list[dict]) -> list[dict]:
         elif m["role"] == "tool":
             ref = calls.pop(0) if calls else None
             err = _error(m.get("content") or "")
-            if ref and err and not any(s in err for s in INFORMATIVE):
+            if ref and _mistake(err):
                 drop_calls.add(ref)
                 drop_results.add(i)
     out = []
@@ -299,7 +307,7 @@ def _vehicle_flags(messages: list[dict], category: str) -> set[str]:
     for m in messages:
         if m["role"] == "tool":
             err = _error(m.get("content") or "")
-            if err and not any(s in err for s in INFORMATIVE):
+            if _mistake(err):
                 flags.add("policy_error")
     task = next((m.get("content") or "" for m in messages if m["role"] == "user"), "")
     if odd_reply(messages[-1].get("content") or "", task, category):
@@ -367,7 +375,7 @@ def quality_flags(messages: list[dict], category: str, mode: str, on_table=()) -
             continue
         content = m.get("content") or ""
         err = _error(content)
-        if err and not any(s in err for s in INFORMATIVE):
+        if _mistake(err):
             flags.add("policy_error")
         if '"not_moved": true' in content and told_already:
             flags.add("redundant_move")   # moved although the Predictor had said it was not needed
@@ -398,7 +406,7 @@ def mistake_turns(messages: list[dict]) -> set[int]:
             continue
         content = m.get("content") or ""
         err = _error(content)
-        if (err and not any(s in err for s in INFORMATIVE)) or ('"not_moved": true' in content and told_already):
+        if _mistake(err) or ('"not_moved": true' in content and told_already):
             out.add(last)
         if '"already_there"' in content and '"not_moved"' not in content:
             told_already = True

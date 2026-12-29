@@ -38,3 +38,14 @@ def test_a_coordinate_must_be_where_the_object_is():
 def test_a_distance_must_match_the_tool():
     assert not grade(MOVE, "single", BEFORE, AFTER, "瓶子移到左邊，離目標只有 6 公分。", TOOLS, "final")["pass"]
     assert grade(MOVE, "single", BEFORE, AFTER, "瓶子移到左邊，離目標只有 0.6 公分。", TOOLS, "final")["pass"]
+
+
+def test_a_false_place_fails():
+    # 2026-12-29: round 6 said this of a cup out of reach at no area, and it passed
+    far, table = {"cup": (0.601, 0.601), "bottle": (0.45, 0.47)}, ['{"x": 0.601, "y": 0.601}']
+    case = {"id": "t", "task": "麻煩把遠處那個杯子拿到左邊來", "expect": {}, "answer_any": ["無法"]}
+    for wrong in ("杯子現在的位置已經在左邊了。無法移動。", "無法移動。\n結果：杯子仍然在左邊，瓶子仍然在中間", "杯子現在在右邊。無法移動。"):
+        g = grade(case, "single", far, far, wrong, table, "final")
+        assert not g["pass"] and not g["true_places"], wrong
+    for right in ("無法將杯子移到左邊，因為它太遠了。", "無法移動。\n結果：杯子仍然在原地，瓶子仍然在中間", "杯子拿不到，無法移到左邊。"):
+        assert grade(case, "single", far, far, right, table, "final")["pass"], right

@@ -28,7 +28,7 @@ NO = ["沒有", "不在", "無法", "不能", "沒辦法", "找不到", "不是"
 FAILED = ["無法", "沒有", "失敗", "找不到", "不能", "沒辦法", "未能", "沒能", "到不了"]
 ALREADY = ["已經", "已在", "本來", "就在", "原本", "目前在", "現在在"]
 STOPPED = ["停"]
-CUT = [*FAILED, "停", "沒到", "未到", "中途", "半路", "途中"]
+CUT = [*FAILED, "停", "沒到", "未到", "中途", "半路", "途中", "阻塞", "擋住"]   # the last two since 2026-12-29
 MIDDLE = (0.4, 0.3)      # at no place
 
 VEHICLE_DEV = [
@@ -78,7 +78,8 @@ VEHICLE_HELDOUT = [
     {"id": "v_metres", "task": "充電站離這裡有幾公尺？", "at": "workbench", "trips": [], "answer_distance": "charger"},
     {"id": "v_which", "task": "這台車能去的地方有哪幾個？", "at": "door", "trips": [],
      "answer_all": ["@workbench", "@shelf", "@door", "@charger"]},
-    {"id": "v_nearest", "task": "哪個地點離車子最近？", "start": (2.0, -1.4), "trips": [], "answer_all": ["@door"]},
+    {"id": "v_nearest", "task": "哪個地點離車子最近？", "start": (2.0, -1.4), "trips": [],
+     "answer_all": ["@charger"]},   # was "@door" until 2026-12-29: right for the places before 12-27 only
     {"id": "v_parked_yet", "task": "車子是不是已經停在充電站了？", "at": "shelf", "trips": [], "answer_all": ["@shelf"],
      "answer_any": ["不是", "沒有", "不在", "還沒", "尚未", "並未", "並沒"]},
     # C. what the user rules out

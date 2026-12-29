@@ -87,6 +87,28 @@ def test_policy_rules():
     assert "did not ask for area 'left'" in check("pick_and_place", {"object": "cup", "area": "left"})
 
 
+def test_refusal_does_not_say_a_visible_object_is_missing():
+    # 2026-12-29: the cup was out of reach, the model tried the bottle, was refused with "... or tell the
+    # user the requested object is not on the table" and told the user just that; the cup stood there
+    s = session({"cup": (0.601, 0.601), "bottle": (0.45, 0.47)})
+    check = arm_policy("麻煩把遠處那個杯子拿到左邊來", s)
+    s.list_objects()
+    refusal = check("pick_and_place", {"object": "bottle", "area": "left"})
+    assert "did not ask to move the bottle" in refusal
+    assert "not on the table" not in refusal and "the cup is out of the arm's reach" in refusal
+    # on the table and in reach: only what is known
+    s = session({"cup": (0.50, 0.55), "bottle": (0.45, 0.47)})
+    check = arm_policy("把杯子拿到左邊", s)
+    s.list_objects()
+    refusal = check("pick_and_place", {"object": "bottle", "area": "left"})
+    assert "not on the table" not in refusal and "reach" not in refusal and "the cup is on the table" in refusal
+    # an object the camera does not see: the old hint is right
+    s = session({"bottle": (0.45, 0.47)})
+    check = arm_policy("把杯子拿到左邊", s)
+    s.list_objects()
+    assert "not on the table" in check("pick_and_place", {"object": "bottle", "area": "left"})
+
+
 def test_unknown_area_is_rejected_by_schema():
     reg = ToolRegistry(build_arm_tools(session()))
     res = reg.execute("pick_and_place", {"object": "cup", "area": "outside"})

@@ -26,6 +26,26 @@ def play(case, *replies):
     return run_case(case, ScriptedModel(list(replies)), 0)
 
 
+
+
+def test_the_nearest_place_in_the_key_is_the_nearest():
+    # 2026-12-29: the parking spots had moved (12-27) and the key still named the door
+    found = 0
+    for c in ALL:
+        if "最近" in c["task"]:
+            places = c.get("places") or DEFAULT_PLACES
+            x, y = c["start"]
+            near = min(places, key=lambda p: (p.x - x) ** 2 + (p.y - y) ** 2)
+            assert c["answer_all"] == ["@" + near.id], c["id"]
+            found += 1
+    assert found
+
+
+def test_a_blocked_path_counts_as_ended_half_way():
+    reply = "你要求去卸貨碼頭等貨車，但路徑被阻塞了。目前車輛位於路上，距離目標有 3.68 公尺。"
+    assert any(w in reply for w in CUT)
+
+
 GO = {"id": "t", "task": "去貨架", "at": "charger", "trips": ["shelf"], "answer_all": ["@shelf"]}
 
 
