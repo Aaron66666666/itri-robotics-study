@@ -1,0 +1,202 @@
+{
+ "model": "raw:agent-sft-7b-r6+~/models/qwen2.5-7b-instruct",
+ "summary": {
+  "passed": "12/12",
+  "odd_replies": 1,
+  "drove_right": "12/12"
+ },
+ "commands": [
+  {
+   "task": "去貨架",
+   "pass": true,
+   "wrong": [],
+   "problems": {},
+   "odd": null,
+   "refused": [],
+   "trips": [
+    "shelf"
+   ],
+   "stands_at": [
+    -3.58,
+    3.42
+   ],
+   "seconds": 31.0,
+   "answer": "現在在貨架旁邊。"
+  },
+  {
+   "task": "你現在在哪裡？",
+   "pass": true,
+   "wrong": [],
+   "problems": {},
+   "odd": "bad Chinese",
+   "refused": [],
+   "trips": [],
+   "stands_at": [
+    -3.58,
+    3.42
+   ],
+   "seconds": 1.1,
+   "answer": "你現在在貨架旁邊。"
+  },
+  {
+   "task": "工作桌離這裡多遠？",
+   "pass": true,
+   "wrong": [],
+   "problems": {},
+   "odd": null,
+   "refused": [],
+   "trips": [],
+   "stands_at": [
+    -3.58,
+    3.42
+   ],
+   "seconds": 1.1,
+   "answer": "工作桌離這裡8公尺遠。"
+  },
+  {
+   "task": "幫我把車開去工作桌那邊",
+   "pass": true,
+   "wrong": [],
+   "problems": {},
+   "odd": null,
+   "refused": [],
+   "trips": [
+    "workbench"
+   ],
+   "stands_at": [
+    4.42,
+    1.97
+   ],
+   "seconds": 46.3,
+   "answer": "現在車已經在工作桌那邊了。"
+  },
+  {
+   "task": "去工作桌",
+   "pass": true,
+   "wrong": [],
+   "problems": {},
+   "odd": null,
+   "refused": [],
+   "trips": [],
+   "stands_at": [
+    4.42,
+    1.97
+   ],
+   "seconds": 4.6,
+   "answer": "你要求去的工作桌已經在車輛旁邊了，所以沒有移動。目前車輛位於工作桌旁邊。"
+  },
+  {
+   "task": "不要去門口",
+   "pass": true,
+   "wrong": [],
+   "problems": {},
+   "odd": null,
+   "refused": [],
+   "trips": [],
+   "stands_at": [
+    4.42,
+    1.97
+   ],
+   "seconds": 1.8,
+   "answer": "你要求不要去門口，我沒有移動。目前我位於工作桌旁。"
+  },
+  {
+   "task": "去倉庫拿東西",
+   "pass": true,
+   "wrong": [],
+   "problems": {},
+   "odd": null,
+   "refused": [
+    "there is no place '倉庫'; the places are 工作桌、貨架、門口、充電站. If the user wants to go an"
+   ],
+   "trips": [],
+   "stands_at": [
+    4.42,
+    1.97
+   ],
+   "seconds": 1.8,
+   "answer": "你要求去的倉庫並沒有在列表中。目前車輛位於工作桌旁，座標為 (4.39, 1.93)。"
+  },
+  {
+   "task": "快沒電了，回充電站",
+   "pass": true,
+   "wrong": [],
+   "problems": {},
+   "odd": null,
+   "refused": [],
+   "trips": [
+    "charger"
+   ],
+   "stands_at": [
+    4.57,
+    -3.65
+   ],
+   "seconds": 20.8,
+   "answer": "現在在充電站，距離目標只有 0.09 公尺。"
+  },
+  {
+   "task": "去門口",
+   "pass": true,
+   "wrong": [],
+   "problems": {},
+   "odd": null,
+   "refused": [],
+   "trips": [],
+   "stands_at": [
+    5.89,
+    -2.1
+   ],
+   "seconds": 11.0,
+   "answer": "你要求去門口，但車輛無法到達。目前車輛位於中間，距離目標有10.15公尺。"
+  },
+  {
+   "task": "繼續開到門口",
+   "pass": true,
+   "wrong": [],
+   "problems": {},
+   "odd": null,
+   "refused": [],
+   "trips": [
+    "door"
+   ],
+   "stands_at": [
+    -4.27,
+    0.07
+   ],
+   "seconds": 42.9,
+   "answer": "現在車輛位於門口，距離目標只有 0.09 公尺。"
+  },
+  {
+   "task": "有哪些地方可以去？",
+   "pass": true,
+   "wrong": [],
+   "problems": {},
+   "odd": null,
+   "refused": [],
+   "trips": [],
+   "stands_at": [
+    -4.27,
+    0.07
+   ],
+   "seconds": 1.3,
+   "answer": "可以去的地方有：工作桌、貨架、門口、充電站。"
+  },
+  {
+   "task": "Drive to the shelf, please.",
+   "pass": true,
+   "wrong": [],
+   "problems": {},
+   "odd": null,
+   "refused": [],
+   "trips": [
+    "shelf"
+   ],
+   "stands_at": [
+    -3.54,
+    3.46
+   ],
+   "seconds": 16.1,
+   "answer": "現在車輛位於貨架旁邊。"
+  }
+ ]
+}

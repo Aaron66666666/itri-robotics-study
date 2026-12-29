@@ -1,0 +1,59 @@
+{
+ "why": "v_nearest named the nearest place of the old parking spots; the cut set did not know the words 阻塞 and 擋住",
+ "scores": {
+  "before (round 5)": {
+   "dev": {
+    "as graded": "33/36",
+    "with the corrected keys": "33/36"
+   },
+   "heldout": {
+    "as graded": "63/72",
+    "with the corrected keys": "66/72"
+   },
+   "new": {
+    "as graded": "27/36",
+    "with the corrected keys": "27/36"
+   },
+   "cut": {
+    "as graded": "10/18",
+    "with the corrected keys": "10/18"
+   }
+  },
+  "round 6, Hugging Face": {
+   "dev": {
+    "as graded": "36/36",
+    "with the corrected keys": "36/36"
+   },
+   "heldout": {
+    "as graded": "69/72",
+    "with the corrected keys": "72/72"
+   },
+   "new": {
+    "as graded": "36/36",
+    "with the corrected keys": "36/36"
+   },
+   "cut": {
+    "as graded": "15/18",
+    "with the corrected keys": "18/18"
+   }
+  },
+  "round 6, Ollama": {
+   "dev": {
+    "as graded": "36/36",
+    "with the corrected keys": "36/36"
+   },
+   "heldout": {
+    "as graded": "69/72",
+    "with the corrected keys": "72/72"
+   },
+   "new": {
+    "as graded": "36/36",
+    "with the corrected keys": "36/36"
+   },
+   "cut": {
+    "as graded": "18/18",
+    "with the corrected keys": "18/18"
+   }
+  }
+ }
+}

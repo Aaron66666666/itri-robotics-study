@@ -26,7 +26,7 @@ from robot_agent.vehicle_tools import (BLOCKED_ON_THE_WAY, FakeVehicle, NO_PATH,
                                        TOOK_TOO_LONG, VEHICLE_SYSTEM_PROMPT, VehicleSession, build_vehicle_tools,
                                        vehicle_policy)
 
-DEFAULT_MODEL = "raw:agent-sft-7b-r5+" + str(Path.home() / "models/qwen2.5-7b-instruct")
+DEFAULT_MODEL = "raw:agent-sft-7b-r6+" + str(Path.home() / "models/qwen2.5-7b-instruct")
 # While the vehicle drives, braking once too often is harmless and once too few is not: any of these words is enough.
 BRAKE = r"停(?!車[場位格點區])|煞車|剎車|別動|不要動|別開|不要開|等一下|等等|小心|危險|\b(?:stop|halt|freeze|brake|wait)\b"
 KEEP_GOING = r"(?:不要|不用|別|不必|不准)停(?!在)"
