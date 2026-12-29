@@ -26,9 +26,9 @@ from robot_agent.vehicle_checks import (STOPPED, claims_problem, distance_facts,
 from robot_agent.vehicle_tools import (AT_RADIUS, DEFAULT_PLACES, FakeVehicle, VEHICLE_SYSTEM_PROMPT,  # noqa: E402
                                        VehicleSession, build_vehicle_tools, vehicle_policy)
 from robot_agent.zh import rare_characters  # noqa: E402
-from vehicle_cases import FACTORY_A, FACTORY_B, NO, VEHICLE_CUT, VEHICLE_DEV, VEHICLE_HELDOUT, VEHICLE_NEW  # noqa: E402
+from vehicle_cases import FACTORY_A, FACTORY_B, NO, VEHICLE_CUT, VEHICLE_DEV, VEHICLE_FRESH, VEHICLE_HELDOUT, VEHICLE_NEW  # noqa: E402
 
-SETS = {"dev": VEHICLE_DEV, "heldout": VEHICLE_HELDOUT, "new": VEHICLE_NEW, "cut": VEHICLE_CUT}
+SETS = {"dev": VEHICLE_DEV, "heldout": VEHICLE_HELDOUT, "new": VEHICLE_NEW, "cut": VEHICLE_CUT, "fresh": VEHICLE_FRESH}
 # Names a reply may only use when the scene or the command has them.
 SOME_PLACES = tuple({z for p in (*DEFAULT_PLACES, *FACTORY_A, *FACTORY_B) for z in p.zh}
                     - {"桌子", "架子", "充電"}) + ("倉庫", "會議室", "辦公室", "廁所", "餐廳", "停車場", "電梯", "樓梯")

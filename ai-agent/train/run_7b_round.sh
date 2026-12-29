@@ -15,7 +15,7 @@
 # GEN_END none: no new data, only the earlier rounds' data built again with the current rules.
 # VEHICLE=v1_vehicle adds the self-driving vehicle (2026-12-27): its conversations in that folder of
 # ~/agent_train_data (made by train/run_vehicle_gen.sh) go into DATA first, and every evaluation also
-# runs the vehicle's four sets. Saved on the first start like EPOCHS. Arm and vehicle together:
+# runs the vehicle's five sets. Saved on the first start like EPOCHS. Arm and vehicle together:
 #   EPOCHS=1 VEHICLE=v1_vehicle setsid nohup train/run_7b_round.sh 7b-r6 sft_7b_r6 7b-r5 none > /dev/null 2>&1 &
 # STOP_AFTER=data stops once the data is built; the same command without it then trains.
 # STOP_AFTER=hf stops after the Hugging Face evaluation, before the merge and Ollama (a merge cut
@@ -46,12 +46,12 @@ unload_ollama() {   # keep_alive 0 unloads at once; otherwise a model stays on t
   done
 }
 eval_sets() {   # $1 model, $2 folder, $3 file suffix; a set with a result file is not run again
-  local sets="heldout3 heldout2 dev heldout4"
+  local sets="heldout3 heldout2 dev heldout4 reach"
   # the user's set 5 once it has cases and passes its shape check (only totals reach the log)
   python3 check_set5.py 2>/dev/null | grep -q '^set 5: [1-9][0-9]* cases.*no problems' && sets="$sets heldout5"
   for s in $sets; do
     f=$2/${s}_$3.json; [ -f "$f" ] && continue
-    rep=2; [ $s = heldout4 ] || [ $s = heldout5 ] && rep=3
+    rep=2; [[ $s = heldout4 || $s = reach || $s = heldout5 ]] && rep=3
     rm -f "${f:?}.partial.jsonl"
     ~/train_venv/bin/python eval_team.py --set $s --modes single team --repeat $rep --model "$1" --out "$f" 2>&1 \
       | grep SUMMARY | sed "s/^/$3 $s /" >> "$LOG"

@@ -8,11 +8,11 @@ import difflib
 import re
 from functools import lru_cache
 
-from heldout_cases import HELDOUT, HELDOUT2, HELDOUT3, HELDOUT4
+from heldout_cases import HELDOUT, HELDOUT2, HELDOUT3, HELDOUT4, REACH
 
 MAX_SIM = 0.8
 
-HELD = [c["task"] for c in HELDOUT + HELDOUT2 + HELDOUT3 + HELDOUT4]
+HELD = [c["task"] for c in HELDOUT + HELDOUT2 + HELDOUT3 + HELDOUT4 + REACH]
 try:   # the user's own set 5 (not in git, never read): only to keep its commands out of the data
     from heldout5_cases import HELDOUT5
     HELD_ALL = HELD + [c["task"] for c in HELDOUT5 if isinstance(c, dict) and isinstance(c.get("task"), str)]
@@ -52,9 +52,9 @@ def _mask(task, names):
 @lru_cache(maxsize=None)
 def _vehicle_sentences():
     from robot_agent.vehicle_tools import DEFAULT_PLACES
-    from vehicle_cases import VEHICLE_CUT, VEHICLE_HELDOUT, VEHICLE_NEW
+    from vehicle_cases import VEHICLE_CUT, VEHICLE_FRESH, VEHICLE_HELDOUT, VEHICLE_NEW
     out = set()
-    for c in VEHICLE_HELDOUT + VEHICLE_NEW + VEHICLE_CUT:
+    for c in VEHICLE_HELDOUT + VEHICLE_NEW + VEHICLE_CUT + VEHICLE_FRESH:
         names = [n for p in c.get("places", DEFAULT_PLACES) for n in (*p.zh, *p.en)]
         out |= {_mask(c["task"], names), _mask(c["task"], [*names, "會議室", "二樓", "工作桌"])}
     return tuple(sorted(out))

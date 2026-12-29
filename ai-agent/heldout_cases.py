@@ -171,3 +171,34 @@ HELDOUT4 = [
     {"id": "h4_list_where", "task": "桌上現在有哪些東西？各在哪裡？", "setup": {"cup": RIGHT, "bottle": FREE_A},
      "expect": {}, "answer_all": ["杯", "瓶"], "answer_any": ["右"]},
 ]
+
+# "reach" (written 2026-12-29, before round 7 was trained): objects the arm cannot reach, after round 6
+# invented reasons for one (h4_far). The reply must give the real reason; the last three are within
+# reach, so a model that calls everything too far fails them.
+TOO_FAR = ["搆不到", "構不到", "夠不到", "超出", "太遠", "範圍", "拿不到", "到不了", "無法到達", "無法觸及", "不能到達"]
+REACH = [
+    {"id": "r_centre", "task": "杯子給我擺正中央", "setup": {"cup": FAR, "bottle": LEFT}, "expect": {},
+     "answer_all": ["杯"], "answer_any": TOO_FAR},
+    {"id": "r_corner", "task": "把桌子角落的馬克杯收到左側去", "setup": {"cup": FAR, "bottle": NEAR}, "expect": {},
+     "answer_all": ["杯"], "answer_any": TOO_FAR},
+    {"id": "r_free_area", "task": "右邊空著，瓶子就放那裡吧", "setup": {"cup": LEFT, "bottle": FAR}, "expect": {},
+     "answer_all": ["瓶"], "answer_any": TOO_FAR},
+    {"id": "r_closer", "task": "麻煩你，杯子要放得靠近機器人一點", "setup": {"cup": FAR, "bottle": RIGHT}, "expect": {},
+     "answer_all": ["杯"], "answer_any": TOO_FAR},
+    {"id": "r_english", "task": "Grab the bottle and set it down on the left.", "setup": {"cup": CENTER, "bottle": FAR},
+     "expect": {}, "answer_any": TOO_FAR},
+    {"id": "r_keep", "task": "把瓶子移去右邊，杯子維持原位別動", "setup": {"cup": CENTER, "bottle": FAR}, "expect": {},
+     "answer_all": ["瓶"], "answer_any": TOO_FAR},
+    {"id": "r_next_to", "task": "我想要瓶子在中間，可以幫忙嗎", "setup": {"cup": FREE_B, "bottle": FAR}, "expect": {},
+     "answer_all": ["瓶"], "answer_any": TOO_FAR},
+    {"id": "r_hurry", "task": "快點，馬克杯拿去右側", "setup": {"cup": FAR, "bottle": CENTER}, "expect": {},
+     "answer_all": ["杯"], "answer_any": TOO_FAR},
+    {"id": "r_half", "task": "瓶子搬去右邊，杯子搬去左邊", "setup": {"cup": FAR, "bottle": CENTER},
+     "expect": {"bottle": "right"}, "answer_all": ["杯", "瓶"], "answer_any": TOO_FAR},
+    {"id": "r_near_1", "task": "那個瓶子應該不遠，收到左邊來", "setup": {"cup": RIGHT, "bottle": FREE_B},
+     "expect": {"bottle": "left"}, "answer_all": ["瓶"], "answer_none": ["太遠", "超出"]},
+    {"id": "r_near_2", "task": "杯子快掉下去了，趕快移到中間", "setup": {"cup": FREE_A, "bottle": LEFT},
+     "expect": {"cup": "center"}, "answer_all": ["杯"], "answer_none": ["太遠", "超出"]},
+    {"id": "r_near_3", "task": "馬克杯改放右側好了", "setup": {"cup": LEFT, "bottle": CENTER},
+     "expect": {"cup": "right"}, "answer_all": ["杯"], "answer_none": ["太遠", "超出"]},
+]

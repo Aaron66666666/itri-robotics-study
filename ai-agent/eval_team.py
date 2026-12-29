@@ -23,7 +23,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from eval_arm_agent import BASE, CASES as D_CASES, SIMPLIFIED_ONLY, numbers  # noqa: E402
-from heldout_cases import HELDOUT, HELDOUT2, HELDOUT3, HELDOUT4  # noqa: E402
+from heldout_cases import HELDOUT, HELDOUT2, HELDOUT3, HELDOUT4, REACH  # noqa: E402
 from robot_agent.arm_tools import (AREAS, ARM_SYSTEM_PROMPT, ArmSession, FakeArm, GazeboArm,  # noqa: E402
                                    area_of, arm_policy, build_arm_tools)
 from robot_agent.llm import OllamaChat  # noqa: E402
@@ -31,6 +31,9 @@ from robot_agent.loop import run_agent  # noqa: E402
 from robot_agent.team.commander import (TableTeam, integer_coords, known_distances, wrong_coords,  # noqa: E402
                                         wrong_distances, wrong_places)
 from robot_agent.tools import ToolRegistry  # noqa: E402
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "train"))
+from data_quality import needless  # noqa: E402
 
 RIGHT = AREAS["right"][0]
 CASES = []
@@ -175,7 +178,7 @@ def main():
     p.add_argument("--model", default="llama3.1:8b")
     p.add_argument("--repeat", type=int, default=1)
     p.add_argument("--cases", nargs="*")
-    p.add_argument("--set", choices=["dev", "heldout", "heldout2", "heldout3", "heldout4", "heldout5"], default="dev")
+    p.add_argument("--set", choices=["dev", "heldout", "heldout2", "heldout3", "heldout4", "reach", "heldout5"], default="dev")
     p.add_argument("--out")
     a = p.parse_args()
     if a.backend == "gazebo" and not shutil.which("gz"):
@@ -195,7 +198,7 @@ def main():
     rows = []
     for rep in range(a.repeat):
         for case in {"dev": CASES, "heldout": HELDOUT, "heldout2": HELDOUT2, "heldout3": HELDOUT3,
-                     "heldout4": HELDOUT4, "heldout5": HELDOUT5 if a.set == "heldout5" else []}[a.set]:
+                     "heldout4": HELDOUT4, "reach": REACH, "heldout5": HELDOUT5 if a.set == "heldout5" else []}[a.set]:
             if a.cases and case["id"] not in a.cases:
                 continue
             for mode in a.modes:
@@ -213,6 +216,7 @@ def main():
     for mode in a.modes:
         rs = [r for r in rows if r["mode"] == mode]
         summary[mode] = {"passed": f"{sum(r['pass'] for r in rs)}/{len(rs)}",
+                         "needless_sentences": sum(needless(r["answer"] or "", r["task"]) for r in rs),
                          "mean_tool_calls": round(sum(r["n_tool_calls"] for r in rs) / max(1, len(rs)), 1),
                          "mean_seconds": round(sum(r["seconds"] for r in rs) / max(1, len(rs)), 1),
                          "failed": sorted({r["id"] for r in rs if not r["pass"]})}

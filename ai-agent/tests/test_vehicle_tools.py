@@ -214,3 +214,20 @@ def test_a_drive_can_end_half_way():
     assert r["success"] is False and r["error"] == STOPPED_ON_THE_WAY and "not at any place" in r["at"]
     assert 0.5 < r["distance_from_target_m"] < (shelf.x ** 2 + shelf.y ** 2) ** 0.5
     assert s.backend.trips == [] and s.backend.moving_to is None
+
+
+@pytest.mark.parametrize("task, places", [
+    # 2026-12-29, found while writing the "fresh" questions: the place in one clause, the going in the next
+    ("充電站有人在等，快點過去", ["charger"]), ("貨架那邊好像有東西掉了，過去看看", ["shelf"]),
+    ("門口有客人，去看一下", ["door"]), ("Someone is waiting at the door, go there now", ["door"]),
+    # going somewhere else: the place named before is not the goal
+    ("工作桌很亂，去倉庫拿掃把", []), ("貨架滿了，去廁所等我", []), ("貨架滿了，過去門口", ["door"]),
+    ("不要去貨架，過去看看", []), ("貨架在哪裡？", []), ("貨架那邊有人", []),
+])
+def test_a_place_named_before_the_going(task, places):
+    assert requested_places(task, DEFAULT_PLACES) == places
+
+
+@pytest.mark.parametrize("task", ["現在停的地方叫什麼？", "停的這一站叫什麼名字"])
+def test_asking_for_the_name_of_the_place_is_not_a_stop(task):
+    assert not stop_only(task, DEFAULT_PLACES)

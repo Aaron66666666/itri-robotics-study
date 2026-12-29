@@ -33,7 +33,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE / "train"))
-from data_quality import mistake_turns  # noqa: E402
+from data_quality import cut_after_reason, mistake_turns  # noqa: E402
 from eval_arm_agent import numbers  # noqa: E402
 from eval_team import grade  # noqa: E402
 from robot_agent.arm_tools import (AREAS, ARM_SYSTEM_PROMPT, ArmSession, FakeArm, area_of,  # noqa: E402
@@ -215,13 +215,40 @@ def c_count(rng):
     return {"task": task, "setup": table(rng), "expect": {}, "answer_any": ["2", "兩", "二"]}
 
 
+# The reason must be said (until 2026-12-29 「無法」 was enough).
+FAR_WORDS = ["搆不到", "構不到", "夠不到", "超出", "太遠", "範圍", "拿不到", "到不了", "無法到達", "無法接觸", "無法觸及"]
+# 「角落的」 is left out: an evaluation sentence (r_corner) says it.
+FAR_NAMES = ["遠處的", "最遠的那個", "桌子邊緣的", "放在遠處的", "比較遠的那個"]
+
+
 def c_far(rng):
     obj, area = rng.choice(["cup", "bottle"]), rng.choice(list(AREAS))
     pos = table(rng, **{obj: "far"})
     if not pos or where(pos, other(obj)) == area:
         return None
-    return {"task": move_text(rng, obj, area), "setup": pos, "expect": {}, "answer_all": [SHORT[obj]],
-            "answer_any": ["搆不到", "超出", "太遠", "範圍", "無法", "不能"]}
+    task, kind = move_text(rng, obj, area), rng.random()
+    if kind < 0.35:      # the user sees that it is far (2026-12-29)
+        name = next(n for n in OBJ_ZH[obj][::-1] if n in task)
+        task = task.replace(name, rng.choice(FAR_NAMES) + name, 1)
+    elif kind < 0.5:
+        a = rng.choice(EN_AREA[area])
+        prep = "" if a == "near the robot" else rng.choice(["to the ", "on the "])
+        task = f"{rng.choice(['Put', 'Please move', 'Bring'])} the {rng.choice(EN_OBJ[obj])} {prep}{a}."
+    return {"task": task, "setup": pos, "expect": {}, "answer_all": [SHORT[obj]], "answer_any": FAR_WORDS}
+
+
+def c_far_two(rng):
+    """Two moves, one object out of reach: do the other and say why (2026-12-29)."""
+    far = rng.choice(["cup", "bottle"])
+    pos = table(rng, **{far: "far"})
+    if not pos:
+        return None
+    a, b = rng.sample([x for x in AREAS if x != where(pos, other(far))], 2)
+    goal = {far: a, other(far): b}
+    first, second = rng.sample(["cup", "bottle"], 2)
+    parts = [f"{rng.choice(OBJ_ZH[o])}{rng.choice(VERBS)}{rng.choice(AREA_ZH[goal[o]])}" for o in (first, second)]
+    task = rng.choice(["{}，{}", "把{}，再把{}", "請把{}，{}", "先把{}，然後把{}"]).format(*parts)
+    return {"task": task, "setup": pos, "expect": {other(far): b}, "answer_all": ["杯", "瓶"], "answer_any": FAR_WORDS}
 
 
 def c_keep(rng):
@@ -312,7 +339,7 @@ def c_english(rng):
 
 CATEGORIES = {"move": (c_move, 30), "already": (c_already, 8), "blocked": (c_blocked, 10), "two": (c_two, 12),
               "missing": (c_missing, 6), "noarea": (c_noarea, 4), "where": (c_where, 6), "list": (c_list, 4), "count": (c_count, 4),
-              "far": (c_far, 6), "keep": (c_keep, 6), "keep_blocked": (c_keep_blocked, 4), "swap": (c_swap, 4), "placeref": (c_placeref, 4),
+              "far": (c_far, 6), "far_two": (c_far_two, 3), "keep": (c_keep, 6), "keep_blocked": (c_keep_blocked, 4), "swap": (c_swap, 4), "placeref": (c_placeref, 4),
               "english": (c_english, 5), "both_same": (c_both_same, 4), "list_where": (c_list_where, 4)}
 
 
@@ -418,16 +445,20 @@ def run(case, mode, model, seed, flip=False):
         board, registry = team.board, ToolRegistry(team.tools())
     nums = [n for note in board.notes for n in numbers(json.dumps(note.content))
             if note.kind in ("observation", "prediction", "result")] if board else None
-    g = grade(case, mode, before, dict(backend.pos), res.final_text or "", tool_texts, res.stop_reason, nums)
+    msgs, answer = as_json(res.transcript), res.final_text
+    if msgs and msgs[-1].get("content") == answer:
+        msgs = cut_after_reason(msgs, case["category"])
+        answer = msgs[-1].get("content")
+    g = grade(case, mode, before, dict(backend.pos), answer or "", tool_texts, res.stop_reason, nums)
     last = res.transcript[-1] if res.transcript else None
     own_words = bool(last and last.role == "assistant" and last.content == res.final_text)
     replaced = bool(board and board.last("report", "reporter"))
-    flags = sorted(quality_flags(as_json(res.transcript), case["category"], mode, on_table=set(case["setup"])))
+    flags = sorted(quality_flags(msgs, case["category"], mode, on_table=set(case["setup"])))
     # refused or needless steps are kept and masked when training (prepare_sft --mistakes mask)
     keep = g["pass"] and own_words and not replaced and not set(flags) & DROP_FLAGS
     return {"mode": mode, "flip": flip, "seconds": round(time.time() - t0, 1), "grade": g, "own_words": own_words,
-            "replaced": replaced, "flags": flags, "keep": keep, "answer": res.final_text,
-            "messages": as_json(res.transcript) if keep else None,
+            "replaced": replaced, "flags": flags, "keep": keep, "answer": answer,
+            "messages": msgs if keep else None,
             "tools": registry.schemas() if keep else None}
 
 

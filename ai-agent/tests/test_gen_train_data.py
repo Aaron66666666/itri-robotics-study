@@ -187,3 +187,29 @@ def test_commands_start_with_either_object_listed_first():
     first = [next(iter(g.make_case(rng)["setup"])) for _ in range(200)]
     assert 60 < first.count("cup") < 140, first.count("cup")
 
+
+def test_out_of_reach_commands_can_be_done_right():
+    # c_far with the new wordings, and c_far_two: one object goes, the other is out of reach (2026-12-29)
+    from robot_agent.arm_tools import AREAS, ArmSession, FakeArm, MAX_REACH_XY, arm_policy
+    zh, rng, seen = {"cup": "杯子", "bottle": "瓶子"}, random.Random(3), set()
+    for make in (g.c_far, g.c_far_two):
+        cases = [c for c in (make(rng) for _ in range(300)) if c]
+        assert len(cases) > 150
+        for c in cases:
+            pos = c["setup"]
+            far = [o for o, p in pos.items() if (p[0] ** 2 + p[1] ** 2) ** 0.5 > MAX_REACH_XY]
+            assert len(far) == 1 and far[0] not in c["expect"], c
+            assert len(c["expect"]) == (make is g.c_far_two), c
+            s = ArmSession(FakeArm(dict(pos), seed=1))
+            s.list_objects()
+            check = arm_policy(c["task"], s)
+            for o, area in c["expect"].items():
+                assert check("pick_and_place", {"object": o, "area": area}) is None, c
+            # the attempt on the far one is allowed too: the arm itself says why it fails
+            assert any(check("pick_and_place", {"object": far[0], "area": a}) is None for a in AREAS), c
+            after = {o: AREAS[c["expect"][o]][0] if o in c["expect"] else p for o, p in pos.items()}
+            said = "".join(f"{zh[o]}已經移好了。" for o in c["expect"]) + f"{zh[far[0]]}太遠，拿不到。"
+            assert g.grade(c, "single", pos, after, said, ["{}"], "final")["pass"], c
+            assert "角落" not in c["task"], c      # an evaluation sentence says it
+            seen |= {w for w in ("遠", "邊緣", "Put", "再把") if w in c["task"]}
+    assert seen == {"遠", "邊緣", "Put", "再把"}

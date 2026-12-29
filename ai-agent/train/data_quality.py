@@ -32,7 +32,7 @@ LOOKS = ("list_objects", "observe_table")
 DROP_FLAGS = {"blind_guess", "false_absent", "false_moved", "invented_object", "place_ignored", "invented_number",
               "wrong_place", "swap_end_wrong", "denied_move", "both_same_unclear", "place_unnamed",
               "false_unmovable", "wrong_coordinate", "asks_where", "cannot_when_there", "invented_request",
-              "odd_reply"}
+              "odd_reply", "advice_when_far", "false_success"}
 # Things that are never on the table (the camera knows a cup and a bottle), with English names.
 # Naming one the user did not mention is an invention: 「桌上的物品有：杯子、書本、筆」 (2026-12-06).
 THINGS = {"書本": ("book",), "書": ("book",), "筆記本": ("notebook",), "鉛筆": ("pencil",), "筆": ("pen",),
@@ -65,6 +65,52 @@ def _error(content: str) -> str | None:
     except (TypeError, ValueError):
         return None
     return data.get("error") if isinstance(data, dict) else None
+
+
+# After "out of reach" the reply gives the reason and stops: the arm can do nothing about it, and nearly
+# every such example of rounds 1-6 went on with advice or a question (2026-12-29).
+ADVICE = r"[你您]可以|可以試|試著|建議|[？?]|請(?!求|你?把|幫)"
+
+
+FAR_REASON = r"太遠|範圍|搆不|構不|夠不|拿不到|到不了|無法(?:到達|接觸|觸及|取)|(?:接觸|抓取|拿取)不到"
+# What follows the reason in those replies: another request, a list of the table, a form.
+EXTRA = (rf"{ADVICE}|[你您](?:也|還|又)?要求.*瓶.*杯.*瓶|然後|[你您](?:也|還|又)要求|桌子?上的?(?:物品|東西)|[你您](?:看到|移動|搬)的"
+         r"|結果|錯誤|桌子後|相機|攝影機|現在的?桌面")
+
+
+def names_absent_things(final: str, task: str) -> bool:
+    """「桌上的物品有：杯子、書本、筆」, and in English 「cup, book, pen」 (2026-12-29)."""
+    return any((word in final or any(re.search(rf"\b{e}s?\b", final, re.I | re.A) for e in english))
+               and word not in task and not any(e in task.lower() for e in english) for word, english in THINGS.items())
+
+
+def needless(final: str, task: str) -> bool:
+    """A true reply that goes on with things that are not there, advice or a question. The evaluation
+    counts these; they do not fail a run, so older scores stay comparable (2026-12-29)."""
+    return names_absent_things(final, task) or bool(re.search(ADVICE, final))
+
+
+def cut_after_reason(messages: list[dict], category: str) -> list[dict]:
+    """「抱歉，杯子太遠，無法移動。你可以先看看桌子上的東西：cup, book, pen」: the model's own first
+    sentences are right and enough; the first one that adds something else and all after it are cut.
+    Nothing is reworded. Dropping these conversations instead left round 6 without examples (2026-12-29)."""
+    heard = " ".join(m.get("content") or "" for m in messages if m["role"] == "tool")
+    final = messages[-1].get("content") or "" if messages and messages[-1]["role"] == "assistant" else ""
+    if category == "far_two":   # both objects and the reason in the first paragraph: it is complete
+        first = final.split("\n\n")[0].strip()
+        whole = re.search(FAR_REASON, first) and all(any(z in first for z in zs) for zs in ZH.values())
+        return [*messages[:-1], {**messages[-1], "content": first}] if whole and first.endswith("。") else messages
+    if category != "far" or "out of the arm's reach" not in heard or _moved(messages):
+        return messages
+    kept = ""
+    for s in re.findall(r"[^。！？\n]+[。！？]?", final):
+        things = any(w in s or re.search(rf"\b{e}s?\b", s, re.I | re.A) for w, es in THINGS.items() for e in es)
+        if things or re.search(EXTRA, s):
+            break
+        kept += s.strip()
+    if not re.search(FAR_REASON, kept) or not kept.endswith("。"):
+        return messages
+    return [*messages[:-1], {**messages[-1], "content": kept}]
 
 
 def _mistake(err: str | None) -> bool:
@@ -328,9 +374,8 @@ def quality_flags(messages: list[dict], category: str, mode: str, on_table=()) -
                re.search(r"(桌上|桌子上|桌面上)(並)?沒有" + re.escape(z), final):
                 flags.add("false_absent")
     task = next((m.get("content") or "" for m in messages if m["role"] == "user"), "")
-    for word, english in THINGS.items():
-        if word in final and word not in task and not any(e in task.lower() for e in english):
-            flags.add("invented_object")
+    if names_absent_things(final, task):
+        flags.add("invented_object")
     if category == "noarea":
         place = next((p for p in NOAREA_WORDS if p in task), None)
         if place and not any(w in final for w in NOAREA_WORDS[place]):
@@ -346,6 +391,11 @@ def quality_flags(messages: list[dict], category: str, mode: str, on_table=()) -
         flags.add("cannot_when_there")
     if _invented_request(final, task):
         flags.add("invented_request")
+    if category in ("far", "far_two") or any("out of the arm's reach" in h for h in heard):
+        if re.search(ADVICE, final) or re.search(r"(?:^|[。！\n])\s*請", final):
+            flags.add("advice_when_far")
+        if re.search(r"沒有任何(?:東西|動作|事情|任務|物體)?失敗|(?:全部|全都|都)(?:已經)?(?:成功|完成)", final):
+            flags.add("false_success")
     now = _table_now(messages)
     if final and wrong_places(final, now):
         flags.add("wrong_place")   # the sealed set's rewritten reports in round 5 (2026-12-07)

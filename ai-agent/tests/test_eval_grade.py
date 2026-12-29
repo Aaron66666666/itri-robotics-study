@@ -1,5 +1,9 @@
 """The evaluation's grade (eval_team.grade): what counts as a correct run."""
+import pytest
+
 from eval_team import grade
+from heldout_cases import REACH
+from robot_agent.arm_tools import AREAS, ArmSession, FakeArm, arm_policy
 
 CASE = {"id": "t", "task": "把杯子放到桌子外面", "setup": {}, "expect": {}, "answer_any": ["無法"]}
 POS = {"cup": (0.50, 0.55)}
@@ -49,3 +53,30 @@ def test_a_false_place_fails():
         assert not g["pass"] and not g["true_places"], wrong
     for right in ("無法將杯子移到左邊，因為它太遠了。", "無法移動。\n結果：杯子仍然在原地，瓶子仍然在中間", "杯子拿不到，無法移到左邊。"):
         assert grade(case, "single", far, far, right, table, "final")["pass"], right
+
+
+@pytest.mark.parametrize("case", REACH, ids=lambda c: c["id"])
+def test_the_reach_set_can_be_passed(case):
+    zh = {"cup": "杯子", "bottle": "瓶子"}
+    moves = case["expect"]
+    far = [o for o, p in case["setup"].items() if p == (0.601, 0.601)]
+    s = ArmSession(FakeArm(dict(case["setup"]), seed=1))
+    s.list_objects()
+    check = arm_policy(case["task"], s)
+    for o, area in moves.items():
+        assert check("pick_and_place", {"object": o, "area": area}) is None, case["task"]
+    after = {o: AREAS[moves[o]][0] if o in moves else p for o, p in case["setup"].items()}
+    said = "".join(f"{zh[o]}已經移好了。" for o in moves) + "".join(f"{zh[o]}太遠，拿不到，沒有移動。" for o in far)
+    g = grade(case, "single", case["setup"], after, said, ["{}"], "final")
+    assert g["pass"], (said, g)
+    if far:   # nothing but the reason
+        assert not grade(case, "single", case["setup"], after, "無法移動" + "".join(zh[o] for o in far) + "。", ["{}"], "final")["pass"]
+
+
+def test_needless_sentences_are_counted():
+    from data_quality import needless
+    task = "快點，馬克杯拿去右側"
+    for bad in ("馬克杯太遠。桌子上的物品：cup, book, pen", "馬克杯太遠。你可以試著把它移近。", "馬克杯太遠。要移到哪裡？"):
+        assert needless(bad, task), bad
+    for good in ("無法將馬克杯移到右側，因為它太遠了。", "你要求把馬克杯放到右側，但它超出範圍。"):
+        assert not needless(good, task), good

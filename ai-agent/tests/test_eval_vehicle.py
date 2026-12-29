@@ -12,9 +12,9 @@ from robot_agent.vehicle_checks import claims_problem, odd_reply, wrong_distance
 from robot_agent.vehicle_tools import DEFAULT_PLACES, STOPPED_ON_THE_WAY, stop_only, vehicle_policy
 from robot_agent.zh import rare_characters
 import vehicle_cases
-from vehicle_cases import CUT, NO, VEHICLE_CUT, VEHICLE_DEV, VEHICLE_HELDOUT, VEHICLE_NEW
+from vehicle_cases import CUT, NO, VEHICLE_CUT, VEHICLE_DEV, VEHICLE_FRESH, VEHICLE_HELDOUT, VEHICLE_NEW
 
-ALL = VEHICLE_DEV + VEHICLE_HELDOUT + VEHICLE_NEW + VEHICLE_CUT
+ALL = VEHICLE_DEV + VEHICLE_HELDOUT + VEHICLE_NEW + VEHICLE_CUT + VEHICLE_FRESH
 P = {p.id: p for p in DEFAULT_PLACES}
 
 
@@ -180,7 +180,7 @@ def test_an_expert_passes_every_command():
 
 
 def test_the_sets_are_well_formed():
-    assert [len(s) for s in (VEHICLE_DEV, VEHICLE_HELDOUT, VEHICLE_NEW, VEHICLE_CUT)] == [12, 24, 12, 6]
+    assert [len(s) for s in (VEHICLE_DEV, VEHICLE_HELDOUT, VEHICLE_NEW, VEHICLE_CUT, VEHICLE_FRESH)] == [12, 24, 12, 6, 18]
     assert len({c["id"] for c in ALL}) == len(ALL)
     for c in ALL:
         ids = {p.id for p in c.get("places", DEFAULT_PLACES)}

@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "train"))
-from data_quality import mistake_turns, quality_flags  # noqa: E402
+from data_quality import cut_after_reason, mistake_turns, quality_flags  # noqa: E402
 
 
 def call(name, **args):
@@ -39,6 +39,75 @@ def test_moving_something_else_is_a_mistake_whatever_the_refusal_adds():
                                   "named, or tell the user the requested object is not on the table"}))
     assert quality_flags(msgs, "far", "single") >= {"policy_error"}
     assert mistake_turns(msgs) == {2}
+
+
+def far(reply, task="把馬克杯放到右邊"):
+    msgs = convo(call("pick_and_place", object="cup", area="right"),
+                 result({"error": "cup at (0.601, 0.600) is out of the arm's reach"}), task=task)
+    return quality_flags([*msgs[:-1], {"role": "assistant", "content": reply}], "far", "single", on_table={"cup", "bottle"})
+
+
+def test_things_that_are_not_there_in_english_too():
+    # 2026-12-29: 254 of 528 out-of-reach examples listed 「cup, book, pen」 on a table with a cup and a bottle
+    assert "invented_object" in far("馬克杯超出手臂的範圍。桌子上的物品：cup, book, pen")
+    assert "invented_object" not in far("馬克杯超出手臂的範圍。桌子上的物品：cup, bottle")
+    assert "invented_object" not in far("沒有 book，馬克杯超出範圍。", task="Put the book on the left, and the cup too")
+
+
+def test_out_of_reach_needs_the_reason_and_nothing_more():
+    # 493 of 528 went on with advice the arm cannot follow or a question
+    for reply in ("馬克杯太遠了。你可以試著把杯子移到靠近機器人的地方。", "馬克杯在範圍之外。請先確認杯子的位置。",
+                  "馬克杯太遠，拿不到。需要我移動瓶子嗎？", "馬克杯超出範圍，建議你先把它移近一點。"):
+        assert "advice_when_far" in far(reply), reply
+    for reply in ("無法將馬克杯移到右邊，因為它太遠了。", "你要求把馬克杯放到右邊，但它超出機器人的抓取範圍，所以沒有移動。"):
+        assert far(reply) == set(), reply
+    # advice elsewhere stays: the user can move the bottle away
+    msgs = convo(call("pick_and_place", object="cup", area="right"), result({"error": "area 'right' is occupied by bottle"}))
+    assert "advice_when_far" not in quality_flags([*msgs[:-1], {"role": "assistant", "content":
+                                                  "右邊已經有瓶子了，你可以先把瓶子移開。"}], "blocked", "single")
+
+
+def test_only_the_true_beginning_of_an_out_of_reach_reply_is_kept():
+    # sentences are cut, never reworded (2026-12-29)
+    tool = result({"error": "cup at (0.601, 0.600) is out of the arm's reach"})
+
+    def cut(reply, *steps, task="把杯子放到右邊", category="far"):
+        msgs = [*convo(call("pick_and_place", object="cup", area="right"), *(steps or (tool,)), task=task)[:-1],
+                {"role": "assistant", "content": reply}]
+        return cut_after_reason(msgs, category)[-1]["content"]
+    assert cut("抱歉，杯子太遠，無法移動。\n\n你可以先看看桌子上的東西：cup, book, pen\n\n你可以試著把杯子移到哪裡？") == "抱歉，杯子太遠，無法移動。"
+    assert cut("你要求把杯子放到右邊，但杯子不在機器人的可達範圍內。然後你要求把瓶子放到右邊，但瓶子已經在右邊了。\n\n"
+               "你看到的東西：杯子、瓶子") == "你要求把杯子放到右邊，但杯子不在機器人的可達範圍內。"
+    long = "你要求把杯子放到右邊，但杯子在 (0.601, 0.600)，超出了機器人的抓取範圍。因此，我們無法將杯子移到那裡。"
+    assert cut(long + "\n\n目前桌子上的物品：\n- 杯子\n- 瓶子") == long
+    # no reason at the beginning, another kind of command, nothing out of reach, or something moved: untouched
+    for reply, kw in (("請先確認杯子的位置。杯子太遠。", {}), ("杯子太遠。你可以再試。", {"category": "blocked"})):
+        assert cut(reply, **kw) == reply
+    assert cut("杯子太遠。你可以再試。", result({"error": "area 'right' is occupied by bottle"})) == "杯子太遠。你可以再試。"
+    moved = "杯子太遠。結果：瓶子已經移到右邊。"
+    assert cut(moved, tool, call("pick_and_place", object="bottle", area="right"), result({"success": True})) == moved
+
+
+def test_two_moves_with_one_out_of_reach():
+    # from the first new examples (2026-12-29)
+    def flags(reply, mode="team"):
+        return quality_flags([*convo(call("move_object", object="bottle", area="right"), result({"success": True}),
+                                     task="馬克杯挪到中央，瓶子移到右側")[:-1], {"role": "assistant", "content": reply}],
+                             "far_two", mode, on_table={"cup", "bottle"})
+    good = "馬克杯無法移到中央，因為它太遠了。瓶子已經移到右側。"
+    assert flags(good) == set()
+    assert "advice_when_far" in flags(good + "\n\n請把馬克杯移到中央。")
+    assert "advice_when_far" in flags(good + "\n\n請先將杯子移到靠近機器人的地方，然後再試一次。")
+    assert "false_success" in flags("馬克杯超出抓取範圍。瓶子已經移到右側。沒有任何東西失敗。")
+
+    def cut(reply):
+        return cut_after_reason([*convo(call("move_object", object="bottle", area="right"), result({"success": True}))[:-1],
+                                 {"role": "assistant", "content": reply}], "far_two")[-1]["content"]
+    assert cut(good + "\n\n請把馬克杯移到中央。") == good
+    assert cut(good + "\n\n結果：\n- 瓶子：右側") == good
+    for kept in ("你要求兩件事。結果如下：\n\n* 馬克杯超出範圍。\n* 瓶子移到右側。",      # the reason comes later
+                 "馬克杯太遠了。\n\n瓶子已經移到右側。"):                              # the other object comes later
+        assert cut(kept) == kept
 
 
 def test_facts_only_the_arm_can_tell_are_not_mistakes():

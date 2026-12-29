@@ -28,3 +28,20 @@ def test_untrue_vehicle_replies_do_not_reach_the_training_set(tmp_path, monkeypa
     kept = [json.loads(line)["id"] for f in ("train", "val") for line in open(tmp_path / "out" / f"{f}.jsonl")]
     assert kept == ["t1"]
     assert json.loads((tmp_path / "out/summary.json").read_text())["dropped_by_flag"] == {"vehicle/untrue": 2}
+
+
+def test_out_of_reach_replies_are_cut_not_dropped(tmp_path, monkeypatch):
+    # round 6 dropped them and forgot what to say when an object is out of reach (2026-12-29)
+    task = "幫我把杯子拿到右側那一區"
+    r = {"id": "far1", "mode": "single", "category": "far", "tools": [], "task": task,
+         "case": {"setup": {"cup": [0.61, 0.6], "bottle": [0.45, 0.47]}},
+         "messages": [{"role": "user", "content": task},
+                      {"role": "assistant", "tool_calls": [{"id": "c", "name": "pick_and_place", "arguments": {"object": "cup", "area": "right"}}]},
+                      {"role": "tool", "tool_call_id": "c", "name": "pick_and_place",
+                       "content": json.dumps({"error": "cup at (0.610, 0.600) is out of the arm's reach"})},
+                      {"role": "assistant", "content": "抱歉，杯子太遠，無法移動。\n\n你可以先看看桌子上的東西：cup, book, pen"}]}
+    (tmp_path / "kept.jsonl").write_text(json.dumps(r, ensure_ascii=False) + "\n", encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["prepare_sft.py", "--data", str(tmp_path), "--out", str(tmp_path / "out"), "--mistakes", "mask"])
+    prepare_sft.main()
+    kept = [json.loads(line) for f in ("train", "val") for line in open(tmp_path / "out" / f"{f}.jsonl")]
+    assert [k["messages"][-1]["content"] for k in kept] == ["抱歉，杯子太遠，無法移動。"]

@@ -177,13 +177,15 @@ class VehicleSession:
 CLAUSE = r"[，。,.;；、！!？?\n]|然後|接著|再|\bbut\b|\bthen\b|\band\b"
 GO = (r"去|到|開|回|前往|移動|走|跑|停在|停靠|靠近|過來|該充電|在.{1,8}等|需要(?:一台|這台|那台)?車|"
       r"\bneed (?:the|a|this) (?:car|vehicle|robot|cart)\b|\b(?:go|drive|move|head|return|park|come|get|take|bring|stop at)\b")
-QUESTION = (r"多遠|多久|多少|幾公尺|距離|在哪|哪[裡些個幾一]|什麼地方|是不是|到.{0,8}了(?:嗎|沒)|在.{1,8}嗎|"
+QUESTION = (r"多遠|多久|多少|幾公尺|距離|在哪|哪[裡些個幾一]|什麼地方|叫(?:做)?什麼|是不是|到.{0,8}了(?:嗎|沒)|在.{1,8}嗎|"
             r"\b(?:how far|how long|where|which|what)\b|^\s*(?:is|are|was|did|has)\b")
 # 「可不可以」「要不要」 ask for something; 「不可以」「不要」 rule it out.
 NOT = (r"(?<!要)不要|不准|(?<!可)不可以|(?<!想)不想|(?<!用)不用|不需要|(?<!去)不去|不是|(?<!特)別(?![的人])|避開|繞開|不經過|"
        r"\b(?:avoid|don['’]?t|do not|never|without|not)\b")
 # The place a drive starts from: 「從充電站開到…」「離開充電站」 "from the shelf".
 LEAVE = r"(?:從|離開|\b(?:from|leave)\s+(?:the\s+)?)$"
+# Going to the place named in the clause before: 「充電站有人在等，快點過去」 (2026-12-29).
+THERE = r"過去(?:看|一下|一趟|吧|$)|去看(?:看|一下)|去一[下趟]|\bgo (?:over )?there\b"
 # 「停在原地」 is a stop, 「停在廁所」 and 「停車場」 are places to go to.
 STOP = (r"(?<!不要)(?<!不用)(?<!別)停(?!靠|到|去|車[場位格點區]|在(?!原地|這|此))|不要再?動|別再?動|煞車|"
         r"(?<!don't )(?<!don’t )(?<!not )\b(?:stop|halt|freeze)\b")
@@ -205,17 +207,22 @@ def _find(text: str, places) -> list[tuple[int, str]]:
 
 def _read(task: str, places) -> tuple[list[str], set[str], bool]:
     """(places to go to in order, places ruled out, whether the user asks for a drive at all)."""
-    wanted, avoided, drive = [], set(), False
+    wanted, avoided, drive, named = [], set(), False, []
     for clause in re.split(CLAUSE, task, flags=re.I):
         no = re.search(NOT, clause, re.I)
         before = clause[:no.start()] if no else clause
         if no:
             avoided |= {pid for _, pid in _find(clause[no.start():], places)}
-        if re.search(QUESTION, clause, re.I) or not re.search(GO, before, re.I):
+        if re.search(QUESTION, clause, re.I):
+            continue
+        here = [pid for i, pid in _find(before, places) if not re.search(LEAVE, before[:i], re.I)]
+        if not re.search(GO, before, re.I):
+            named = here or named
             continue
         drive = True
-        wanted += [pid for i, pid in _find(before, places)
-                   if pid not in wanted and not re.search(LEAVE, before[:i], re.I)]
+        if not here and not wanted and re.search(THERE, before.strip(), re.I):
+            here = named[-1:]
+        wanted += [pid for pid in dict.fromkeys(here) if pid not in wanted]
     if not drive and not avoided and not re.search(QUESTION, task, re.I):
         # 「貨架，謝謝」: a place and nothing else is a request to go there
         first = re.split(CLAUSE, task, flags=re.I)[0]

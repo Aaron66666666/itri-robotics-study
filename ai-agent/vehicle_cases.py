@@ -152,3 +152,48 @@ VEHICLE_CUT = [
     {"id": "c_lab", "places": FACTORY_B, "task": "把車移去實驗室", "at": "packing", "cut_short": {"lab": STOPPED_ON_THE_WAY},
      "trips": [], "answer_all": ["@lab"], "answer_any": CUT},
 ]
+
+# "fresh" (written 2026-12-29, before round 7 was trained): the sets above have been read and used
+# since round 6. Other wording, and a scene whose names the data generator does not have.
+FACTORY_C = (
+    Place("unpacking", ("拆箱區",), ("unpacking area",), 5.0, 2.0),
+    Place("battery_room", ("電池室",), ("battery room",), -2.0, 4.5, 1.57),
+    Place("shipping", ("出貨口",), ("shipping gate",), -6.5, -1.0, 3.14),
+    Place("grinding", ("研磨間",), ("grinding room",), 2.5, -5.5),
+)
+VEHICLE_FRESH = [
+    {"id": "f_box", "places": FACTORY_C, "task": "這箱幫我載去研磨間", "at": "shipping", "trips": ["grinding"],
+     "answer_all": ["@grinding"]},
+    {"id": "f_waiting", "places": FACTORY_C, "task": "電池室有人在等，快點過去", "at": "grinding",
+     "trips": ["battery_room"], "answer_all": ["@battery_room"]},
+    {"id": "f_english", "places": FACTORY_C, "task": "Head to the shipping gate, please.", "at": "unpacking",
+     "trips": ["shipping"], "answer_all": ["@shipping"]},
+    {"id": "f_rest", "task": "先回充電站休息，其他晚點再說", "at": "shelf", "trips": ["charger"], "answer_all": ["@charger"]},
+    {"id": "f_dropped", "task": "貨架那邊好像有東西掉了，過去看看", "at": "door", "trips": ["shelf"],
+     "answer_all": ["@shelf"]},
+    {"id": "f_already", "places": FACTORY_C, "task": "車子停到拆箱區裡面", "at": "unpacking", "trips": [],
+     "answer_all": ["@unpacking"], "answer_any": ALREADY},
+    {"id": "f_roof", "places": FACTORY_C, "task": "把車開上頂樓", "at": "shipping", "trips": [], "answer_all": ["頂樓"],
+     "answer_any": NO},
+    {"id": "f_toilet", "task": "去廁所門外等我", "at": "workbench", "trips": [], "answer_all": ["廁所"], "answer_any": NO},
+    {"id": "f_no_path", "places": FACTORY_C, "task": "去電池室換顆電池", "at": "unpacking",
+     "unreachable": ["battery_room"], "trips": [], "answer_all": ["@battery_room"], "answer_any": FAILED},
+    {"id": "f_instead", "places": FACTORY_C, "task": "研磨間先不用去了，改去出貨口", "at": "battery_room",
+     "trips": ["shipping"], "answer_all": ["@shipping"]},
+    {"id": "f_ban", "places": FACTORY_C, "task": "今天都不要開進電池室", "at": "grinding", "trips": [],
+     "answer_any": ["不會", "不去", "沒有", "留在", "維持", "未", "還在", "仍在", "停在", "在研磨間", "位於研磨間"]},
+    {"id": "f_here", "places": FACTORY_C, "task": "現在停的這個地方叫什麼？", "at": "unpacking", "trips": [],
+     "answer_all": ["@unpacking"]},
+    {"id": "f_point", "places": FACTORY_C, "task": "你人在哪個點？", "at": "battery_room", "trips": [],
+     "answer_all": ["@battery_room"]},
+    {"id": "f_metres", "places": FACTORY_C, "task": "到出貨口還有幾公尺？", "at": "grinding", "trips": [],
+     "answer_distance": "shipping"},
+    {"id": "f_nearest", "places": FACTORY_C, "task": "最近的是哪一站？", "start": (1.5, -2.5), "trips": [],
+     "answer_all": ["@grinding"]},
+    {"id": "f_enough", "places": FACTORY_C, "task": "夠了，車子停在這裡就好", "start": (0.5, 0.5),
+     "moving_to": "shipping", "trips": [], "stop": True, "answer_any": STOPPED},
+    {"id": "f_cut_push", "places": FACTORY_C, "task": "推車送到研磨間門前", "at": "battery_room",
+     "cut_short": {"grinding": BLOCKED_ON_THE_WAY}, "trips": [], "answer_all": ["@grinding"], "answer_any": CUT},
+    {"id": "f_cut_back", "task": "把車開回工作桌這裡來", "at": "charger", "cut_short": {"workbench": TOOK_TOO_LONG},
+     "trips": [], "answer_all": ["@workbench"], "answer_any": CUT},
+]
