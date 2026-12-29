@@ -394,7 +394,8 @@ def quality_flags(messages: list[dict], category: str, mode: str, on_table=()) -
     if category in ("far", "far_two") or any("out of the arm's reach" in h for h in heard):
         if re.search(ADVICE, final) or re.search(r"(?:^|[。！\n])\s*請", final):
             flags.add("advice_when_far")
-        if re.search(r"沒有任何(?:東西|動作|事情|任務|物體)?失敗|(?:全部|全都|都)(?:已經)?(?:成功|完成)", final):
+        if re.search(r"沒有任何(?:東西|動作|事情|任務|物體)?失敗|(?:全部|全都|都)(?:已經)?(?:成功|完成)"
+                     r"|都(?:已經)?在(?:了)?(?:中|正中|左|右|靠近)|現在還在(?:左|右|中|正中|靠近)", final):
             flags.add("false_success")
     now = _table_now(messages)
     if final and wrong_places(final, now):

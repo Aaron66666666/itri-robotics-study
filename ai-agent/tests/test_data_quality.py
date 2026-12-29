@@ -98,7 +98,11 @@ def test_two_moves_with_one_out_of_reach():
     assert flags(good) == set()
     assert "advice_when_far" in flags(good + "\n\n請把馬克杯移到中央。")
     assert "advice_when_far" in flags(good + "\n\n請先將杯子移到靠近機器人的地方，然後再試一次。")
-    assert "false_success" in flags("馬克杯超出抓取範圍。瓶子已經移到右側。沒有任何東西失敗。")
+    for bad in ("馬克杯超出抓取範圍。瓶子已經移到右側。沒有任何東西失敗。",
+                "瓶子和馬克杯都已經在中央和右側了。無法將馬克杯移到中央，因為它太遠了。",
+                "馬克杯原本在左邊，現在還在左邊。瓶子被移到右側。無法將馬克杯移到中央，因為它太遠了。"):
+        assert "false_success" in flags(bad), bad
+    assert flags("瓶子和馬克杯都在桌子上。" + good) == set()
 
     def cut(reply):
         return cut_after_reason([*convo(call("move_object", object="bottle", area="right"), result({"success": True}))[:-1],
