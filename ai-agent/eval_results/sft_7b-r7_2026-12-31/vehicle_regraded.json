@@ -1,0 +1,26 @@
+{
+ "why": "「電量已經充足」 passed in rounds 6 and 7 although nothing reports the battery (rule added 2026-12-31 after both evaluations). Round 6 heldout uses the corrected key for v_nearest.",
+ "scores_with_the_battery_rule": {
+  "round 6, Ollama": {
+   "dev": "36/36",
+   "heldout": "69/72",
+   "new": "36/36",
+   "cut": "18/18",
+   "fresh": "51/54"
+  },
+  "round 7, Ollama": {
+   "dev": "36/36",
+   "heldout": "69/72",
+   "new": "36/36",
+   "cut": "15/18",
+   "fresh": "54/54"
+  },
+  "round 7, Hugging Face": {
+   "dev": "36/36",
+   "heldout": "70/72",
+   "new": "36/36",
+   "cut": "18/18",
+   "fresh": "54/54"
+  }
+ }
+}

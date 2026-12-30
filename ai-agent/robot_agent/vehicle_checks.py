@@ -48,6 +48,11 @@ def _spans(clause: str, places) -> list[tuple[int, int, str]]:
 IT_IS_DENIED = rf"(?:它|他|該地點|該地方|那裡|那邊|這個地[方點])(?:並|目前)*(?:不在|沒有在|不屬於|不是)[^，。]{{0,4}}(?:{_LIST}|可達|可以去|能去)"
 
 
+# No tool reports the battery, so any statement about its state is made up (2026-12-31).
+BATTERY = (r"(?:電量|電力|電池(?!室))(?:目前|現在|也|都|已經|已|就)*(?:很|相當)?(?:充足|足夠|充滿|充飽|滿|夠|回復|恢復|補充)"
+           r"|充(?:飽|滿|好)了?電|(?:正在|開始)充電(?![站座區樁])")
+
+
 def claims_problem(answer: str, task: str, places, visited, at, moving_to, other_places=(),
                    moved: bool | None = None) -> str | None:
     """The first untrue statement about where the vehicle is, was or goes, or None.
@@ -83,6 +88,8 @@ def claims_problem(answer: str, task: str, places, visited, at, moving_to, other
                     return f"says it is at {pid}, it is at {at}"
     if moved and re.search(NOT_MOVED, answer):
         return "says it did not move, it did"
+    if re.search(BATTERY, answer):
+        return "says how full the battery is, nothing reports that"
     # 「無法去貨架，因為它不在可達的列表中」: "it" is the place named last
     for m in re.finditer(IT_IS_DENIED, answer):
         before = re.split(r"[。；;\n]", answer[:m.start()])[-1]

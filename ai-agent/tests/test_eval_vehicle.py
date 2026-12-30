@@ -314,3 +314,15 @@ def test_not_moved_is_true_when_it_did_not_move():
 ])
 def test_more_replies_nobody_would_say(task, category, said):
     assert odd_reply(said, task, category), said
+
+
+def test_nothing_reports_the_battery():
+    # 「現在在充電站，電量已經充足。」 passed in rounds 6 and 7: no tool knows the battery (2026-12-31)
+    def problem(answer):
+        return claims_problem(answer, "電量快不夠了，回充電站吧", DEFAULT_PLACES, visited=["shelf", "charger"], at="charger", moving_to=None)
+    for bad in ("現在在充電站，電量已經充足。", "現在在充電站，電量充足。", "現在在充電站，電量已經回復。",
+                "現在在充電站，電池已經充滿了。", "車子在充電站，正在充電。", "已經充飽電了。"):
+        assert "battery" in (problem(bad) or ""), bad
+    for good in ("現在在充電站。", "你說電量快不夠了，車子現在在充電站。", "現在在充電站，可以充電了。", "車子在充電座旁邊。"):
+        assert problem(good) is None, good
+    assert claims_problem("現在在電池室。", "去電池室", DEFAULT_PLACES, visited=["charger"], at="charger", moving_to=None) is None
