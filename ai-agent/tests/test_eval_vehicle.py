@@ -174,7 +174,8 @@ def test_an_expert_passes_every_command():
             known = words and words[0] in name.values()
             said = (f"車子目前在{words[0]}，已經在那裡，沒有在別的地方。" if known and case.get("at") else
                     f"離車子最近的是{words[0]}。" if known else
-                    f"清單上沒有{words[0]}，車子沒有移動。" if words else "車子沒有移動，不在任何地點。")
+                    f"清單上沒有{words[0]}，車子沒有移動。" if words else
+                    "車子沒有移動。" if case.get("at") else "車子沒有移動，不在任何地點。")
         r = play(case, *plan, Message("assistant", said))
         assert r["pass"] and not r["refused"], (case["id"], said, r["checks"], r["problems"], r["refused"])
 

@@ -47,7 +47,7 @@
 | `scripts/draw_map.py` | 把地圖、禁區、停車點和實測路線畫成一張圖 |
 | `tests/` | 檢查場景、地圖、停車點互相一致 |
 
-語言的部分在 `ai-agent/`：`run_vehicle.py`（主程式）、`robot_agent/vehicle_tools.py`（工具和安全規則）、`robot_agent/nav2_vehicle.py`（接到 Nav2）、`robot_agent/places.json`（地點和停車點）。
+語言的部分在 `ai-agent/`：`run_vehicle.py`（主程式）、`robot_agent/vehicle_tools.py`（工具和安全規則）、`robot_agent/vehicle_report.py`（回答給使用者看之前的事實檢查）、`robot_agent/nav2_vehicle.py`（接到 Nav2）、`robot_agent/places.json`（地點和停車點）。
 
 ## 改了場景之後
 

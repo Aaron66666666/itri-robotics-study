@@ -5,7 +5,8 @@
 
 Each command starts where the last one ended, as in real use. What the model says is graded as in
 ai-agent/eval_vehicle.py, against the position Nav2 told it. Whether the vehicle is REALLY there (or really did not
-move) is a check of its own, "really", from Gazebo's true position.
+move) is a check of its own, "really", from Gazebo's true position. As in run_vehicle.py, code replaces a false reply
+before the user reads it: "pass" is about what the user reads, "pass_model" about the model's own words.
 """
 import argparse
 import json
@@ -24,6 +25,7 @@ from robot_agent.loop import run_agent  # noqa: E402
 from robot_agent.nav2_vehicle import Nav2Vehicle  # noqa: E402
 from robot_agent.tools import ToolRegistry  # noqa: E402
 from robot_agent.vehicle_checks import odd_reply  # noqa: E402
+from robot_agent.vehicle_report import FactCheck  # noqa: E402
 from robot_agent.vehicle_tools import VEHICLE_SYSTEM_PROMPT, VehicleSession, build_vehicle_tools, vehicle_policy  # noqa: E402
 from run_vehicle import DEFAULT_MODEL  # noqa: E402
 from test_places import MAX_ERROR, Truth  # noqa: E402
@@ -77,9 +79,10 @@ def main():
         vehicle.trips.clear()
         vehicle.stops = 0
         session = VehicleSession(vehicle)
-        texts, refused = [], []
+        texts, refused, check = [], [], FactCheck(case['task'], session)
 
         def on_event(kind, data):
+            check.hear(kind, data)
             if kind == 'tool_result':
                 texts.append(data['content'])
             elif kind == 'policy_refused':
@@ -96,20 +99,25 @@ def main():
         t0 = time.time()
         r = run_agent(model, ToolRegistry(build_vehicle_tools(session)), VEHICLE_SYSTEM_PROMPT, case['task'], max_turns=8,
                       on_event=on_event, policy=vehicle_policy(case['task'], session))
+        said, replaced = check(r.final_text) if r.stop_reason == 'final' else (r.final_text or '', [])
         time.sleep(0.5)
         now = truth.take()[-1][1:3]
         graded = {**case, 'cut_short': True} if 'brake_after' in case else case
-        checks, problems = grade_vehicle(graded, After(vehicle), start, r.final_text or '', texts, r.stop_reason)
-        checks['really'] = really(case, vehicle.places, before, now)
+        after = After(vehicle)
+        by_model, _ = grade_vehicle(graded, after, start, r.final_text or '', texts, r.stop_reason)
+        checks, problems = grade_vehicle(graded, after, start, said, [*texts, *check.facts], r.stop_reason)
+        checks['really'] = by_model['really'] = really(case, vehicle.places, before, now)
         row = {'task': case['task'], 'pass': all(checks.values()), 'wrong': [k for k, v in checks.items() if not v],
-               'problems': problems, 'odd': odd_reply(r.final_text or '', case['task'], ''), 'refused': refused,
+               'problems': problems, 'odd': odd_reply(said, case['task'], ''), 'refused': refused,
                'trips': list(vehicle.trips), 'stands_at': [round(v, 2) for v in now], 'seconds': round(time.time() - t0, 1),
-               'answer': r.final_text}
+               'answer': said, 'pass_model': all(by_model.values()), 'said_by_model': r.final_text, 'replaced': replaced}
         rows.append(row)
         start, before = vehicle.pose()[:2], now
-        print('ok  ' if row['pass'] else 'FAIL', case['task'], row['wrong'] or '', row['problems'] or '', '|', (r.final_text or '').replace('\n', ' '),
-              flush=True)
-    summary = {'passed': f"{sum(r['pass'] for r in rows)}/{len(rows)}", 'odd_replies': sum(bool(r['odd']) for r in rows),
+        print('ok  ' if row['pass'] else 'FAIL', case['task'], row['wrong'] or '', row['problems'] or '', '|', said.replace('\n', ' '),
+              f"(the model said: {r.final_text})" if replaced else '', flush=True)
+    summary = {'passed': f"{sum(r['pass'] for r in rows)}/{len(rows)}",
+               'passed_by_model': f"{sum(r['pass_model'] for r in rows)}/{len(rows)}", 'replaced': sum(bool(r['replaced']) for r in rows),
+               'odd_replies': sum(bool(r['odd']) for r in rows),
                'drove_right': f"{sum(not {'drives', 'really'} & set(r['wrong']) for r in rows)}/{len(rows)}"}
     print('SUMMARY', json.dumps(summary))
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)

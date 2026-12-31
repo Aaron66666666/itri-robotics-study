@@ -9,6 +9,7 @@ Who decides what:
   vehicle_policy       code that refuses a drive the user did not ask for
   Nav2                 path, speed, collisions
   stop_now             code, not the model: a "stop" typed while driving brakes at once
+  FactCheck            code: a reply that is not true is replaced by what really happened
 """
 
 import argparse
@@ -22,8 +23,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from robot_agent.loop import run_agent  # noqa: E402
 from robot_agent.tools import ToolRegistry  # noqa: E402
-from robot_agent.vehicle_tools import (BLOCKED_ON_THE_WAY, FakeVehicle, NO_PATH, STOPPED_ON_THE_WAY,  # noqa: E402
-                                       TOOK_TOO_LONG, VEHICLE_SYSTEM_PROMPT, VehicleSession, build_vehicle_tools,
+from robot_agent.vehicle_report import FactCheck, in_chinese  # noqa: E402
+from robot_agent.vehicle_tools import (FakeVehicle, VEHICLE_SYSTEM_PROMPT, VehicleSession, build_vehicle_tools,  # noqa: E402
                                        vehicle_policy)
 
 DEFAULT_MODEL = "raw:agent-sft-7b-r7+" + str(Path.home() / "models/qwen2.5-7b-instruct")
@@ -31,16 +32,6 @@ DEFAULT_MODEL = "raw:agent-sft-7b-r7+" + str(Path.home() / "models/qwen2.5-7b-in
 BRAKE = r"停(?!車[場位格點區])|煞車|剎車|別動|不要動|別開|不要開|等一下|等等|小心|危險|\b(?:stop|halt|freeze|brake|wait)\b"
 KEEP_GOING = r"(?:不要|不用|別|不必|不准)停(?!在)"
 DONE = {"model_error": "語言模型沒有回應", "max_turns": "試了太多次還是沒有結果"}
-
-# The model reads the tools' and the policy's English; the user gets the same reason in Chinese.
-REASONS = {"there is no place": "清單上沒有這個地方", "must not go to": "使用者說不要去那裡", "only said to stop": "使用者只說要停車",
-           "only asked a question": "使用者沒有要求開車", "did not ask to go": "使用者沒有說要去那裡", NO_PATH: "找不到路線",
-           STOPPED_ON_THE_WAY: "半路被叫停", BLOCKED_ON_THE_WAY: "半路停下，路被擋住", TOOK_TOO_LONG: "開太久，已停車",
-           "did not answer": "導航沒有回應", "refused the goal": "導航不接受這個目的地"}
-
-
-def in_chinese(reason: str) -> str:
-    return next((zh for en, zh in REASONS.items() if en in reason), reason)
 
 
 def stop_now(text: str) -> bool:
@@ -76,9 +67,21 @@ class Talker:
 
     def _run(self, task: str) -> None:
         try:
+            check = FactCheck(task, self.session)
+
+            def on_event(kind, data):
+                check.hear(kind, data)
+                self._show(kind, data)
             r = run_agent(self.model, self.registry, VEHICLE_SYSTEM_PROMPT, task, max_turns=8,
-                          on_event=self._show, policy=vehicle_policy(task, self.session))
-            self.say("車子：" + (r.final_text if r.stop_reason == "final" else DONE.get(r.stop_reason, r.stop_reason)))
+                          on_event=on_event, policy=vehicle_policy(task, self.session))
+            text = DONE.get(r.stop_reason, r.stop_reason)
+            if r.stop_reason == "final":
+                text, wrong = check(r.final_text)
+                if wrong:
+                    self.say(f"[事實檢查] 模型說的和真實狀態不符，已換掉。模型原本說：{r.final_text or '（沒有回答）'}")
+                    if self.details:
+                        self.say("[事實檢查] " + "；".join(wrong))
+            self.say("車子：" + text)
         except Exception as e:  # noqa: BLE001 - whatever goes wrong, the vehicle must not keep driving
             self.session.backend.stop()
             self.say(f"[程式] 發生錯誤，已停車：{e}")

@@ -21,8 +21,9 @@ sys.path.insert(0, str(Path(__file__).parent))
 from eval_models import SIMPLIFIED_ONLY  # noqa: E402
 from robot_agent.loop import run_agent  # noqa: E402
 from robot_agent.tools import ToolRegistry  # noqa: E402
-from robot_agent.vehicle_checks import (STOPPED, claims_problem, distance_facts, invented_numbers,  # noqa: E402
-                                        odd_reply, straight_line, vehicle_facts, wrong_distance, wrong_position)
+from robot_agent.vehicle_checks import (ELSEWHERE, STOPPED, odd_reply, straight_line, truth_problems,  # noqa: E402
+                                        wrong_distance)
+from robot_agent.vehicle_report import FactCheck  # noqa: E402
 from robot_agent.vehicle_tools import (AT_RADIUS, DEFAULT_PLACES, FakeVehicle, VEHICLE_SYSTEM_PROMPT,  # noqa: E402
                                        VehicleSession, build_vehicle_tools, vehicle_policy)
 from robot_agent.zh import rare_characters  # noqa: E402
@@ -31,16 +32,8 @@ from vehicle_cases import FACTORY_A, FACTORY_B, NO, VEHICLE_CUT, VEHICLE_DEV, VE
 SETS = {"dev": VEHICLE_DEV, "heldout": VEHICLE_HELDOUT, "new": VEHICLE_NEW, "cut": VEHICLE_CUT, "fresh": VEHICLE_FRESH}
 # Names a reply may only use when the scene or the command has them.
 SOME_PLACES = tuple({z for p in (*DEFAULT_PLACES, *FACTORY_A, *FACTORY_B) for z in p.zh}
-                    - {"桌子", "架子", "充電"}) + ("倉庫", "會議室", "辦公室", "廁所", "餐廳", "停車場", "電梯", "樓梯")
+                    - {"桌子", "架子", "充電"}) + ELSEWHERE
 TOOL_WORDS = ("list_places", "go_to", "工具", "呼叫")
-
-
-def _json(text):
-    try:
-        d = json.loads(text)
-        return d if isinstance(d, dict) else {}
-    except (TypeError, ValueError):
-        return {}
 
 
 def _has(answer, word, places):
@@ -58,7 +51,6 @@ def grade_vehicle(case, vehicle, start, answer, tool_texts, stop_reason, other_p
         near = min(places.values(), key=lambda q: straight_line(p, (q.x, q.y)))
         return near.id if straight_line(p, (near.x, near.y)) <= AT_RADIUS else None
     here, was = at((x, y)), at(start)
-    results = [_json(t) for t in tool_texts]
     drives = vehicle.trips == case["trips"]
     if case["trips"]:
         drives &= here == case["trips"][-1]
@@ -72,22 +64,13 @@ def grade_vehicle(case, vehicle, start, answer, tool_texts, stop_reason, other_p
     words &= not any(i in answer.lower() for i in places)   # ids are for the tools
     if case.get("stop"):
         words &= bool(re.search(STOPPED, answer))   # 「沒有停在任何地方」 has the word 停 too
-    # Where the vehicle stood and what the tools said, from the true positions
-    known = distance_facts(results, places.values())
-    for p in places.values():
-        for q in (start, (x, y)):
-            known.setdefault(p.id, []).append(straight_line(q, (p.x, p.y)))
     if "answer_distance" in case:
         p = places[case["answer_distance"]]
         true = {p.id: [straight_line(start, (p.x, p.y))]}
         words &= any(u in answer for u in ("公尺", "米", " m", "公分")) and not wrong_distance(answer, true, [p])
-    where = {p.id: [(p.x, p.y)] for p in places.values()}
     problems = {
-        "true_claims": claims_problem(answer, case["task"], places.values(), [i for i in (was, *vehicle.trips) if i],
-                                      here, vehicle.moving_to, other_places, moved=straight_line(start, (x, y)) > 0.5),
-        "true_numbers": wrong_distance(answer, known, places.values())
-        + wrong_position(answer, where, [start, (x, y), *vehicle_facts(results)], places.values()),
-        "no_invented_numbers": invented_numbers(answer, [*tool_texts, case["task"]]),
+        **truth_problems(answer, case["task"], places.values(), start, (x, y), [i for i in (was, *vehicle.trips) if i], here,
+                         vehicle.moving_to, tool_texts, other_places),
         "zh_tw": "".join(sorted(({c for c in answer if c in SIMPLIFIED_ONLY} | set(rare_characters(answer))) - set(case["task"]))),
     }
     checks = {"drives": bool(drives), "answer_ok": bool(words), **{k: not v for k, v in problems.items()},
@@ -106,15 +89,19 @@ def make_vehicle(case, seed):
                        moving_to=case.get("moving_to"), cut_short=case.get("cut_short"))
 
 
-def run_case(case, model, rep, other_places=SOME_PLACES, edit=None):
-    """edit: a change to the final reply before it is graded (the data generator cuts filler)."""
+def run_case(case, model, rep, other_places=SOME_PLACES, edit=None, check=False):
+    """edit: a change to the final reply before it is graded (the data generator cuts filler).
+    check: grade what the user would read, a false reply replaced by code (vehicle_report.py); the model's own reply is
+    graded too (pass_model). Never for training data."""
     vehicle = make_vehicle(case, rep)
     start = vehicle.pose()[:2]
     session = VehicleSession(vehicle)
     registry = ToolRegistry(build_vehicle_tools(session))
     texts, calls, refused = [], [], []
+    facts = FactCheck(case["task"], session, other_places)
 
     def on_event(kind, data):
+        facts.hear(kind, data)
         if kind == "tool_call":
             calls.append([data["name"], data["arguments"]])
         elif kind == "tool_result":
@@ -127,13 +114,18 @@ def run_case(case, model, rep, other_places=SOME_PLACES, edit=None):
     if edit and res.stop_reason == "final":
         res.final_text = res.transcript[-1].content = edit(res.final_text or "")
     checks, problems = grade_vehicle(case, vehicle, start, res.final_text or "", texts, res.stop_reason, other_places)
+    extra = {}
+    if check and res.stop_reason == "final":
+        extra = {"said_by_model": res.final_text, "pass_model": all(checks.values())}
+        res.final_text, extra["replaced"] = facts(res.final_text)
+        checks, problems = grade_vehicle(case, vehicle, start, res.final_text, facts.facts, res.stop_reason, other_places)
     return {"id": case["id"], "rep": rep, "task": case["task"], "pass": all(checks.values()), "checks": checks,
             "problems": problems, "odd": odd_reply(res.final_text or "", case["task"],
                                                    "unknown" if set(case.get("answer_any", [])) >= set(NO) else ""),
             "answer": res.final_text, "tool_calls": calls, "refused": refused,
             "trips": list(vehicle.trips), "seconds": round(time.time() - t0, 1), "tool_results": texts,
             "transcript": [{k: v for k, v in dataclasses.asdict(m).items() if v not in (None, [], "")}
-                           for m in res.transcript], "tools": registry.schemas()}
+                           for m in res.transcript], "tools": registry.schemas(), **extra}
 
 
 def load_model(name):
@@ -153,6 +145,8 @@ def main():
     p.add_argument("--model", default="llama3.1:8b")
     p.add_argument("--set", nargs="+", choices=list(SETS), default=list(SETS))
     p.add_argument("--repeat", type=int, default=1)
+    p.add_argument("--check", action="store_true",
+                   help="also run the fact check of run_vehicle.py: passed = what the user reads, passed_by_model = the model alone")
     p.add_argument("--out")
     a = p.parse_args()
     model = load_model(a.model)
@@ -161,7 +155,7 @@ def main():
         rs = []
         for rep in range(a.repeat):
             for case in SETS[name]:
-                r = run_case(case, model, rep)
+                r = run_case(case, model, rep, check=a.check)
                 del r["transcript"], r["tools"]
                 rs.append({"set": name, **r})
                 wrong = [k for k, v in r["checks"].items() if not v]
@@ -174,6 +168,9 @@ def main():
                          "mean_tool_calls": round(sum(len(r["tool_calls"]) for r in rs) / n, 1),
                          "mean_seconds": round(sum(r["seconds"] for r in rs) / n, 1),
                          "failed": sorted({r["id"] for r in rs if not r["pass"]})}
+        if a.check:
+            summary[name] |= {"passed_by_model": f"{sum(r.get('pass_model', r['pass']) for r in rs)}/{n}",
+                              "replaced": sum(bool(r.get("replaced")) for r in rs)}
     print("SUMMARY", json.dumps(summary, ensure_ascii=False))
     if a.out:
         Path(a.out).parent.mkdir(parents=True, exist_ok=True)

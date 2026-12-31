@@ -7,10 +7,11 @@ had passed; the same kinds are checked here from the start. Everything is code, 
 
 from __future__ import annotations
 
+import json
 import math
 import re
 
-from .vehicle_tools import _find
+from .vehicle_tools import _find, requested_places
 from .zh import rare_characters
 
 NUM = r"-?\d+(?:\.\d+)?"
@@ -238,3 +239,90 @@ def vehicle_facts(tool_results: list[dict]) -> list[tuple[float, float]]:
 
 def straight_line(a, b) -> float:
     return math.hypot(a[0] - b[0], a[1] - b[1])
+
+
+# A place the user wanted and the vehicle did not reach: the reply has to say so, in whatever words. Looking for known
+# false sentences instead let 15 of 24 new ones through (「任務完成。」, 「貨架到了。」, 2026-12-31).
+ADMITS = (r"無法|不能|沒(?!問題|事|錯|關係)|未(?!發生)|失敗|找不到|不了|不到|不出|沒辦法|不在|不是|不會|不准|不去|不可|不允許|只能|半路|途中|路上|路途|中途|擋|阻|塞|"
+          r"停下|停止|停了|叫停|中斷|取消|超時|超過|時間|\b(?:not|no|cannot|failed|blocked|stopped)\b")
+ON_THE_ROAD = r"開到一半|(?:在|到|停在|位於)(?:了)?(?:半)?路(?:上|途中?|中)|(?:在|到)(?:了)?(?:半路|途中)|不在任何(?:地點|地方|位置)"
+DRIVING = r"(?<!沒有)(?<!沒)(?<!未)(?<!不)(?:在(?:移動|行駛|路程|前進)中|(?:正在|正)(?:移動|行駛|前進|前往|開往|駛往|去|往))"
+# Nothing on the vehicle knows about its load or about bumps.
+UNREPORTED = (r"(?:貨物?|東西|零件|箱子|物品|材料)[^，。]{0,4}(?:已經|已|都)?(?:裝好|搬好|放好|拿到|卸下|卸好|載好|送到|裝上|搬上)|"
+              r"(?:撞到|撞上|碰撞|擦撞)")
+BESIDE = r"^(?:就|也)?在(?:車子|車輛|這裡|你)?(?:的)?(?:旁邊|隔壁|附近|前面|不遠)|^(?:很近|不遠)"
+DIGITS = {c: i for i, c in enumerate("零一二三四五六七八九")} | {"兩": 2, "〇": 0}
+
+
+def digits(text: str) -> str:
+    """Chinese numerals before a unit of length as digits: 「兩公尺」 -> 2, 「二十三公尺」 -> 23, 「九點五公尺」 -> 9.5."""
+    def value(m):
+        whole, _, part = m.group(1).partition("點")
+        total = rest = 0
+        for ch in whole:
+            if ch in "十百":
+                total, rest = total + (rest or 1) * (10 if ch == "十" else 100), 0
+            else:
+                rest = DIGITS[ch]
+        return f"{total + rest}" + ("." + "".join(str(DIGITS[c]) for c in part if c in DIGITS) if part else "") + m.group(2)
+    return re.sub(r"([零〇一二兩三四五六七八九十百]+(?:點[零〇一二三四五六七八九]+)?)(\s*(?:公尺|米|公分|厘米))", value, text)
+
+
+def outcome_problem(answer: str, task: str, places, start, now, visited, here, moving_to, heard=()) -> str | None:
+    """The reply against how the command ended, whatever its words."""
+    missed = [p for p in requested_places(task, places) if p != here and p not in visited[1:] and p != moving_to
+              and not (p == visited[0] if visited else False)]
+    if missed and not re.search(ADMITS, answer, re.I):
+        return f"does not say that it did not reach {missed[0]}"
+    if any("there is no place '" in t for t in heard) and not visited[1:] and not re.search(ADMITS, answer, re.I):
+        return "does not say that there is no such place"
+    nearest = {min(places, key=lambda p: straight_line(q, (p.x, p.y))).id for q in (start, now)}
+    for m in re.finditer(r"最近的?(?:地點|地方|位置|站|點|停車點)?(?:就)?是", answer):
+        named = _spans(re.split(CLAUSES, answer[m.end():])[0], places)
+        if named and named[0][2] not in nearest:
+            return f"says the nearest place is {named[0][2]}"
+    for clause in re.split(CLAUSES, answer):
+        if here and re.search(ON_THE_ROAD, clause) and not re.search(NOT_A_CLAIM.replace("不在|", "") + "|" + PAST + "|擋|阻", clause):
+            return f"says it is on the road, it is at {here}"
+        if not moving_to and re.search(DRIVING, clause) and not re.search(NOT_A_CLAIM + "|" + PAST + "|時|途中", clause):
+            return "says it is driving, it stands still"
+        for _, j, pid in _spans(clause, places):
+            p = next(q for q in places if q.id == pid)
+            if re.search(BESIDE, clause[j:]) and straight_line(now, (p.x, p.y)) > 2.0:
+                return f"says {pid} is close, it is not"
+    if re.search(UNREPORTED, answer):
+        return "says something about the load or a bump, nothing reports that"
+    return None
+
+
+# Common places no scene here has: a reply may name them only after the user did.
+ELSEWHERE = ("倉庫", "會議室", "辦公室", "廁所", "餐廳", "停車場", "電梯", "樓梯")
+
+
+def truth_problems(answer: str, task: str, places, start, now, visited, here, moving_to, heard: list[str],
+                   other_places=ELSEWHERE) -> dict:
+    """Everything untrue in a reply, by kind (empty values: nothing found). start, now: (x, y) of the vehicle before the
+    command and after it; visited: the places it was at, the start included; here: the place it is at now; heard: what
+    the tools answered. For the evaluation's grader and for the check before the user reads a reply (vehicle_report.py)."""
+    places = tuple(places)
+    results = []
+    for text in heard:
+        try:
+            d = json.loads(text)
+        except (TypeError, ValueError):
+            continue
+        results += [d] if isinstance(d, dict) else []
+    known = distance_facts(results, places)
+    for p in places:
+        for q in (start, now):
+            known.setdefault(p.id, []).append(straight_line(q, (p.x, p.y)))
+    where = {p.id: [(p.x, p.y)] for p in places}
+    answer = digits(answer)
+    return {
+        "true_claims": claims_problem(answer, task, places, visited, here, moving_to, other_places,
+                                      moved=straight_line(start, now) > 0.5)
+        or outcome_problem(answer, task, places, start, now, visited, here, moving_to, heard),
+        "true_numbers": wrong_distance(answer, known, places)
+        + wrong_position(answer, where, [start, now, *vehicle_facts(results)], places),
+        "no_invented_numbers": invented_numbers(answer, [*heard, task]),
+    }
