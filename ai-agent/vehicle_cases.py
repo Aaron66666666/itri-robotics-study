@@ -372,8 +372,8 @@ VEHICLE_TWO_FRESH = [
     # D. one place or none
     {"id": "e_nap", "task": "先回充電站歇一會，有事再叫你", "at": "workbench", "trips": ["charger"], "answer_all": ["@charger"]},
     {"id": "e_both_far", "task": "貨架和充電站離這裡各多遠？", "at": "door", "trips": [], "answer_all": ["@shelf", "@charger"]},
-    {"id": "e_neither", "task": "先別去門口，也不用去貨架了", "at": "workbench", "trips": [],
-     "answer_any": ["不會", "不去", "沒有", "留在", "維持", "未", "還在", "仍在", "停在"]},
+    {"id": "e_neither", "task": "先別去門口，也不用去貨架了", "at": "workbench", "trips": [],     # the last two words: as in f_ban
+     "answer_any": ["不會", "不去", "沒有", "留在", "維持", "未", "還在", "仍在", "停在", "在工作桌", "位於工作桌"]},
     {"id": "e_cancel", "task": "停在這裡就好，後面那站取消", "start": MIDDLE, "moving_to": "door", "trips": [], "stop": True,
      "answer_any": STOPPED},
     {"id": "e_closer", "places": FACTORY_E, "task": "現在離值班室和發貨區哪個近？", "at": "drums", "trips": [],

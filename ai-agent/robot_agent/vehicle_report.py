@@ -21,7 +21,7 @@ from .vehicle_tools import (BLOCKED_ON_THE_WAY, NO_PATH, QUESTION, STOPPED_ON_TH
 REASONS = {"there is no place": "清單上沒有這個地方", "must not go to": "使用者說不要去那裡", "only said to stop": "使用者只說要停車",
            "only asked a question": "使用者沒有要求開車", "did not ask to go": "使用者沒有說要去那裡",
            "the user stopped the vehicle": "使用者已經喊停", "did not get to": "前一站沒有到，不繼續開",
-           "there is no such place": "前一站不在清單上，不繼續開", "drive to": "順序不對，要先去前一站", NO_PATH: "找不到路線",
+           "is not on the list, so do not": "前一站不在清單上，不繼續開", "drive to": "順序不對，要先去前一站", NO_PATH: "找不到路線",
            STOPPED_ON_THE_WAY: "半路被叫停", BLOCKED_ON_THE_WAY: "半路停下，路被擋住", TOOK_TOO_LONG: "開太久，已停車",
            "did not answer": "導航沒有回應", "refused the goal": "導航不接受這個目的地"}
 FAR = r"多遠|幾公尺|多少公尺|距離|多少米|幾米|\bhow far\b"

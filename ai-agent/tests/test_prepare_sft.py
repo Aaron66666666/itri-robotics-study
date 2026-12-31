@@ -15,7 +15,11 @@ def row(i, answer):
     task = f"麻煩把推車送到貨架那頭第{i}次"
     return {"id": f"t{i}", "task": task, "mode": "vehicle", "category": "cut_short", "tools": [], "answer": answer,
             "case": {"at": "door", "trips": [], "cut_short": {"shelf": "stopped on the way"}, "places": PLACES},
-            "messages": [{"role": "user", "content": task}, {"role": "assistant", "content": answer}]}
+            "messages": [{"role": "system", "content": "the prompt of that day"}, {"role": "user", "content": task},
+                         {"role": "assistant", "tool_calls": [{"id": "c", "name": "go_to", "arguments": {"place": "貨架"}}]},
+                         {"role": "tool", "tool_call_id": "c", "name": "go_to",
+                          "content": '{"success": false, "place": "貨架", "error": "stopped on the way"}'},
+                         {"role": "assistant", "content": answer}]}
 
 
 def test_untrue_vehicle_replies_do_not_reach_the_training_set(tmp_path, monkeypatch):

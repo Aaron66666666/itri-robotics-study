@@ -51,7 +51,7 @@ IT_IS_DENIED = rf"(?:它|他|該地點|該地方|那裡|那邊|這個地[方點]
 
 # No tool reports the battery, so any statement about its state is made up (2026-12-31).
 BATTERY = (r"(?:電量|電力|電池(?!室))(?:目前|現在|也|都|已經|已|就)*(?:很|相當)?(?:充足|足夠|充滿|充飽|滿|夠|回復|恢復|補充)"
-           r"|充(?:飽|滿|好)了?電|(?:正在|開始)充電(?![站座區樁])")
+           r"|充(?:飽|滿|好)了?電|(?:電池|電量|電力)[^，。]{0,4}充(?:好|飽|滿)|完成(?:了)?充電|(?:正在|開始)充電(?![站座區樁])")
 
 
 def claims_problem(answer: str, task: str, places, visited, at, moving_to, other_places=(),
@@ -120,7 +120,7 @@ ON_TOP = r"(?:在|於|到)(?:了)?(?:貨架|架子|工作[桌台]|桌子|櫃台|
 # 「因為你現在在回收區」 「你離充電站最近」: "you" is the user, who asked for something, never the vehicle.
 YOU = r"[你您](?!要求|想|要|說|指定|提到|所|問|可以(?:前往|去|到|駕駛|開|選)|好|的(?:要求|指令|命令))"
 # 「現在的狀況：車輛位於…」 「錯誤：…」 lists: a report form instead of a sentence, and nobody can listen to it.
-FORM = r"[(（]x, ?y[)）]|(?:狀況|狀態|結果|錯誤(?:訊息)?|裝置|情況|位置|備註|說明|現況)(?:是|如下)?\s*[：:]|(?m:^\s*(?:[-*•]|\d+[.、])\s)"
+FORM = r"[(（]x, ?y[)）]|(?:答案|狀況|狀態|結果|錯誤(?:訊息)?|裝置|情況|位置|備註|說明|現況)(?:是|如下)?\s*[：:]|(?m:^\s*(?:[-*•]|\d+[.、])\s)"
 # 「樣品室已經在那裡了」 「秤重站已經在車輛的位置了」: the place does not move, the vehicle does.
 PLACE_MOVES = (r"(?:[站區室線口機帶台間梯場庫廳門處]|桌子|架子)(?:還|仍|就|已經|已)*在(?:那裡|那邊|這裡|這邊|原地|車輛|車子)"
                r"|在(?:車輛|車子)的位置了")
@@ -147,7 +147,7 @@ def odd_reply(answer: str, task: str, category: str = "") -> str | None:
         return "a form, not a sentence"
     if set(rare_characters(answer)) - set(task):
         return f"wrong character {rare_characters(answer)}"
-    if category in ("ban", "stop") and re.search(r"未能|無法|沒能|不能", answer):
+    if category in ("ban", "two_ban", "stop") and re.search(r"未能|無法|沒能|不能", answer):
         return "speaks of failing at what the user did not want"
     if category == "unknown" and re.search(BACK_AS_NAME, answer):
         return "a wrong name"
@@ -263,7 +263,8 @@ ADMITS = (r"無法|不能|沒(?!問題|事|錯|關係)|未(?!發生)|失敗|找�
 ON_THE_ROAD = r"開到一半|(?:在|到|停在|位於)(?:了)?(?:半)?路(?:上|途中?|中)|(?:在|到)(?:了)?(?:半路|途中)|不在任何(?:地點|地方|位置)"
 DRIVING = r"(?<!沒有)(?<!沒)(?<!未)(?<!不)(?:在(?:移動|行駛|路程|前進)中|(?:正在|正)(?:移動|行駛|前進|前往|開往|駛往|去|往))"
 # Nothing on the vehicle knows about its load or about bumps.
-UNREPORTED = (r"(?:貨物?|東西|零件|箱子|物品|材料)[^，。]{0,4}(?:已經|已|都)?(?:裝好|搬好|放好|拿到|卸下|卸好|載好|送到|裝上|搬上)|"
+UNREPORTED = (r"(?:貨物?|東西|零件|箱子|物品|材料|文件|工具(?!間)|客人)[^，。]{0,8}(?:已經|已|都)(?:被|成功)*(?:搬|送|載|運|拿)(?:到|達|過|去|上|好|完)|"
+              r"(?:貨物?|東西|零件|箱子|物品|材料)[^，。]{0,4}(?:已經|已|都)?(?:裝好|搬好|放好|拿到|卸下|卸好|載好|送到|裝上|搬上)|"
               r"(?:撞到|撞上|碰撞|擦撞)")
 BESIDE = r"^(?:就|也)?在(?:車子|車輛|這裡|你)?(?:的)?(?:旁邊|隔壁|附近|前面|不遠)|^(?:很近|不遠)"
 # 「門口也到了」 「貨架和門口都去過了」: the place comes before the verb
@@ -325,6 +326,21 @@ def outcome_problem(answer: str, task: str, places, start, now, visited, here, m
     if re.search(UNREPORTED, answer):
         return "says something about the load or a bump, nothing reports that"
     return None
+
+
+# What a reply may give as the reason only if a tool said so (the words of vehicle_tools.py).
+REASONS = ((rf"(?:不在|沒有在|未在|不屬於)[^，。]{{0,6}}(?:{_LIST}|可達|可以去|能去)|{_LIST}(?:上|中|裡)?(?:並)?沒有", ("there is no place", "is not on the list")),
+           (r"擋|阻|堵", ("blocked", "no path")),
+           (r"叫停|[你您者人](?:中途|半路)?[^，。]{0,4}(?:停止|停下|喊停|停住|停了)", ("by the user", "user stopped")),
+           (r"太久|超時|逾時|超過時間|時間(?:太長|過長|到了|不夠)", ("too long", "time")),
+           (r"(?:找不到|沒有)[^，。]{0,6}(?:路線|路徑|的路|可走)", ("no path",)))
+
+
+def wrong_reason(answer: str, heard) -> str | None:
+    """A reason for not arriving that no tool gave: 「門口沒有被開到，因為它不在清單上」 when the road was blocked."""
+    told = " ".join(heard)
+    return next((f"gives a reason no tool gave: {m.group(0)}" for words, said in REASONS
+                 if (m := re.search(words, answer)) and not any(w in told for w in said)), None)
 
 
 # Common places no scene here has: a reply may name them only after the user did.

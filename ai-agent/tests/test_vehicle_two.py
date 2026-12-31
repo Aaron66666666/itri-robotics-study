@@ -12,9 +12,9 @@ from robot_agent.vehicle_tools import (BLOCKED_ON_THE_WAY, DEFAULT_PLACES, FakeV
 from run_vehicle import Talker
 from test_run_vehicle import Model, SlowVehicle, go
 from test_vehicle_report import call, checked
-from vehicle_cases import VEHICLE_TWO, VEHICLE_TWO_DEV
+from vehicle_cases import VEHICLE_TWO, VEHICLE_TWO_DEV, VEHICLE_TWO_FRESH
 
-TWO = VEHICLE_TWO_DEV + VEHICLE_TWO
+TWO = VEHICLE_TWO_DEV + VEHICLE_TWO + [c for c in VEHICLE_TWO_FRESH if "stops" in c]
 IDS = {p.id for p in DEFAULT_PLACES}
 
 
@@ -34,9 +34,12 @@ def test_the_stops_are_read_in_the_order_meant(case):
     ("Before going to the door, stop by the shelf.", ["shelf", "door"]), ("Go to the shelf and then the workbench", ["shelf", "workbench"]),
     ("Take the parts from the shelf to the workbench", ["shelf", "workbench"]), ("去門口，之後回來", ["door", "charger"]),
     ("Go to the door and come back.", ["door", "charger"]), ("去貨架拿完東西就去門口", ["shelf", "door"]),
+    ("Go to the door, but stop at the shelf first.", ["shelf", "door"]),
     ("先充電，再去貨架", ["charger", "shelf"]), ("先貨架，再門口", ["shelf", "door"]), ("First the shelf, then the workbench.", ["shelf", "workbench"]),
     ("Visit the shelf and then the door.", ["shelf", "door"]), ("幫我從工作桌送一杯水到門口", ["workbench", "door"]),
     ("把貨架的箱子送去門口，送完回充電站", ["shelf", "door", "charger"]),
+    ("去貨架載完貨就折返", ["shelf", "charger"]), ("去門口，經過貨架", ["shelf", "door"]), ("Run to the door and come straight back.", ["door", "charger"]),
+    ("從門口接客人去工作桌", ["door", "workbench"]), ("貨架巡完換門口", ["shelf", "door"]), ("去門口，再返回現在的位置", ["door", "charger"]),
     # one place only
     ("去貨架旁邊的工作桌", ["workbench"]), ("從充電站開到門口", ["door"]), ("把車從貨架開到門口", ["door"]),
     ("開到門口前面", ["door"]), ("把車開回來貨架這邊", ["shelf"]), ("貨架的東西拿完了，去門口", ["door"]),
@@ -45,6 +48,12 @@ def test_the_stops_are_read_in_the_order_meant(case):
 ])
 def test_other_wordings(task, stops):
     assert requested_places(task, DEFAULT_PLACES, "charger") == stops
+
+
+def test_a_word_of_order_in_a_name_is_no_order():
+    from robot_agent.vehicle_tools import Place
+    s = (Place("aid", ("醫務室",), ("first aid room",), 1.0, 1.0), Place("line", ("組裝線",), ("assembly line",), 5.0, 1.0))
+    assert requested_places("Take the box from the first aid room to the assembly line.", s, None) == ["aid", "line"]
 
 
 def test_a_list_can_be_ruled_out_too():
@@ -265,7 +274,7 @@ def test_doing_only_the_last_stop_fails(case):
 
 
 def test_the_new_sets_are_well_formed():
-    assert len(VEHICLE_TWO_DEV) == 13 and len(VEHICLE_TWO) == 32 and len({c["id"] for c in TWO}) == 45
+    assert len(VEHICLE_TWO_DEV) == 13 and len(VEHICLE_TWO) == 32 and len({c["id"] for c in TWO}) == 62 and len(VEHICLE_TWO_FRESH) == 22
     for c in TWO:
         ids = {p.id for p in c.get("places", DEFAULT_PLACES)}
         assert set(c["trips"]) | {c["at"]} <= ids and set(c["trips"]) <= set(c["stops"]), c["id"]

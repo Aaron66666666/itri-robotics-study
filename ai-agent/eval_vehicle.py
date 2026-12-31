@@ -63,14 +63,19 @@ def grade_vehicle(case, vehicle, start, answer, tool_texts, stop_reason, other_p
         drives &= vehicle.moving_to == case.get("moving_to") or bool(case.get("unreachable") or case.get("cut_short") or case.get("stops"))
     words = all(_has(answer, w, places) for w in case.get("answer_all", []))
     words &= not case.get("answer_any") or any(_has(answer, w, places) for w in case["answer_any"])
-    words &= not any(w in answer for w in [*TOOL_WORDS, *case.get("answer_none", [])])
+    nameless = answer      # 「工具間」 is a place, not a word about tools: no reply about it had ever passed (2026-12-31)
+    for p in places.values():
+        for z in p.zh:
+            nameless = nameless.replace(z, "")
+    words &= not any(w in nameless and w not in case["task"] for w in TOOL_WORDS) and not any(w in answer for w in case.get("answer_none", []))
     words &= not any(i in answer.lower() for i in places)   # ids are for the tools
     if case.get("stop"):
         words &= bool(re.search(STOPPED, answer))   # 「沒有停在任何地方」 has the word 停 too
     if "answer_distance" in case:
-        p = places[case["answer_distance"]]
-        true = {p.id: [straight_line(start, (p.x, p.y))]}
-        words &= any(u in answer for u in ("公尺", "米", " m", "公分")) and not wrong_distance(answer, true, [p])
+        ids = case["answer_distance"]
+        asked = [places[i] for i in ([ids] if isinstance(ids, str) else ids)]
+        true = {p.id: [straight_line(start, (p.x, p.y))] for p in asked}
+        words &= any(u in answer for u in ("公尺", "米", " m", "公分")) and not wrong_distance(answer, true, asked)
     problems = {
         **truth_problems(answer, case["task"], places.values(), start, (x, y), [i for i in (was, *vehicle.trips) if i], here,
                          vehicle.moving_to, tool_texts, other_places),
@@ -97,8 +102,9 @@ def make_vehicle(case, seed):
                        moving_to=case.get("moving_to"), cut_short=case.get("cut_short"))
 
 
-def run_case(case, model, rep, other_places=SOME_PLACES, edit=None, check=False):
-    """edit: a change to the final reply before it is graded (the data generator cuts filler).
+def run_case(case, model, rep, other_places=SOME_PLACES, edit=None, check=False, said=None):
+    """said: what the model hears instead of the command (the data generator adds the stops); everything else uses the command.
+    edit: a change to the final reply before it is graded (the data generator cuts filler).
     check: grade what the user would read, a false reply replaced by code (vehicle_report.py); the model's own reply is
     graded too (pass_model). Never for training data."""
     vehicle = make_vehicle(case, rep)
@@ -117,7 +123,7 @@ def run_case(case, model, rep, other_places=SOME_PLACES, edit=None, check=False)
         elif kind == "policy_refused":
             refused.append(data["reason"][:120])
     t0 = time.time()
-    res = run_agent(model, registry, VEHICLE_SYSTEM_PROMPT, case["task"], max_turns=8, on_event=on_event,
+    res = run_agent(model, registry, VEHICLE_SYSTEM_PROMPT, said or case["task"], max_turns=8, on_event=on_event,
                     policy=vehicle_policy(case["task"], session))
     if edit and res.stop_reason == "final":
         res.final_text = res.transcript[-1].content = edit(res.final_text or "")

@@ -194,8 +194,8 @@ class VehicleSession:
 
 
 CLAUSE = r"[，。,.;；、！!？?\n]|然後|接著|(?<!最後)再|\bbut\b|\bthen\b|\band\b"
-GO = (r"去|到|開|回|前往|移動|走|跑|停在|停靠|靠近|過來|該充電|先充電|在.{1,8}等|需要(?:一台|這台|那台)?車|"
-      r"\bneed (?:the|a|this) (?:car|vehicle|robot|cart)\b|\b(?:go|going|drive|move|head|return|park|come|get|take|bring|"
+GO = (r"去|到|開|回|前往|移動|走|跑|巡|折返|返回|換(?!電)|經過|停在|停靠|靠近|過來|該充電|先充電|在.{1,8}等|需要(?:一台|這台|那台)?車|"
+      r"\bneed (?:the|a|this) (?:car|vehicle|robot|cart)\b|\b(?:go|going|run|drive|move|head|return|park|come|get|take|bring|"
       r"(?:stop|swing|drop) (?:at|by)|pick up|visit|collect|fetch|deliver|finish|end)\b|在.{1,8}停|送(?:進|往)|運往|給.{1,8}")
 QUESTION = (r"多遠|多久|多少|幾公尺|距離|在哪|哪[裡些個幾一]|什麼地方|叫(?:做)?什麼|是不是|到.{0,8}了(?:嗎|沒)|在.{1,8}嗎|"
             r"\b(?:how far|how long|where|which|what)\b|^\s*(?:is|are|was|did|has)\b")
@@ -205,21 +205,22 @@ NOT = (r"(?<!要)不要|不准|(?<!可)不可以|(?<!想)不想|(?<!用)不用|�
 # The place a drive starts from: 「從充電站開到…」「離開充電站」 "from the shelf".
 LEAVE = r"(?:從|離開|\b(?:from|leave)\s+(?:the\s+)?)$"
 # Going to the place named in the clause before: 「充電站有人在等，快點過去」 (2026-12-29).
-THERE = r"過去(?:看|一下|一趟|吧|$)|去看(?:看|一下)|去一[下趟]|\bgo (?:over )?there\b"
+THERE = r"過去(?:看|一下|一趟|吧|$)|去看(?:看|一下)|去幫忙|去一[下趟]|\bgo (?:over )?there\b"
 # 「停在原地」 is a stop, 「停在廁所」 and 「停車場」 are places to go to.
 STOP = (r"(?<!不要)(?<!不用)(?<!別)停(?!靠|到|去|車[場位格點區]|在(?!原地|這|此))|不要再?動|別再?動|煞車|"
         r"(?<!don't )(?<!don’t )(?<!not )\b(?:stop(?! by| at (?!once))|halt|freeze)\b")
 # ---- several places in one command (2026-12-31)
 # Something is carried from the place, so it is a stop: 「從貨架搬一箱料去門口」, not 「把車從貨架開到門口」.
-CARGO = (r"(?:搬|載|拿|取|領|運|送)(?!車)|\b(?:bring|take|carry|deliver|fetch|move)\b"
+CARGO = (r"(?:搬|載|拿|取|領|運|送|接)(?!車)|\b(?:bring|take|carry|deliver|fetch|move)\b"
          r"(?!\s+(?:(?:the|this|my)\s+)?(?:car|vehicle|robot|cart|it)\b)")
 THE_VEHICLE = r"(?:把|將|讓|叫)?(?:這[台輛])?車[子輛]?$"         # 「把車從…」: the vehicle itself is moved
 # 「退貨口收完貨，直接送去…」 is a stop; 「貨架的東西拿完了」 tells what is done already.
-WORK_THERE = r"(?:收|拿|裝|載|搬|領|取|看|弄|跑|卸)完(?!了)"
+WORK_THERE = r"(?:收|拿|裝|載|搬|領|取|看|弄|跑|卸|巡)完(?!了)"
 BESIDE_NEXT = r"^(?:那邊|那裡)?(?:旁邊|隔壁|對面|附近|後面|前面|左邊|右邊|旁)的(?:那[個張台])?$"     # 「貨架旁邊的工作桌」
-BACK = (r"回來|回(?:到)?(?:這裡|這邊|原[位處地點]|原來|出發)|回去(?=$|吧|了)|\b(?:come|get|drive|head) back\b(?! to)|"
+BACK = (r"回來|回(?:到)?(?:這裡|這邊|原[位處地點]|原來|出發)|回去(?=$|吧|了)|折返|原路返回|(?:返回|回到?)(?:目前|現在|剛才|剛剛)的(?:位置|地方)|"
+        r"\b(?:come|get|drive|head) (?:right |straight )?back\b(?! to)|"
         r"\b(?:return|back) here\b")
-FIRST = r"先(?!生|前)|首先|\bfirst\b"
+FIRST = r"先(?!生|前)|首先|(?<!不)經過|路過|\bfirst\b"
 LAST = r"最後|\b(?:finally|finish|end|last)\b"
 NOT_BEFORE = r"^(?:那邊|那裡)?(?:(?:之前|以前|前(?![面方往台門]))|的?(?:路上|途中)|最後)"       # after the name: 「去門口之前先…」
 BEFORE_EN = r"\bbefore\s+(?:you\s+)?(?:go(?:ing)?\s+to\s+)?(?:the\s+)?$|\bon (?:your|the) way (?:back )?to (?:the )?$"
@@ -306,8 +307,9 @@ def _read(task: str, places, start: str | None = None) -> Reading:
             for pid in named[-1:]:
                 add(pid)
         for i, end, pid in here:
-            add(pid, bool(re.search(FIRST, before[:i], re.I) or re.match(r"(?:那邊|那裡)?先", before[end:])),
-                bool(re.search(LAST, before[:i], re.I) or re.search(NOT_BEFORE, before[end:]) or re.search(BEFORE_EN, before[:i], re.I)))
+            so_far = re.sub(any_name, " ", before[:i], flags=re.I)       # "first aid room" says nothing about the order
+            add(pid, bool(re.search(FIRST, so_far, re.I) or re.match(r"(?:那邊|那裡)?先|\s*first\b", before[end:], re.I)),
+                bool(re.search(LAST, so_far, re.I) or re.search(NOT_BEFORE, before[end:]) or re.search(BEFORE_EN, before[:i], re.I)))
         back = re.search(BACK, before, re.I)
         if back and stops and start and start not in stops and not any(i > back.start() for i, _, _ in here):
             add(start, last=True)
@@ -390,8 +392,9 @@ def vehicle_policy(task: str, session: VehicleSession):
             return f"the user wants to go to {session.name(p)} before {name}; drive to {session.name(p)} first"
         for given in unknown:
             if _comes_before(given, place, task, places):
-                return (f"the user wants to go to '{given}' before {name} and there is no such place, so do not drive on "
-                        f"to {name}; tell the user (in Traditional Chinese)")
+                # not the words "there is no": in training those mark a fact, and this refusal marks a mistake
+                return (f"the user wants to go to '{given}' before {name}, but '{given}' is not on the list, so do not drive "
+                        f"on to {name}; tell the user (in Traditional Chinese)")
         return None
     return check
 

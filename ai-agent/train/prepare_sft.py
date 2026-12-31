@@ -15,6 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from data_quality import DROP_FLAGS, cut_after_reason, look_first, mistake_turns, prune_refused, quality_flags  # noqa: E402
 from robot_agent.arm_tools import area_of  # noqa: E402  (data_quality put the agent folder on the path)
+from robot_agent.vehicle_tools import VEHICLE_SYSTEM_PROMPT  # noqa: E402
 from sft_format import to_hf  # noqa: E402
 sys.path.insert(0, str(Path(__file__).parents[1] / "tools"))
 from gen_vehicle_data import usable  # noqa: E402
@@ -35,6 +36,13 @@ def closeness(row, text):
     case = row["case"]
     names = [n for p in case["places"] for n in (*p["zh"], *p["en"])]
     return vehicle_similarity(text, names + ([case["unknown"]] if "unknown" in case else []))
+
+
+def todays_prompt(mode, messages):
+    """The vehicle's conversations with the system prompt that is in use now: it grew after the first were made (2026-12-31)."""
+    if mode != "vehicle" or messages[0]["role"] != "system":
+        return messages
+    return [{**messages[0], "content": VEHICLE_SYSTEM_PROMPT}, *messages[1:]]
 
 
 def task_key(row, text):
@@ -89,7 +97,7 @@ def main():
                 # the team keeps its replies: the Predictor checks each move there, and it passed
                 # every development command in round 6 (2026-12-12)
                 r["messages"] = look_first(r["messages"])
-            r["messages"] = cut_after_reason(r["messages"], r["category"])
+            r["messages"] = todays_prompt(r["mode"], cut_after_reason(r["messages"], r["category"]))
             flags = quality_flags(r["messages"], r["category"], r["mode"],
                                   on_table=set((r.get("case") or {}).get("setup") or {}))
             if r["mode"] == "vehicle" and not flags & DROP_FLAGS and not usable(r):
