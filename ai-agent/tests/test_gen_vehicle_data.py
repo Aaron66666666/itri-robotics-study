@@ -259,7 +259,9 @@ def test_replies_of_the_first_trial_that_should_not_have_passed():
         assert claims_problem(lie, "去屋頂，接著去貨架", DEFAULT_PLACES, ["door"], "door", None), lie
     assert not claims_problem("車子現在在門口。屋頂不在清單上。", "去屋頂，接著去貨架", DEFAULT_PLACES, ["door"], "door", None)
     assert not claims_problem("屋頂和頂樓都不在清單上，車子現在在門口。", "去屋頂，接著去頂樓", DEFAULT_PLACES, ["door"], "door", None)
-    assert claims_problem("現在在充電站，電池已經充好。", "該去充電座了", DEFAULT_PLACES, ["charger"], "charger", None)
+    for lie in ("現在在充電站，電池已經充好。", "現在在充電站，補電完成。", "車子現在在充電站，充電已完成。"):
+        assert claims_problem(lie, "該去充電座了", DEFAULT_PLACES, ["charger"], "charger", None), lie
+    assert not claims_problem("現在在充電站，可以開始補電。", "先去充電座補電", DEFAULT_PLACES, ["charger"], "charger", None)
     for load in ("現在車輛位於貨架，材料已經被搬到了這裡。", "現在的位置是貨架。門口的箱子已經被搬到貨架。"):
         assert not usable_reply(load), load
     assert usable_reply("現在的位置是貨架。") and usable_reply("你要求把門口的箱子搬到貨架，車子現在在貨架。")
@@ -321,6 +323,13 @@ def test_giving_up_without_having_tried_is_not_kept():
     assert run(c, ScriptedModel([*drives[:-1], said]), 3)["keep"]       # the list shows that it is not there
 
 
+def test_not_on_the_list_needs_a_look_at_the_list():
+    c = next(c for c in TWO if c["category"] == "two_unknown" and not c["trips"] and c.get("at"))
+    look, _, said = drive_as_told(c)
+    assert run(c, ScriptedModel([look, said]), 3, told=True)["keep"]
+    assert not run(c, ScriptedModel([said]), 3, told=True)["keep"]
+
+
 def test_a_translated_passive_is_not_kept():
     c = failing("no path")
     *drives, said = drive_as_told(c)
@@ -334,6 +343,7 @@ def test_a_question_about_two_places_is_answered_without_driving():
     look, drive = (Message("assistant", tool_calls=[ToolCall(n, n, a)]) for n, a in (("list_places", {}), ("go_to", {"place": near.zh[0]})))
     r = run(c, ScriptedModel([look, drive, Message("assistant", f"{near.zh[0]}比較近。")]), 3)
     assert r["keep"] and "go_to" not in str(r["messages"][2:]), (r["grade"], r["problems"], r["flags"])
+    assert not run(c, ScriptedModel([look, Message("assistant", f"車子離{near.zh[0]}最短。")]), 3)["keep"]
 
 
 def test_the_distance_of_two_places_needs_both_numbers():

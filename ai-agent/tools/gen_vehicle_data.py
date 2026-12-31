@@ -459,7 +459,7 @@ def hint(case):
         elif i in case.get("unreachable", []):
             end = f"{names[k]}會找不到路線，車子不會動。這時馬上用一兩句白話回答：沒有到{names[k]}、為什麼、車子現在在哪裡。"
         elif i == case.get("unknown"):
-            end = f"清單上沒有{i}。" + ("所以哪裡都不要開，" if k == 0 else f"到了{names[0]}就停住，") + \
+            end = f"先用 list_places 看清單，上面沒有{i}。" + ("所以哪裡都不要開，" if k == 0 else f"到了{names[0]}就停住，") + \
                   f"用一兩句白話回答：清單上沒有{i}，車子現在在哪裡。"
     return HINT + "，再到".join(names) + "。" + back + "一站一站用 go_to 開，中間不要用別的工具。" + end + "不要列點。）"
 
@@ -499,6 +499,10 @@ def tidy(case, messages):
         return False
     if "stops" in case and not tried(case, messages):
         return False
+    if "stops" in case and "unknown" in case and not any(m["role"] == "tool" for m in messages):
+        return False        # 「清單上沒有加工區」 without having looked: it knew that from the hint
+    if case["category"] == "two_ask" and "answer_distance" not in case and "近" not in (messages[-1].get("content") or ""):
+        return False        # 「距離工作桌6.1公尺。」 does not say which one is nearer
     if case["category"] == "two_ask" and mistake_turns(messages):       # 12 of the first 15 wanted to drive before answering
         return False
     # a refused drive could be masked, as in the other kinds, but here ending at once is what has to be learned
