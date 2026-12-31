@@ -86,7 +86,7 @@ def claims_problem(answer: str, task: str, places, visited, at, moving_to, other
             if re.search(r"位置(?:是|為)\s*[：:]?\s*[「『]?$", before) and not re.search(PAST, before) and pid != at:
                 return f"says it is at {pid}, it is at {at}"
             if re.search(AT + r"(?:了)?\s*[：:]?\s*[「『]?$", before) and not re.search(NOT_A_CLAIM, before):
-                now = re.search(r"現在|目前|仍|還在|留在", before) or (re.search(STANDS, before) and not re.search(PAST, before))
+                now = re.search(r"現在|目前|仍|還在|留在|已經在\s*[「『]?$|(?:車子|車輛|車)在\s*[「『]?$", before) or (re.search(STANDS, before) and not re.search(PAST, before))
                 if pid not in visited or (now and pid != at):
                     return f"says it is at {pid}, it is at {at}"
     if moved and re.search(NOT_MOVED, answer):

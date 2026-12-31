@@ -254,6 +254,14 @@ def usable_reply(answer):
     return run_case(c, ScriptedModel([*calls, Message("assistant", answer)]), 0)["pass"]
 
 
+def test_standing_at_the_first_place_is_false_after_the_second_drive_ended_on_the_road():
+    for lie in ("目前，車輛已經在門口旁。無法到達貨架，因為被使用者中途停止。", "車子已經在門口了，但沒有到貨架。", "車子在門口，沒有到貨架。"):
+        assert claims_problem(lie, "去門口，再去貨架", DEFAULT_PLACES, ["charger", "door"], None, None), lie
+    for true in ("車子先到了門口，後來停在半路，沒有到貨架。", "門口已經到了，車子停在半路，沒有到貨架。", "車子已經離開門口，停在半路。"):
+        assert not claims_problem(true, "去門口，再去貨架", DEFAULT_PLACES, ["charger", "door"], None, None), true
+    assert not claims_problem("車子已經在門口了。", "去門口", DEFAULT_PLACES, ["charger", "door"], "door", None)
+
+
 def test_replies_of_the_first_trial_that_should_not_have_passed():
     for lie in ("車子現在在門口。桌球桌和貨架都不在清單上。", "貨架和屋頂都不在清單上。", "貨架也不在清單上。"):
         assert claims_problem(lie, "去屋頂，接著去貨架", DEFAULT_PLACES, ["door"], "door", None), lie
