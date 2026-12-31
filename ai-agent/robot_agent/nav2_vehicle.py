@@ -54,6 +54,7 @@ class Nav2Vehicle:
         self.moving_to: str | None = None
         self.trips: list[str] = []
         self.stops = 0
+        self.halted = False               # the user said stop: no more driving until the next command
         self.on_progress = None          # called with (place, metres left) about twice a second
         self._stop = threading.Event()
         self._own_ros = not rclpy.ok()
@@ -123,6 +124,8 @@ class Nav2Vehicle:
     def drive(self, place: Place) -> tuple[bool, str]:
         """Drive there and wait until it arrives, fails, is stopped or takes too long."""
         self._stop.clear()
+        if self.halted:      # after the clear: a stop said at this very moment is seen here or in the loop below
+            return False, STOPPED_ON_THE_WAY
         began = self.pose()
         self.moving_to = place.id
         goal = None
@@ -184,6 +187,14 @@ class Nav2Vehicle:
         self.stops += 1
         self._stop.set()
         self._zero()      # do not wait for Nav2 to cancel
+
+    def halt(self) -> None:
+        """Stop, and do not start another drive before resume()."""
+        self.halted = True
+        self.stop()
+
+    def resume(self) -> None:
+        self.halted = False
 
     def close(self) -> None:
         self._executor.shutdown()

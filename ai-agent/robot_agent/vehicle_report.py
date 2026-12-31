@@ -19,7 +19,9 @@ from .vehicle_tools import (BLOCKED_ON_THE_WAY, NO_PATH, QUESTION, STOPPED_ON_TH
 
 # The model reads the tools' and the policy's English; the user gets the same reason in Chinese.
 REASONS = {"there is no place": "清單上沒有這個地方", "must not go to": "使用者說不要去那裡", "only said to stop": "使用者只說要停車",
-           "only asked a question": "使用者沒有要求開車", "did not ask to go": "使用者沒有說要去那裡", NO_PATH: "找不到路線",
+           "only asked a question": "使用者沒有要求開車", "did not ask to go": "使用者沒有說要去那裡",
+           "the user stopped the vehicle": "使用者已經喊停", "did not get to": "前一站沒有到，不繼續開",
+           "there is no such place": "前一站不在清單上，不繼續開", "drive to": "順序不對，要先去前一站", NO_PATH: "找不到路線",
            STOPPED_ON_THE_WAY: "半路被叫停", BLOCKED_ON_THE_WAY: "半路停下，路被擋住", TOOK_TOO_LONG: "開太久，已停車",
            "did not answer": "導航沒有回應", "refused the goal": "導航不接受這個目的地"}
 FAR = r"多遠|幾公尺|多少公尺|距離|多少米|幾米|\bhow far\b"
@@ -76,11 +78,16 @@ class FactCheck:
         """Only facts of the vehicle and the tools, in fixed words."""
         s, task = self.session, self.task
         places, here, moving = tuple(s.places.values()), s.at(), s.backend.moving_to
-        drives, wanted = self._drives(), requested_places(task, places)
+        drives, wanted = self._drives(), requested_places(task, places, self.was)
         out = []
         for pid in dict.fromkeys([*drives, *wanted]):
             d = drives.get(pid)
-            if pid == here or pid == moving or (d and d["success"]):
+            if pid == here or pid == moving:
+                continue
+            if d and d["success"]:
+                out.append(f"到過{s.name(pid)}。")
+                continue
+            if pid == self.was == wanted[0] and not d:      # it stood at the first of several places already
                 continue
             out.append(f"沒有到{s.name(pid)}：{in_chinese(d.get('error', '停在太遠的地方'))}。" if d else f"沒有去{s.name(pid)}。")
         if not wanted:

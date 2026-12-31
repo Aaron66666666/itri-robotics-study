@@ -1,6 +1,7 @@
 #!/bin/bash
-# Twelve Chinese commands to the vehicle in Gazebo, graded by code. Needs Ollama; no window; about 4 minutes.
-# Usage: scripts/test_commands.sh NAME CHANNEL [--model MODEL]       CHANNEL: a number 42-99
+# Twelve Chinese commands to the vehicle in Gazebo, or six with several places (--two), graded by code. Needs Ollama;
+# no window; about 4 minutes.
+# Usage: scripts/test_commands.sh NAME CHANNEL [--model MODEL] [--two]       CHANNEL: a number 42-99
 # Result: docs/evidence/NAME.json, logs in /tmp/factory_logs
 set -u
 HERE=$(cd "$(dirname "$0")/.." && pwd); NAME=$1; CH=$2; shift 2; LOG=/tmp/factory_logs; mkdir -p "$LOG"

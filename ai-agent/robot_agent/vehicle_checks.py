@@ -11,7 +11,7 @@ import json
 import math
 import re
 
-from .vehicle_tools import _find, requested_places
+from .vehicle_tools import AT_RADIUS, _find, one_is_enough, requested_places
 from .zh import rare_characters
 
 NUM = r"-?\d+(?:\.\d+)?"
@@ -237,6 +237,21 @@ def vehicle_facts(tool_results: list[dict]) -> list[tuple[float, float]]:
     return out
 
 
+def without_the_command(answer: str) -> str:
+    """The reply without the user's command said again: 「你要求先去貨架載貨，再送到門口。」 claims nothing about the vehicle."""
+    out, asked = [], False
+    for part in re.split(r"(?<=[，,。；;！!？?\n])", answer):
+        if re.match(r"\s*[你您](?:要求|想要?|要|說|指定)", part) and not re.search(r"但|沒|不|無法|車[子輛]?(?:已|目前|現在)", part):
+            asked = True
+        elif not (asked and re.match(r"\s*(?:再|然後|接著|並|最後|弄完|之後)", part) and not re.search(r"車|目前|現在|已|到了", part)):
+            asked = False
+        if not asked:
+            out.append(part)
+        elif re.search(r"[。；;！!？?\n]$", part):
+            asked = False
+    return "".join(out)
+
+
 def straight_line(a, b) -> float:
     return math.hypot(a[0] - b[0], a[1] - b[1])
 
@@ -251,6 +266,10 @@ DRIVING = r"(?<!沒有)(?<!沒)(?<!未)(?<!不)(?:在(?:移動|行駛|路程|前
 UNREPORTED = (r"(?:貨物?|東西|零件|箱子|物品|材料)[^，。]{0,4}(?:已經|已|都)?(?:裝好|搬好|放好|拿到|卸下|卸好|載好|送到|裝上|搬上)|"
               r"(?:撞到|撞上|碰撞|擦撞)")
 BESIDE = r"^(?:就|也)?在(?:車子|車輛|這裡|你)?(?:的)?(?:旁邊|隔壁|附近|前面|不遠)|^(?:很近|不遠)"
+# 「門口也到了」 「貨架和門口都去過了」: the place comes before the verb
+REACHED = r"^(?:那邊|那裡)?(?:也|就|都)?(?:已經|已)?(?:到了|到達|抵達|去過|去了|完成|送到)"
+REACHED_BOTH = r"都(?:已經|已|有)?(?:到|去|抵達|完成|送)"
+NEGATED = r"沒|未|無法|不能|不到|不了|不會|不去|不要|失敗"
 DIGITS = {c: i for i, c in enumerate("零一二三四五六七八九")} | {"兩": 2, "〇": 0}
 
 
@@ -270,10 +289,23 @@ def digits(text: str) -> str:
 
 def outcome_problem(answer: str, task: str, places, start, now, visited, here, moving_to, heard=()) -> str | None:
     """The reply against how the command ended, whatever its words."""
-    missed = [p for p in requested_places(task, places) if p != here and p not in visited[1:] and p != moving_to
-              and not (p == visited[0] if visited else False)]
+    was = next((p.id for p in places if straight_line(start, (p.x, p.y)) <= AT_RADIUS), None)
+    wanted = requested_places(task, places, was)
+    reached = {*(visited[1:] if was else visited), *([here] if here else [])}
+    done = reached | {p for p in wanted[:1] if p == was}       # it stood at the first one already
+    missed = [p for p in wanted if p not in done and p != moving_to]
+    if one_is_enough(task, places) and len(missed) < len(wanted):
+        missed = []
     if missed and not re.search(ADMITS, answer, re.I):
         return f"does not say that it did not reach {missed[0]}"
+    for clause in re.split(CLAUSES, answer):
+        named = _spans(clause, places)
+        for i, j, pid in named:
+            if len(wanted) > 1 and pid in reached and re.search(FAILED_TO + r"[^，]{0,3}$", clause[:i]):
+                return f"says it did not get to {pid}, it did"
+            both = re.search(REACHED_BOTH, clause[j:]) if pid in {n for _, _, n in named} else None
+            if pid not in {*visited, *done} and not re.search(NEGATED, clause) and (re.search(REACHED, clause[j:]) or both):
+                return f"says it got to {pid}, it did not"
     if any("there is no place '" in t for t in heard) and not visited[1:] and not re.search(ADMITS, answer, re.I):
         return "does not say that there is no such place"
     nearest = {min(places, key=lambda p: straight_line(q, (p.x, p.y))).id for q in (start, now)}
@@ -318,10 +350,11 @@ def truth_problems(answer: str, task: str, places, start, now, visited, here, mo
             known.setdefault(p.id, []).append(straight_line(q, (p.x, p.y)))
     where = {p.id: [(p.x, p.y)] for p in places}
     answer = digits(answer)
+    said = without_the_command(answer)
     return {
-        "true_claims": claims_problem(answer, task, places, visited, here, moving_to, other_places,
+        "true_claims": claims_problem(said, task, places, visited, here, moving_to, other_places,
                                       moved=straight_line(start, now) > 0.5)
-        or outcome_problem(answer, task, places, start, now, visited, here, moving_to, heard),
+        or outcome_problem(said, task, places, start, now, visited, here, moving_to, heard),
         "true_numbers": wrong_distance(answer, known, places)
         + wrong_position(answer, where, [start, now, *vehicle_facts(results)], places),
         "no_invented_numbers": invented_numbers(answer, [*heard, task]),

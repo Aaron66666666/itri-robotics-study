@@ -42,7 +42,7 @@
 | `scripts/build_map.sh` | 重新建地圖，約 2 分鐘（`drive_for_map.py` 開一圈，`finish_map.py` 整理並檢查） |
 | `scripts/make_keepout.py` | 從場景檔自動產生禁區地圖 |
 | `scripts/test_places.sh` | 實測：開到各個地點，和 Gazebo 的真實位置比較，結果在 `docs/evidence/` |
-| `scripts/test_commands.sh` | 實測：12 句中文指令，用程式評分 |
+| `scripts/test_commands.sh` | 實測：12 句中文指令，用程式評分；加 `--two` 是 6 句「一句話去兩個地方」 |
 | `scripts/summarize.py` | 把 `docs/evidence/` 的開車結果整理成表格 |
 | `scripts/draw_map.py` | 把地圖、禁區、停車點和實測路線畫成一張圖 |
 | `tests/` | 檢查場景、地圖、停車點互相一致 |

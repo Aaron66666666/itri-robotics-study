@@ -8,7 +8,8 @@ Who decides what:
   the language model   understands the sentence and picks a tool (list_places, go_to, stop)
   vehicle_policy       code that refuses a drive the user did not ask for
   Nav2                 path, speed, collisions
-  stop_now             code, not the model: a "stop" typed while driving brakes at once
+  stop_now             code, not the model: a "stop" typed while driving brakes at once, and nothing more is driven
+                       for this command
   FactCheck            code: a reply that is not true is replaced by what really happened
 """
 
@@ -57,11 +58,12 @@ class Talker:
             return
         if self.busy:
             if stop_now(text):
-                self.session.backend.stop()
+                self.session.backend.halt()
                 self.say("[程式] 已煞車。")
             else:
                 self.say("[程式] 還在做上一件事。要停車請輸入「停」，其他指令請等它做完。")
             return
+        self.session.backend.resume()
         self.worker = threading.Thread(target=self._run, args=(text,), daemon=True)
         self.worker.start()
 

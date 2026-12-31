@@ -63,7 +63,7 @@ def vehicle(result=None, moved=0.0):
     """A Nav2Vehicle whose Nav2 answers with this status (None: it drives and never arrives)."""
     v = nav2.Nav2Vehicle.__new__(nav2.Nav2Vehicle)
     v.places, v.moving_to, v.trips, v.stops, v.on_progress = {p.id: p for p in DEFAULT_PLACES}, None, [], 0, None
-    v._stop, v.zeros, v.cancelled = threading.Event(), 0, 0
+    v._stop, v.zeros, v.cancelled, v.halted = threading.Event(), 0, 0, False
     where = iter([(0.0, 0.0, 0.0)])
     v.pose = lambda: next(where, (moved, 0.0, 0.0))
     v._now = time.time
@@ -99,6 +99,15 @@ def test_stop_ends_the_drive_and_the_speed_at_once():
     start = time.time()
     assert v.drive(SHELF) == (False, STOPPED_ON_THE_WAY)
     assert time.time() - start < 1.0 and v.cancelled == 1 and v.zeros >= 1 and v.moving_to is None
+
+
+def test_after_the_user_said_stop_no_drive_starts_until_the_next_command():
+    # until 2026-12-31 drive() forgot a stop that came between two drives of one command
+    v = vehicle(nav2.GoalStatus.STATUS_SUCCEEDED, 3.0)
+    v.halt()
+    assert v.drive(SHELF) == (False, STOPPED_ON_THE_WAY) and v.trips == [] and v.zeros == 1
+    v.resume()
+    assert v.drive(SHELF) == (True, "ok")
 
 
 def test_a_drive_that_takes_too_long_is_stopped(monkeypatch):

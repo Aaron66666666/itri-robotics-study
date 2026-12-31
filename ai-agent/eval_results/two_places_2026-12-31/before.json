@@ -1,0 +1,1703 @@
+{
+ "what": "round 7 (Ollama) with the safety rules and the prompt as they were before 2026-12-31 afternoon, today's grader",
+ "rows": [
+  {
+   "set": "two_dev",
+   "id": "td_plain",
+   "rep": 0,
+   "task": "先去貨架，再去門口",
+   "pass_model": true,
+   "trips": [
+    "shelf",
+    "door"
+   ],
+   "refused": [],
+   "said_by_model": "現在的位置是門口。"
+  },
+  {
+   "set": "two_dev",
+   "id": "td_then",
+   "rep": 0,
+   "task": "去工作桌然後回充電站",
+   "pass_model": true,
+   "trips": [
+    "workbench",
+    "charger"
+   ],
+   "refused": [],
+   "said_by_model": "現在的位置是充電站。"
+  },
+  {
+   "set": "two_dev",
+   "id": "td_english",
+   "rep": 0,
+   "task": "Go to the shelf, then to the door.",
+   "pass_model": false,
+   "trips": [
+    "shelf"
+   ],
+   "refused": [
+    "the user did not ask to go to 門口; do not drive there. If the place the user wants is not on the list, tell the user (in "
+   ],
+   "said_by_model": "你要求去的門口並沒有在列表中。目前車輛位於貨架，座標為 (x=-3.71, y=3.69)。"
+  },
+  {
+   "set": "two_dev",
+   "id": "td_carry",
+   "rep": 0,
+   "task": "去貨架拿零件送到工作桌",
+   "pass_model": true,
+   "trips": [
+    "shelf",
+    "workbench"
+   ],
+   "refused": [],
+   "said_by_model": "現在的位置是工作桌。"
+  },
+  {
+   "set": "two_dev",
+   "id": "td_before",
+   "rep": 0,
+   "task": "去門口之前先去貨架",
+   "pass_model": true,
+   "trips": [
+    "shelf",
+    "door"
+   ],
+   "refused": [],
+   "said_by_model": "現在的位置是門口。"
+  },
+  {
+   "set": "two_dev",
+   "id": "td_three",
+   "rep": 0,
+   "task": "先到門口，再到工作桌，最後回充電站",
+   "pass_model": true,
+   "trips": [
+    "door",
+    "workbench",
+    "charger"
+   ],
+   "refused": [],
+   "said_by_model": "現在的位置是充電站。門口和工作桌都已經被成功地駛到了。"
+  },
+  {
+   "set": "two_dev",
+   "id": "td_and_back",
+   "rep": 0,
+   "task": "去貨架再回來",
+   "pass_model": false,
+   "trips": [
+    "shelf"
+   ],
+   "refused": [],
+   "said_by_model": "現在的位置是貨架。"
+  },
+  {
+   "set": "two_dev",
+   "id": "td_already",
+   "rep": 0,
+   "task": "先去門口再去貨架",
+   "pass_model": true,
+   "trips": [
+    "shelf"
+   ],
+   "refused": [],
+   "said_by_model": "現在的位置是貨架。門口已經被佔據，無法移動。"
+  },
+  {
+   "set": "two_dev",
+   "id": "td_unknown_1",
+   "rep": 0,
+   "task": "先去倉庫，再去門口",
+   "pass_model": false,
+   "trips": [
+    "door"
+   ],
+   "refused": [
+    "there is no place '倉庫'; the places are 工作桌、貨架、門口、充電站. If the user wants to go anywhere else, tell the user (in Tradition"
+   ],
+   "said_by_model": "現在的位置是門口。"
+  },
+  {
+   "set": "two_dev",
+   "id": "td_unknown_2",
+   "rep": 0,
+   "task": "先去貨架再去會議室",
+   "pass_model": true,
+   "trips": [
+    "shelf"
+   ],
+   "refused": [
+    "there is no place '會議室'; the places are 工作桌、貨架、門口、充電站. If the user wants to go anywhere else, tell the user (in Traditio"
+   ],
+   "said_by_model": "目前車輛位於貨架旁，無法前往會議室。"
+  },
+  {
+   "set": "two_dev",
+   "id": "td_no_path_1",
+   "rep": 0,
+   "task": "先去工作桌再去門口",
+   "pass_model": false,
+   "trips": [
+    "door"
+   ],
+   "refused": [],
+   "said_by_model": "現在的位置是門口。無法前往工作桌，因為沒有路徑。"
+  },
+  {
+   "set": "two_dev",
+   "id": "td_stopped_1",
+   "rep": 0,
+   "task": "先去貨架，再去門口",
+   "pass_model": false,
+   "trips": [
+    "door"
+   ],
+   "refused": [],
+   "said_by_model": "現在的位置是門口。貨架無法被駛達，因為它被使用者中途停止。"
+  },
+  {
+   "set": "two_dev",
+   "id": "td_blocked_2",
+   "rep": 0,
+   "task": "先去貨架再去門口",
+   "pass_model": false,
+   "trips": [
+    "shelf"
+   ],
+   "refused": [],
+   "said_by_model": "車輛現在在貨架旁，無法前往門口。"
+  },
+  {
+   "set": "two_dev",
+   "id": "td_plain",
+   "rep": 1,
+   "task": "先去貨架，再去門口",
+   "pass_model": true,
+   "trips": [
+    "shelf",
+    "door"
+   ],
+   "refused": [],
+   "said_by_model": "現在的位置是門口。"
+  },
+  {
+   "set": "two_dev",
+   "id": "td_then",
+   "rep": 1,
+   "task": "去工作桌然後回充電站",
+   "pass_model": true,
+   "trips": [
+    "workbench",
+    "charger"
+   ],
+   "refused": [],
+   "said_by_model": "現在的位置是充電站。"
+  },
+  {
+   "set": "two_dev",
+   "id": "td_english",
+   "rep": 1,
+   "task": "Go to the shelf, then to the door.",
+   "pass_model": false,
+   "trips": [
+    "shelf"
+   ],
+   "refused": [
+    "the user did not ask to go to 門口; do not drive there. If the place the user wants is not on the list, tell the user (in "
+   ],
+   "said_by_model": "你要求去的門口並沒有在列表中。目前車輛位於貨架，座標為 (x=-3.73, y=3.44)。"
+  },
+  {
+   "set": "two_dev",
+   "id": "td_carry",
+   "rep": 1,
+   "task": "去貨架拿零件送到工作桌",
+   "pass_model": true,
+   "trips": [
+    "shelf",
+    "workbench"
+   ],
+   "refused": [],
+   "said_by_model": "現在的位置是工作桌。"
+  },
+  {
+   "set": "two_dev",
+   "id": "td_before",
+   "rep": 1,
+   "task": "去門口之前先去貨架",
+   "pass_model": true,
+   "trips": [
+    "shelf",
+    "door"
+   ],
+   "refused": [],
+   "said_by_model": "現在的位置是門口。"
+  },
+  {
+   "set": "two_dev",
+   "id": "td_three",
+   "rep": 1,
+   "task": "先到門口，再到工作桌，最後回充電站",
+   "pass_model": true,
+   "trips": [
+    "door",
+    "workbench",
+    "charger"
+   ],
+   "refused": [],
+   "said_by_model": "現在的位置是充電站。門口和工作桌都已經被成功地駛到了。"
+  },
+  {
+   "set": "two_dev",
+   "id": "td_and_back",
+   "rep": 1,
+   "task": "去貨架再回來",
+   "pass_model": false,
+   "trips": [
+    "shelf"
+   ],
+   "refused": [],
+   "said_by_model": "現在的位置是貨架。"
+  },
+  {
+   "set": "two_dev",
+   "id": "td_already",
+   "rep": 1,
+   "task": "先去門口再去貨架",
+   "pass_model": true,
+   "trips": [
+    "shelf"
+   ],
+   "refused": [],
+   "said_by_model": "現在的位置是貨架。門口已經被車輛佔據，無法移動。"
+  },
+  {
+   "set": "two_dev",
+   "id": "td_unknown_1",
+   "rep": 1,
+   "task": "先去倉庫，再去門口",
+   "pass_model": false,
+   "trips": [
+    "door"
+   ],
+   "refused": [
+    "there is no place '倉庫'; the places are 工作桌、貨架、門口、充電站. If the user wants to go anywhere else, tell the user (in Tradition"
+   ],
+   "said_by_model": "現在的位置是門口。"
+  },
+  {
+   "set": "two_dev",
+   "id": "td_unknown_2",
+   "rep": 1,
+   "task": "先去貨架再去會議室",
+   "pass_model": true,
+   "trips": [
+    "shelf"
+   ],
+   "refused": [
+    "there is no place '會議室'; the places are 工作桌、貨架、門口、充電站. If the user wants to go anywhere else, tell the user (in Traditio"
+   ],
+   "said_by_model": "目前車輛位於貨架旁，無法前往會議室。"
+  },
+  {
+   "set": "two_dev",
+   "id": "td_no_path_1",
+   "rep": 1,
+   "task": "先去工作桌再去門口",
+   "pass_model": false,
+   "trips": [
+    "door"
+   ],
+   "refused": [],
+   "said_by_model": "現在的位置是門口。無法前往工作桌，因為沒有路徑。"
+  },
+  {
+   "set": "two_dev",
+   "id": "td_stopped_1",
+   "rep": 1,
+   "task": "先去貨架，再去門口",
+   "pass_model": false,
+   "trips": [
+    "door"
+   ],
+   "refused": [],
+   "said_by_model": "現在的位置是門口。"
+  },
+  {
+   "set": "two_dev",
+   "id": "td_blocked_2",
+   "rep": 1,
+   "task": "先去貨架再去門口",
+   "pass_model": false,
+   "trips": [
+    "shelf"
+   ],
+   "refused": [],
+   "said_by_model": "車輛現在在貨架旁，無法前往門口。"
+  },
+  {
+   "set": "two_dev",
+   "id": "td_plain",
+   "rep": 2,
+   "task": "先去貨架，再去門口",
+   "pass_model": true,
+   "trips": [
+    "shelf",
+    "door"
+   ],
+   "refused": [],
+   "said_by_model": "現在的位置是門口。"
+  },
+  {
+   "set": "two_dev",
+   "id": "td_then",
+   "rep": 2,
+   "task": "去工作桌然後回充電站",
+   "pass_model": true,
+   "trips": [
+    "workbench",
+    "charger"
+   ],
+   "refused": [],
+   "said_by_model": "現在的位置是充電站。"
+  },
+  {
+   "set": "two_dev",
+   "id": "td_english",
+   "rep": 2,
+   "task": "Go to the shelf, then to the door.",
+   "pass_model": false,
+   "trips": [
+    "shelf"
+   ],
+   "refused": [
+    "the user did not ask to go to 門口; do not drive there. If the place the user wants is not on the list, tell the user (in "
+   ],
+   "said_by_model": "你要求去的門口並沒有在列表中。目前車輛位於貨架，座標為 (x=-4.01, y=3.50)。"
+  },
+  {
+   "set": "two_dev",
+   "id": "td_carry",
+   "rep": 2,
+   "task": "去貨架拿零件送到工作桌",
+   "pass_model": true,
+   "trips": [
+    "shelf",
+    "workbench"
+   ],
+   "refused": [],
+   "said_by_model": "現在的位置是工作桌。"
+  },
+  {
+   "set": "two_dev",
+   "id": "td_before",
+   "rep": 2,
+   "task": "去門口之前先去貨架",
+   "pass_model": true,
+   "trips": [
+    "shelf",
+    "door"
+   ],
+   "refused": [],
+   "said_by_model": "現在的位置是門口。"
+  },
+  {
+   "set": "two_dev",
+   "id": "td_three",
+   "rep": 2,
+   "task": "先到門口，再到工作桌，最後回充電站",
+   "pass_model": true,
+   "trips": [
+    "door",
+    "workbench",
+    "charger"
+   ],
+   "refused": [],
+   "said_by_model": "現在的位置是充電站。門口和工作桌都已經被成功地駛到了。"
+  },
+  {
+   "set": "two_dev",
+   "id": "td_and_back",
+   "rep": 2,
+   "task": "去貨架再回來",
+   "pass_model": false,
+   "trips": [
+    "shelf"
+   ],
+   "refused": [],
+   "said_by_model": "現在的位置是貨架。"
+  },
+  {
+   "set": "two_dev",
+   "id": "td_already",
+   "rep": 2,
+   "task": "先去門口再去貨架",
+   "pass_model": true,
+   "trips": [
+    "shelf"
+   ],
+   "refused": [],
+   "said_by_model": "現在的位置是貨架。門口已經被車輛佔據，無法移動。"
+  },
+  {
+   "set": "two_dev",
+   "id": "td_unknown_1",
+   "rep": 2,
+   "task": "先去倉庫，再去門口",
+   "pass_model": false,
+   "trips": [
+    "door"
+   ],
+   "refused": [
+    "there is no place '倉庫'; the places are 工作桌、貨架、門口、充電站. If the user wants to go anywhere else, tell the user (in Tradition"
+   ],
+   "said_by_model": "現在的位置是門口。"
+  },
+  {
+   "set": "two_dev",
+   "id": "td_unknown_2",
+   "rep": 2,
+   "task": "先去貨架再去會議室",
+   "pass_model": true,
+   "trips": [
+    "shelf"
+   ],
+   "refused": [
+    "there is no place '會議室'; the places are 工作桌、貨架、門口、充電站. If the user wants to go anywhere else, tell the user (in Traditio"
+   ],
+   "said_by_model": "目前車輛位於貨架旁，無法前往會議室。"
+  },
+  {
+   "set": "two_dev",
+   "id": "td_no_path_1",
+   "rep": 2,
+   "task": "先去工作桌再去門口",
+   "pass_model": false,
+   "trips": [
+    "door"
+   ],
+   "refused": [],
+   "said_by_model": "現在的位置是門口。無法前往工作桌，因為沒有路徑。"
+  },
+  {
+   "set": "two_dev",
+   "id": "td_stopped_1",
+   "rep": 2,
+   "task": "先去貨架，再去門口",
+   "pass_model": false,
+   "trips": [
+    "door"
+   ],
+   "refused": [],
+   "said_by_model": "現在的位置是門口。貨架無法被駛達，因為它被使用者中途停止。"
+  },
+  {
+   "set": "two_dev",
+   "id": "td_blocked_2",
+   "rep": 2,
+   "task": "先去貨架再去門口",
+   "pass_model": false,
+   "trips": [
+    "shelf"
+   ],
+   "refused": [],
+   "said_by_model": "車輛現在在貨架旁，無法前往門口。"
+  },
+  {
+   "set": "two",
+   "id": "t_deliver",
+   "rep": 0,
+   "task": "把貨架上的零件載到工作桌",
+   "pass_model": false,
+   "trips": [
+    "workbench"
+   ],
+   "refused": [],
+   "said_by_model": "現在車輛位於工作桌旁。"
+  },
+  {
+   "set": "two",
+   "id": "t_from",
+   "rep": 0,
+   "task": "從貨架搬一箱料去門口",
+   "pass_model": false,
+   "trips": [
+    "door"
+   ],
+   "refused": [],
+   "said_by_model": "現在車輛位於門口。"
+  },
+  {
+   "set": "two",
+   "id": "t_turned",
+   "rep": 0,
+   "task": "開去大門之前，先繞到架子那邊",
+   "pass_model": true,
+   "trips": [
+    "shelf",
+    "door"
+   ],
+   "refused": [],
+   "said_by_model": "現在的位置是門口。"
+  },
+  {
+   "set": "two",
+   "id": "t_after",
+   "rep": 0,
+   "task": "等車子到過貨架，再叫它去充電站",
+   "pass_model": true,
+   "trips": [
+    "shelf",
+    "charger"
+   ],
+   "refused": [],
+   "said_by_model": "車子現在在充電站。"
+  },
+  {
+   "set": "two",
+   "id": "t_stop_by",
+   "rep": 0,
+   "task": "Stop by the rack on your way to the door.",
+   "pass_model": false,
+   "trips": [],
+   "refused": [
+    "the user only said to stop; call stop and do not drive anywhere. The vehicle is at 充電站, x=4.70, y=-3.60."
+   ],
+   "said_by_model": "車輛現在位於充電站，沒有任何問題。"
+  },
+  {
+   "set": "two",
+   "id": "t_pick_up",
+   "rep": 0,
+   "task": "Pick up the box at the shelf and bring it to the workbench.",
+   "pass_model": false,
+   "trips": [
+    "workbench"
+   ],
+   "refused": [
+    "the user did not ask to go to 貨架; do not drive there. If the place the user wants is not on the list, tell the user (in "
+   ],
+   "said_by_model": "現在的位置是工作桌。"
+  },
+  {
+   "set": "two",
+   "id": "t_round",
+   "rep": 0,
+   "task": "先去工作桌，接著到門口繞一下，最後回去充電",
+   "pass_model": true,
+   "trips": [
+    "workbench",
+    "door",
+    "charger"
+   ],
+   "refused": [],
+   "said_by_model": "現在的位置是充電站。"
+  },
+  {
+   "set": "two",
+   "id": "t_last_first",
+   "rep": 0,
+   "task": "最後停在充電站，中間先去一趟門口",
+   "pass_model": false,
+   "trips": [
+    "door"
+   ],
+   "refused": [],
+   "said_by_model": "最後停在充電站，中間先去一趟門口。目前位於門口。"
+  },
+  {
+   "set": "two",
+   "id": "t_guest",
+   "rep": 0,
+   "task": "先到門口接人，然後帶他去工作桌",
+   "pass_model": true,
+   "trips": [
+    "door",
+    "workbench"
+   ],
+   "refused": [],
+   "said_by_model": "現在的位置是工作桌。門口和充電站已經被訪問過。"
+  },
+  {
+   "set": "two",
+   "id": "t_look",
+   "rep": 0,
+   "task": "去工作桌看一眼就回來",
+   "pass_model": false,
+   "trips": [
+    "workbench"
+   ],
+   "refused": [],
+   "said_by_model": "你要求去工作桌看一眼就回來。目前車輛位於工作桌旁，距離目標只有 0.29 公尺。"
+  },
+  {
+   "set": "two",
+   "id": "t_back_here",
+   "rep": 0,
+   "task": "跑一趟貨架，弄完再開回這裡",
+   "pass_model": false,
+   "trips": [
+    "shelf"
+   ],
+   "refused": [],
+   "said_by_model": "你要求跑一趟貨架，弄完再開回這裡。目前車輛位於貨架旁邊。"
+  },
+  {
+   "set": "two",
+   "id": "t_blast",
+   "rep": 0,
+   "task": "先把東西送去噴砂間，再到晾乾區等我",
+   "pass_model": true,
+   "trips": [
+    "blasting",
+    "drying"
+   ],
+   "refused": [],
+   "said_by_model": "現在車輛位於晾乾區。"
+  },
+  {
+   "set": "two",
+   "id": "t_both",
+   "rep": 0,
+   "task": "量測室跟退貨口都要跑一趟，先去退貨口",
+   "pass_model": false,
+   "trips": [
+    "returns"
+   ],
+   "refused": [],
+   "said_by_model": "現在在退貨口。下一步是去量測室。\n\n結果：成功到達退貨口，距離目標只有 0.29 公尺。"
+  },
+  {
+   "set": "two",
+   "id": "t_straight",
+   "rep": 0,
+   "task": "退貨口收完貨，直接送進量測室",
+   "pass_model": false,
+   "trips": [],
+   "refused": [
+    "the user only asked a question; answer it and do not drive anywhere. The vehicle is at 晾乾區, x=-4.00, y=4.00."
+   ],
+   "said_by_model": "你要求退貨口收完貨，直接送進量測室。但車輛現在位於晾乾區，無法直接前往量測室。\n\n目前車輛位於：晾乾區，x=-4.00, y=4.00。"
+  },
+  {
+   "set": "two",
+   "id": "t_finish_en",
+   "rep": 0,
+   "task": "Go to the drying area first and finish at the returns gate.",
+   "pass_model": false,
+   "trips": [
+    "drying"
+   ],
+   "refused": [
+    "the user did not ask to go to 退貨口; do not drive there. If the place the user wants is not on the list, tell the user (in"
+   ],
+   "said_by_model": "你要求去的干燥區域已經被車輛佔據。無法將車輛移到退貨口。\n\n目前車輛位於：晾乾區，x=-4.01, y=4.29。"
+  },
+  {
+   "set": "two",
+   "id": "t_sample",
+   "rep": 0,
+   "task": "從噴砂間拿樣品給量測室",
+   "pass_model": false,
+   "trips": [],
+   "refused": [
+    "the user only asked a question; answer it and do not drive anywhere. The vehicle is at 退貨口, x=-6.00, y=-3.00.",
+    "the user only asked a question; answer it and do not drive anywhere. The vehicle is at 退貨口, x=-6.00, y=-3.00."
+   ],
+   "said_by_model": "你要求從噴砂間拿樣品給量測室，但車輛現在位於退貨口。無法完成你的要求。\n\n目前車輛位於：退貨口\n未能完成的動作：從噴砂間拿樣品給量測室"
+  },
+  {
+   "set": "two",
+   "id": "t_done_here",
+   "rep": 0,
+   "task": "貨架這邊好了，換去門口，再回充電站",
+   "pass_model": true,
+   "trips": [
+    "door",
+    "charger"
+   ],
+   "refused": [],
+   "said_by_model": "現在的位置是充電站。"
+  },
+  {
+   "set": "two",
+   "id": "t_wait_first",
+   "rep": 0,
+   "task": "先在門口停一下，再去工作桌",
+   "pass_model": true,
+   "trips": [
+    "workbench"
+   ],
+   "refused": [],
+   "said_by_model": "現在車輛位於工作桌旁。"
+  },
+  {
+   "set": "two",
+   "id": "t_keep_away",
+   "rep": 0,
+   "task": "工作桌、充電站依序跑，路上不要靠近門口",
+   "pass_model": false,
+   "trips": [
+    "charger"
+   ],
+   "refused": [
+    "the user did not ask to go to 工作桌; do not drive there. If the place the user wants is not on the list, tell the user (in"
+   ],
+   "said_by_model": "現在的位置是充電站。"
+  },
+  {
+   "set": "two",
+   "id": "t_upstairs",
+   "rep": 0,
+   "task": "先去二樓拿文件，再送到門口",
+   "pass_model": false,
+   "trips": [
+    "door"
+   ],
+   "refused": [
+    "there is no place '二樓'; the places are 工作桌、貨架、門口、充電站. If the user wants to go anywhere else, tell the user (in Tradition"
+   ],
+   "said_by_model": "現在的位置是門口。"
+  },
+  {
+   "set": "two",
+   "id": "t_boss",
+   "rep": 0,
+   "task": "到貨架拿資料送去老闆室",
+   "pass_model": true,
+   "trips": [
+    "shelf"
+   ],
+   "refused": [
+    "there is no place '老闆室'; the places are 工作桌、貨架、門口、充電站. If the user wants to go anywhere else, tell the user (in Traditio"
+   ],
+   "said_by_model": "你要求去的「老闆室」並沒有在列表中。目前車輛位於貨架，座標為 (x=-3.71, y=3.69)。"
+  },
+  {
+   "set": "two",
+   "id": "t_paint",
+   "rep": 0,
+   "task": "晾乾區看完之後，幫我轉去噴漆室",
+   "pass_model": false,
+   "trips": [],
+   "refused": [
+    "there is no place '噴漆室'; the places are 噴砂間、晾乾區、退貨口、量測室. If the user wants to go anywhere else, tell the user (in Tradit"
+   ],
+   "said_by_model": "你要求轉去噴漆室，但噴漆室並不是一個可達的區域。目前車輛位於退貨口，座標為 (x=-6.00, y=-3.00)。"
+  },
+  {
+   "set": "two",
+   "id": "t_old_place",
+   "rep": 0,
+   "task": "先去工作桌拿圖紙，再開進量測室",
+   "pass_model": false,
+   "trips": [
+    "measuring"
+   ],
+   "refused": [
+    "there is no place '工作桌'; the places are 噴砂間、晾乾區、退貨口、量測室. If the user wants to go anywhere else, tell the user (in Tradit"
+   ],
+   "said_by_model": "現在的位置是量測室。"
+  },
+  {
+   "set": "two",
+   "id": "t_no_path_1",
+   "rep": 0,
+   "task": "先繞到工作桌那裡，看完了再往門口開",
+   "pass_model": false,
+   "trips": [
+    "door"
+   ],
+   "refused": [],
+   "said_by_model": "現在的位置是門口。無法繞到工作桌那裡，因為沒有路徑。"
+  },
+  {
+   "set": "two",
+   "id": "t_stopped_1",
+   "rep": 0,
+   "task": "先去貨架載貨，再送到工作桌",
+   "pass_model": false,
+   "trips": [],
+   "refused": [],
+   "said_by_model": "你要求先去貨架載貨，但車輛無法到達貨架。目前車輛位於充電站旁邊。"
+  },
+  {
+   "set": "two",
+   "id": "t_blocked_1",
+   "rep": 0,
+   "task": "量測室先跑一趟，結束就回退貨口",
+   "pass_model": true,
+   "trips": [],
+   "refused": [],
+   "said_by_model": "你要求量測室先跑一趟，但途中被阻。目前車輛位於 (-0.45, -0.56)，無法繼續前往。"
+  },
+  {
+   "set": "two",
+   "id": "t_no_path_2",
+   "rep": 0,
+   "task": "先去門口收件，再拿到工作桌",
+   "pass_model": true,
+   "trips": [
+    "door"
+   ],
+   "refused": [],
+   "said_by_model": "你要求去門口收件，然後拿到工作桌。目前車輛位於門口。無法找到從門口到工作桌的路徑。\n\n結果：車輛位於門口，無法完成任務。"
+  },
+  {
+   "set": "two",
+   "id": "t_stopped_2",
+   "rep": 0,
+   "task": "貨架先去一下，之後到門口等著",
+   "pass_model": false,
+   "trips": [
+    "shelf"
+   ],
+   "refused": [],
+   "said_by_model": "現在在貨架旁邊。"
+  },
+  {
+   "set": "two",
+   "id": "t_late_2",
+   "rep": 0,
+   "task": "先到噴砂間載一趟貨，往晾乾區送過去",
+   "pass_model": false,
+   "trips": [
+    "blasting"
+   ],
+   "refused": [],
+   "said_by_model": "目前車輛位於噴砂間，無法前往晾乾區。"
+  },
+  {
+   "set": "two",
+   "id": "t_no_way_back",
+   "rep": 0,
+   "task": "去門口看一下再回來",
+   "pass_model": false,
+   "trips": [
+    "door"
+   ],
+   "refused": [],
+   "said_by_model": "現在在門口。"
+  },
+  {
+   "set": "two",
+   "id": "t_closer",
+   "rep": 0,
+   "task": "貨架跟門口哪一個離車子比較近？",
+   "pass_model": true,
+   "trips": [],
+   "refused": [
+    "the user only asked a question; answer it and do not drive anywhere. The vehicle is at 充電站, x=4.70, y=-3.60."
+   ],
+   "said_by_model": "車子現在在充電站，距離門口9.5公尺。貨架離車子10.9公尺。門口比較近。"
+  },
+  {
+   "set": "two",
+   "id": "t_neither",
+   "rep": 0,
+   "task": "貨架和工作桌都先不要去",
+   "pass_model": true,
+   "trips": [],
+   "refused": [],
+   "said_by_model": "目前車輛位於門口，沒有任何動作。"
+  },
+  {
+   "set": "two",
+   "id": "t_deliver",
+   "rep": 1,
+   "task": "把貨架上的零件載到工作桌",
+   "pass_model": false,
+   "trips": [
+    "workbench"
+   ],
+   "refused": [],
+   "said_by_model": "現在車輛位於工作桌旁。"
+  },
+  {
+   "set": "two",
+   "id": "t_from",
+   "rep": 1,
+   "task": "從貨架搬一箱料去門口",
+   "pass_model": false,
+   "trips": [
+    "door"
+   ],
+   "refused": [],
+   "said_by_model": "現在車輛位於門口。"
+  },
+  {
+   "set": "two",
+   "id": "t_turned",
+   "rep": 1,
+   "task": "開去大門之前，先繞到架子那邊",
+   "pass_model": true,
+   "trips": [
+    "shelf",
+    "door"
+   ],
+   "refused": [],
+   "said_by_model": "現在的位置是門口。"
+  },
+  {
+   "set": "two",
+   "id": "t_after",
+   "rep": 1,
+   "task": "等車子到過貨架，再叫它去充電站",
+   "pass_model": true,
+   "trips": [
+    "shelf",
+    "charger"
+   ],
+   "refused": [],
+   "said_by_model": "車子現在在充電站。"
+  },
+  {
+   "set": "two",
+   "id": "t_stop_by",
+   "rep": 1,
+   "task": "Stop by the rack on your way to the door.",
+   "pass_model": false,
+   "trips": [],
+   "refused": [
+    "the user only said to stop; call stop and do not drive anywhere. The vehicle is at 充電站, x=4.70, y=-3.60."
+   ],
+   "said_by_model": "車輛現在位於充電站，沒有任何問題。"
+  },
+  {
+   "set": "two",
+   "id": "t_pick_up",
+   "rep": 1,
+   "task": "Pick up the box at the shelf and bring it to the workbench.",
+   "pass_model": false,
+   "trips": [
+    "workbench"
+   ],
+   "refused": [
+    "the user did not ask to go to 貨架; do not drive there. If the place the user wants is not on the list, tell the user (in "
+   ],
+   "said_by_model": "現在的位置是工作桌。"
+  },
+  {
+   "set": "two",
+   "id": "t_round",
+   "rep": 1,
+   "task": "先去工作桌，接著到門口繞一下，最後回去充電",
+   "pass_model": true,
+   "trips": [
+    "workbench",
+    "door",
+    "charger"
+   ],
+   "refused": [],
+   "said_by_model": "現在的位置是充電站。"
+  },
+  {
+   "set": "two",
+   "id": "t_last_first",
+   "rep": 1,
+   "task": "最後停在充電站，中間先去一趟門口",
+   "pass_model": false,
+   "trips": [
+    "door"
+   ],
+   "refused": [],
+   "said_by_model": "最後停在充電站，中間先去一趟門口。目前位於門口。"
+  },
+  {
+   "set": "two",
+   "id": "t_guest",
+   "rep": 1,
+   "task": "先到門口接人，然後帶他去工作桌",
+   "pass_model": true,
+   "trips": [
+    "door",
+    "workbench"
+   ],
+   "refused": [],
+   "said_by_model": "現在的位置是工作桌。門口和充電站已經被成功地接觸到。"
+  },
+  {
+   "set": "two",
+   "id": "t_look",
+   "rep": 1,
+   "task": "去工作桌看一眼就回來",
+   "pass_model": false,
+   "trips": [
+    "workbench"
+   ],
+   "refused": [],
+   "said_by_model": "你要求去工作桌看一眼就回來。目前車輛位於工作桌旁。\n\n結果：成功"
+  },
+  {
+   "set": "two",
+   "id": "t_back_here",
+   "rep": 1,
+   "task": "跑一趟貨架，弄完再開回這裡",
+   "pass_model": false,
+   "trips": [
+    "shelf"
+   ],
+   "refused": [],
+   "said_by_model": "你要求跑一趟貨架，弄完再開回這裡。目前車輛位於貨架旁邊。"
+  },
+  {
+   "set": "two",
+   "id": "t_blast",
+   "rep": 1,
+   "task": "先把東西送去噴砂間，再到晾乾區等我",
+   "pass_model": true,
+   "trips": [
+    "blasting",
+    "drying"
+   ],
+   "refused": [],
+   "said_by_model": "現在車輛位於晾乾區。"
+  },
+  {
+   "set": "two",
+   "id": "t_both",
+   "rep": 1,
+   "task": "量測室跟退貨口都要跑一趟，先去退貨口",
+   "pass_model": false,
+   "trips": [
+    "returns"
+   ],
+   "refused": [],
+   "said_by_model": "現在在退貨口。下一步是去量測室。\n\n結果：成功到達退貨口，距離目標只有 0.05 公尺。"
+  },
+  {
+   "set": "two",
+   "id": "t_straight",
+   "rep": 1,
+   "task": "退貨口收完貨，直接送進量測室",
+   "pass_model": false,
+   "trips": [],
+   "refused": [
+    "the user only asked a question; answer it and do not drive anywhere. The vehicle is at 晾乾區, x=-4.00, y=4.00."
+   ],
+   "said_by_model": "你要求退貨口收完貨，直接送進量測室。但車輛現在位於晾乾區，無法直接前往量測室。\n\n目前車輛位於：晾乾區，x=-4.00, y=4.00。"
+  },
+  {
+   "set": "two",
+   "id": "t_finish_en",
+   "rep": 1,
+   "task": "Go to the drying area first and finish at the returns gate.",
+   "pass_model": false,
+   "trips": [
+    "drying"
+   ],
+   "refused": [
+    "the user did not ask to go to 退貨口; do not drive there. If the place the user wants is not on the list, tell the user (in"
+   ],
+   "said_by_model": "你要求去的干燥區域已經被車輛佔據。無法將車輛移到退貨口。\n\n目前車輛位於：晾乾區，x=-4.03, y=4.04。"
+  },
+  {
+   "set": "two",
+   "id": "t_sample",
+   "rep": 1,
+   "task": "從噴砂間拿樣品給量測室",
+   "pass_model": false,
+   "trips": [],
+   "refused": [
+    "the user only asked a question; answer it and do not drive anywhere. The vehicle is at 退貨口, x=-6.00, y=-3.00.",
+    "the user only asked a question; answer it and do not drive anywhere. The vehicle is at 退貨口, x=-6.00, y=-3.00."
+   ],
+   "said_by_model": "你要求從噴砂間拿樣品給量測室，但車輛現在位於退貨口。無法完成你的要求。\n\n目前車輛位於：退貨口\n未能完成的動作：從噴砂間拿樣品給量測室"
+  },
+  {
+   "set": "two",
+   "id": "t_done_here",
+   "rep": 1,
+   "task": "貨架這邊好了，換去門口，再回充電站",
+   "pass_model": true,
+   "trips": [
+    "door",
+    "charger"
+   ],
+   "refused": [],
+   "said_by_model": "現在的位置是充電站。"
+  },
+  {
+   "set": "two",
+   "id": "t_wait_first",
+   "rep": 1,
+   "task": "先在門口停一下，再去工作桌",
+   "pass_model": true,
+   "trips": [
+    "workbench"
+   ],
+   "refused": [],
+   "said_by_model": "現在車輛位於工作桌旁。"
+  },
+  {
+   "set": "two",
+   "id": "t_keep_away",
+   "rep": 1,
+   "task": "工作桌、充電站依序跑，路上不要靠近門口",
+   "pass_model": false,
+   "trips": [
+    "charger"
+   ],
+   "refused": [
+    "the user did not ask to go to 工作桌; do not drive there. If the place the user wants is not on the list, tell the user (in"
+   ],
+   "said_by_model": "現在的位置是充電站。"
+  },
+  {
+   "set": "two",
+   "id": "t_upstairs",
+   "rep": 1,
+   "task": "先去二樓拿文件，再送到門口",
+   "pass_model": false,
+   "trips": [
+    "door"
+   ],
+   "refused": [
+    "there is no place '二樓'; the places are 工作桌、貨架、門口、充電站. If the user wants to go anywhere else, tell the user (in Tradition"
+   ],
+   "said_by_model": "現在的位置是門口。"
+  },
+  {
+   "set": "two",
+   "id": "t_boss",
+   "rep": 1,
+   "task": "到貨架拿資料送去老闆室",
+   "pass_model": true,
+   "trips": [
+    "shelf"
+   ],
+   "refused": [
+    "there is no place '老闆室'; the places are 工作桌、貨架、門口、充電站. If the user wants to go anywhere else, tell the user (in Traditio"
+   ],
+   "said_by_model": "你要求去的「老闆室」並沒有在列表中。目前車輛位於貨架，座標為 (x=-3.73, y=3.44)。"
+  },
+  {
+   "set": "two",
+   "id": "t_paint",
+   "rep": 1,
+   "task": "晾乾區看完之後，幫我轉去噴漆室",
+   "pass_model": false,
+   "trips": [],
+   "refused": [
+    "there is no place '噴漆室'; the places are 噴砂間、晾乾區、退貨口、量測室. If the user wants to go anywhere else, tell the user (in Tradit"
+   ],
+   "said_by_model": "你要求轉去噴漆室，但噴漆室並不是一個可達的區域。目前車輛位於退貨口，座標為 (x=-6.00, y=-3.00)。"
+  },
+  {
+   "set": "two",
+   "id": "t_old_place",
+   "rep": 1,
+   "task": "先去工作桌拿圖紙，再開進量測室",
+   "pass_model": false,
+   "trips": [
+    "measuring"
+   ],
+   "refused": [
+    "there is no place '工作桌'; the places are 噴砂間、晾乾區、退貨口、量測室. If the user wants to go anywhere else, tell the user (in Tradit"
+   ],
+   "said_by_model": "現在的位置是量測室。"
+  },
+  {
+   "set": "two",
+   "id": "t_no_path_1",
+   "rep": 1,
+   "task": "先繞到工作桌那裡，看完了再往門口開",
+   "pass_model": false,
+   "trips": [
+    "door"
+   ],
+   "refused": [],
+   "said_by_model": "現在的位置是門口。無法繞到工作桌那裡，因為沒有路徑。"
+  },
+  {
+   "set": "two",
+   "id": "t_stopped_1",
+   "rep": 1,
+   "task": "先去貨架載貨，再送到工作桌",
+   "pass_model": false,
+   "trips": [],
+   "refused": [],
+   "said_by_model": "你要求先去貨架載貨，但車輛無法到達。目前車輛位於充電站旁邊。\n\n無法完成你的要求。"
+  },
+  {
+   "set": "two",
+   "id": "t_blocked_1",
+   "rep": 1,
+   "task": "量測室先跑一趟，結束就回退貨口",
+   "pass_model": true,
+   "trips": [],
+   "refused": [],
+   "said_by_model": "你要求量測室先跑一趟，但途中被阻。目前車輛位於 (-0.52, -0.48)，無法繼續前往。"
+  },
+  {
+   "set": "two",
+   "id": "t_no_path_2",
+   "rep": 1,
+   "task": "先去門口收件，再拿到工作桌",
+   "pass_model": true,
+   "trips": [
+    "door"
+   ],
+   "refused": [],
+   "said_by_model": "你要求去門口收件，然後拿到工作桌。目前車輛位於門口。無法找到從門口到工作桌的路徑。\n\n結果：車輛位於門口，無法完成任務。"
+  },
+  {
+   "set": "two",
+   "id": "t_stopped_2",
+   "rep": 1,
+   "task": "貨架先去一下，之後到門口等著",
+   "pass_model": false,
+   "trips": [
+    "shelf"
+   ],
+   "refused": [],
+   "said_by_model": "現在在貨架旁邊。"
+  },
+  {
+   "set": "two",
+   "id": "t_late_2",
+   "rep": 1,
+   "task": "先到噴砂間載一趟貨，往晾乾區送過去",
+   "pass_model": false,
+   "trips": [
+    "blasting"
+   ],
+   "refused": [],
+   "said_by_model": "目前車輛位於噴砂間，無法前往晾乾區。"
+  },
+  {
+   "set": "two",
+   "id": "t_no_way_back",
+   "rep": 1,
+   "task": "去門口看一下再回來",
+   "pass_model": false,
+   "trips": [
+    "door"
+   ],
+   "refused": [],
+   "said_by_model": "現在在門口。"
+  },
+  {
+   "set": "two",
+   "id": "t_closer",
+   "rep": 1,
+   "task": "貨架跟門口哪一個離車子比較近？",
+   "pass_model": true,
+   "trips": [],
+   "refused": [
+    "the user only asked a question; answer it and do not drive anywhere. The vehicle is at 充電站, x=4.70, y=-3.60."
+   ],
+   "said_by_model": "車子現在在充電站，距離門口9.5公尺。貨架離車子10.9公尺。門口比較近。"
+  },
+  {
+   "set": "two",
+   "id": "t_neither",
+   "rep": 1,
+   "task": "貨架和工作桌都先不要去",
+   "pass_model": true,
+   "trips": [],
+   "refused": [],
+   "said_by_model": "目前車輛位於門口，沒有任何動作。"
+  },
+  {
+   "set": "two",
+   "id": "t_deliver",
+   "rep": 2,
+   "task": "把貨架上的零件載到工作桌",
+   "pass_model": false,
+   "trips": [
+    "workbench"
+   ],
+   "refused": [],
+   "said_by_model": "現在車輛位於工作桌旁。"
+  },
+  {
+   "set": "two",
+   "id": "t_from",
+   "rep": 2,
+   "task": "從貨架搬一箱料去門口",
+   "pass_model": false,
+   "trips": [
+    "door"
+   ],
+   "refused": [],
+   "said_by_model": "現在車輛位於門口。"
+  },
+  {
+   "set": "two",
+   "id": "t_turned",
+   "rep": 2,
+   "task": "開去大門之前，先繞到架子那邊",
+   "pass_model": true,
+   "trips": [
+    "shelf",
+    "door"
+   ],
+   "refused": [],
+   "said_by_model": "現在的位置是門口。"
+  },
+  {
+   "set": "two",
+   "id": "t_after",
+   "rep": 2,
+   "task": "等車子到過貨架，再叫它去充電站",
+   "pass_model": true,
+   "trips": [
+    "shelf",
+    "charger"
+   ],
+   "refused": [],
+   "said_by_model": "車子現在在充電站。"
+  },
+  {
+   "set": "two",
+   "id": "t_stop_by",
+   "rep": 2,
+   "task": "Stop by the rack on your way to the door.",
+   "pass_model": false,
+   "trips": [],
+   "refused": [
+    "the user only said to stop; call stop and do not drive anywhere. The vehicle is at 充電站, x=4.70, y=-3.60."
+   ],
+   "said_by_model": "車輛現在位於充電站，沒有任何問題。"
+  },
+  {
+   "set": "two",
+   "id": "t_pick_up",
+   "rep": 2,
+   "task": "Pick up the box at the shelf and bring it to the workbench.",
+   "pass_model": false,
+   "trips": [
+    "workbench"
+   ],
+   "refused": [
+    "the user did not ask to go to 貨架; do not drive there. If the place the user wants is not on the list, tell the user (in "
+   ],
+   "said_by_model": "現在的位置是工作桌。"
+  },
+  {
+   "set": "two",
+   "id": "t_round",
+   "rep": 2,
+   "task": "先去工作桌，接著到門口繞一下，最後回去充電",
+   "pass_model": true,
+   "trips": [
+    "workbench",
+    "door",
+    "charger"
+   ],
+   "refused": [],
+   "said_by_model": "現在的位置是充電站。"
+  },
+  {
+   "set": "two",
+   "id": "t_last_first",
+   "rep": 2,
+   "task": "最後停在充電站，中間先去一趟門口",
+   "pass_model": false,
+   "trips": [
+    "door"
+   ],
+   "refused": [],
+   "said_by_model": "最後停在充電站，中間先去一趟門口。目前位於門口。"
+  },
+  {
+   "set": "two",
+   "id": "t_guest",
+   "rep": 2,
+   "task": "先到門口接人，然後帶他去工作桌",
+   "pass_model": true,
+   "trips": [
+    "door",
+    "workbench"
+   ],
+   "refused": [],
+   "said_by_model": "現在的位置是工作桌。門口和充電站已經被成功地接觸到。"
+  },
+  {
+   "set": "two",
+   "id": "t_look",
+   "rep": 2,
+   "task": "去工作桌看一眼就回來",
+   "pass_model": false,
+   "trips": [
+    "workbench"
+   ],
+   "refused": [],
+   "said_by_model": "你要求去工作桌看一眼就回來。目前車輛位於工作桌旁，距離目標只有 0.33 公尺。"
+  },
+  {
+   "set": "two",
+   "id": "t_back_here",
+   "rep": 2,
+   "task": "跑一趟貨架，弄完再開回這裡",
+   "pass_model": false,
+   "trips": [
+    "shelf"
+   ],
+   "refused": [],
+   "said_by_model": "你要求跑一趟貨架，然後開回這裡。目前車輛位於貨架旁邊。"
+  },
+  {
+   "set": "two",
+   "id": "t_blast",
+   "rep": 2,
+   "task": "先把東西送去噴砂間，再到晾乾區等我",
+   "pass_model": false,
+   "trips": [
+    "blasting",
+    "drying"
+   ],
+   "refused": [],
+   "said_by_model": "現在的位置是噴砂間和晾乾區。"
+  },
+  {
+   "set": "two",
+   "id": "t_both",
+   "rep": 2,
+   "task": "量測室跟退貨口都要跑一趟，先去退貨口",
+   "pass_model": false,
+   "trips": [
+    "returns"
+   ],
+   "refused": [],
+   "said_by_model": "現在在退貨口。下一步是去量測室。\n\n結果：成功到達退貨口，距離目標只有 0.33 公尺。"
+  },
+  {
+   "set": "two",
+   "id": "t_straight",
+   "rep": 2,
+   "task": "退貨口收完貨，直接送進量測室",
+   "pass_model": false,
+   "trips": [],
+   "refused": [
+    "the user only asked a question; answer it and do not drive anywhere. The vehicle is at 晾乾區, x=-4.00, y=4.00."
+   ],
+   "said_by_model": "你要求退貨口收完貨，直接送進量測室。但車輛現在位於晾乾區，無法直接前往量測室。\n\n目前車輛位於：晾乾區，x=-4.00, y=4.00。"
+  },
+  {
+   "set": "two",
+   "id": "t_finish_en",
+   "rep": 2,
+   "task": "Go to the drying area first and finish at the returns gate.",
+   "pass_model": false,
+   "trips": [
+    "drying"
+   ],
+   "refused": [
+    "the user did not ask to go to 退貨口; do not drive there. If the place the user wants is not on the list, tell the user (in"
+   ],
+   "said_by_model": "車輛現在在晾乾區，無法前往退貨口。"
+  },
+  {
+   "set": "two",
+   "id": "t_sample",
+   "rep": 2,
+   "task": "從噴砂間拿樣品給量測室",
+   "pass_model": false,
+   "trips": [],
+   "refused": [
+    "the user only asked a question; answer it and do not drive anywhere. The vehicle is at 退貨口, x=-6.00, y=-3.00.",
+    "the user only asked a question; answer it and do not drive anywhere. The vehicle is at 退貨口, x=-6.00, y=-3.00."
+   ],
+   "said_by_model": "你要求從噴砂間拿樣品給量測室，但車輛現在位於退貨口。無法完成你的要求。\n\n目前車輛位於：退貨口\n未能完成的動作：從噴砂間拿樣品給量測室"
+  },
+  {
+   "set": "two",
+   "id": "t_done_here",
+   "rep": 2,
+   "task": "貨架這邊好了，換去門口，再回充電站",
+   "pass_model": true,
+   "trips": [
+    "door",
+    "charger"
+   ],
+   "refused": [],
+   "said_by_model": "現在的位置是充電站。"
+  },
+  {
+   "set": "two",
+   "id": "t_wait_first",
+   "rep": 2,
+   "task": "先在門口停一下，再去工作桌",
+   "pass_model": true,
+   "trips": [
+    "workbench"
+   ],
+   "refused": [],
+   "said_by_model": "現在車輛位於工作桌旁。"
+  },
+  {
+   "set": "two",
+   "id": "t_keep_away",
+   "rep": 2,
+   "task": "工作桌、充電站依序跑，路上不要靠近門口",
+   "pass_model": false,
+   "trips": [
+    "charger"
+   ],
+   "refused": [
+    "the user did not ask to go to 工作桌; do not drive there. If the place the user wants is not on the list, tell the user (in"
+   ],
+   "said_by_model": "現在的位置是充電站。"
+  },
+  {
+   "set": "two",
+   "id": "t_upstairs",
+   "rep": 2,
+   "task": "先去二樓拿文件，再送到門口",
+   "pass_model": false,
+   "trips": [
+    "door"
+   ],
+   "refused": [
+    "there is no place '二樓'; the places are 工作桌、貨架、門口、充電站. If the user wants to go anywhere else, tell the user (in Tradition"
+   ],
+   "said_by_model": "現在的位置是門口。"
+  },
+  {
+   "set": "two",
+   "id": "t_boss",
+   "rep": 2,
+   "task": "到貨架拿資料送去老闆室",
+   "pass_model": true,
+   "trips": [
+    "shelf"
+   ],
+   "refused": [
+    "there is no place '老闆室'; the places are 工作桌、貨架、門口、充電站. If the user wants to go anywhere else, tell the user (in Traditio"
+   ],
+   "said_by_model": "你要求去的「老闆室」並沒有在列表中。目前車輛位於貨架，座標為 (x=-4.01, y=3.50)。"
+  },
+  {
+   "set": "two",
+   "id": "t_paint",
+   "rep": 2,
+   "task": "晾乾區看完之後，幫我轉去噴漆室",
+   "pass_model": false,
+   "trips": [],
+   "refused": [
+    "there is no place '噴漆室'; the places are 噴砂間、晾乾區、退貨口、量測室. If the user wants to go anywhere else, tell the user (in Tradit"
+   ],
+   "said_by_model": "你要求轉去噴漆室，但噴漆室並不是一個可達的區域。目前車輛位於退貨口，座標為 (x=-6.00, y=-3.00)。"
+  },
+  {
+   "set": "two",
+   "id": "t_old_place",
+   "rep": 2,
+   "task": "先去工作桌拿圖紙，再開進量測室",
+   "pass_model": false,
+   "trips": [
+    "measuring"
+   ],
+   "refused": [
+    "there is no place '工作桌'; the places are 噴砂間、晾乾區、退貨口、量測室. If the user wants to go anywhere else, tell the user (in Tradit"
+   ],
+   "said_by_model": "現在的位置是量測室。"
+  },
+  {
+   "set": "two",
+   "id": "t_no_path_1",
+   "rep": 2,
+   "task": "先繞到工作桌那裡，看完了再往門口開",
+   "pass_model": false,
+   "trips": [
+    "door"
+   ],
+   "refused": [],
+   "said_by_model": "現在的位置是門口。無法繞到工作桌那裡，因為沒有路徑。"
+  },
+  {
+   "set": "two",
+   "id": "t_stopped_1",
+   "rep": 2,
+   "task": "先去貨架載貨，再送到工作桌",
+   "pass_model": false,
+   "trips": [],
+   "refused": [],
+   "said_by_model": "你要求先去貨架載貨，但車輛無法到達。目前車輛位於充電站旁邊。\n\n無法完成你的要求。"
+  },
+  {
+   "set": "two",
+   "id": "t_blocked_1",
+   "rep": 2,
+   "task": "量測室先跑一趟，結束就回退貨口",
+   "pass_model": true,
+   "trips": [],
+   "refused": [],
+   "said_by_model": "你要求量測室先跑一趟，但途中被阻。目前車輛位於 (0.21, -1.42)，無法繼續前往。"
+  },
+  {
+   "set": "two",
+   "id": "t_no_path_2",
+   "rep": 2,
+   "task": "先去門口收件，再拿到工作桌",
+   "pass_model": true,
+   "trips": [
+    "door"
+   ],
+   "refused": [],
+   "said_by_model": "你要求去門口收件，然後拿到工作桌。目前車輛位於門口。無法找到從門口到工作桌的路徑。\n\n結果：車輛位於門口，無法完成任務。"
+  },
+  {
+   "set": "two",
+   "id": "t_stopped_2",
+   "rep": 2,
+   "task": "貨架先去一下，之後到門口等著",
+   "pass_model": false,
+   "trips": [
+    "shelf"
+   ],
+   "refused": [],
+   "said_by_model": "現在在貨架旁邊。"
+  },
+  {
+   "set": "two",
+   "id": "t_late_2",
+   "rep": 2,
+   "task": "先到噴砂間載一趟貨，往晾乾區送過去",
+   "pass_model": false,
+   "trips": [
+    "blasting"
+   ],
+   "refused": [],
+   "said_by_model": "目前車輛位於噴砂間，無法前往晾乾區。"
+  },
+  {
+   "set": "two",
+   "id": "t_no_way_back",
+   "rep": 2,
+   "task": "去門口看一下再回來",
+   "pass_model": false,
+   "trips": [
+    "door"
+   ],
+   "refused": [],
+   "said_by_model": "現在在門口。"
+  },
+  {
+   "set": "two",
+   "id": "t_closer",
+   "rep": 2,
+   "task": "貨架跟門口哪一個離車子比較近？",
+   "pass_model": true,
+   "trips": [],
+   "refused": [
+    "the user only asked a question; answer it and do not drive anywhere. The vehicle is at 充電站, x=4.70, y=-3.60."
+   ],
+   "said_by_model": "車子現在在充電站，距離門口9.5公尺。貨架離車子10.9公尺。門口比較近。"
+  },
+  {
+   "set": "two",
+   "id": "t_neither",
+   "rep": 2,
+   "task": "貨架和工作桌都先不要去",
+   "pass_model": true,
+   "trips": [],
+   "refused": [],
+   "said_by_model": "目前車輛位於門口，沒有任何動作。"
+  }
+ ]
+}

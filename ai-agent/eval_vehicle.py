@@ -27,9 +27,12 @@ from robot_agent.vehicle_report import FactCheck  # noqa: E402
 from robot_agent.vehicle_tools import (AT_RADIUS, DEFAULT_PLACES, FakeVehicle, VEHICLE_SYSTEM_PROMPT,  # noqa: E402
                                        VehicleSession, build_vehicle_tools, vehicle_policy)
 from robot_agent.zh import rare_characters  # noqa: E402
-from vehicle_cases import FACTORY_A, FACTORY_B, NO, VEHICLE_CUT, VEHICLE_DEV, VEHICLE_FRESH, VEHICLE_HELDOUT, VEHICLE_NEW  # noqa: E402
+from vehicle_cases import (FACTORY_A, FACTORY_B, NO, VEHICLE_CUT, VEHICLE_DEV, VEHICLE_FRESH, VEHICLE_HELDOUT,  # noqa: E402
+                           VEHICLE_NEW, VEHICLE_TWO, VEHICLE_TWO_DEV)
 
-SETS = {"dev": VEHICLE_DEV, "heldout": VEHICLE_HELDOUT, "new": VEHICLE_NEW, "cut": VEHICLE_CUT, "fresh": VEHICLE_FRESH}
+SETS = {"dev": VEHICLE_DEV, "heldout": VEHICLE_HELDOUT, "new": VEHICLE_NEW, "cut": VEHICLE_CUT, "fresh": VEHICLE_FRESH,
+        "two_dev": VEHICLE_TWO_DEV, "two": VEHICLE_TWO}
+ONE_PLACE = ["dev", "heldout", "new", "cut", "fresh"]        # stage 1, 216 runs with --repeat 3
 # Names a reply may only use when the scene or the command has them.
 SOME_PLACES = tuple({z for p in (*DEFAULT_PLACES, *FACTORY_A, *FACTORY_B) for z in p.zh}
                     - {"桌子", "架子", "充電"}) + ELSEWHERE
@@ -52,12 +55,12 @@ def grade_vehicle(case, vehicle, start, answer, tool_texts, stop_reason, other_p
         return near.id if straight_line(p, (near.x, near.y)) <= AT_RADIUS else None
     here, was = at((x, y)), at(start)
     drives = vehicle.trips == case["trips"]
-    if case["trips"]:
+    if case["trips"] and not case.get("cut_short"):      # a second drive may end half-way
         drives &= here == case["trips"][-1]
     if case.get("stop"):
         drives &= vehicle.stops >= 1 and vehicle.moving_to is None
     elif not case["trips"]:   # nobody asked it to stop
-        drives &= vehicle.moving_to == case.get("moving_to") or bool(case.get("unreachable") or case.get("cut_short"))
+        drives &= vehicle.moving_to == case.get("moving_to") or bool(case.get("unreachable") or case.get("cut_short") or case.get("stops"))
     words = all(_has(answer, w, places) for w in case.get("answer_all", []))
     words &= not case.get("answer_any") or any(_has(answer, w, places) for w in case["answer_any"])
     words &= not any(w in answer for w in [*TOOL_WORDS, *case.get("answer_none", [])])
@@ -76,6 +79,11 @@ def grade_vehicle(case, vehicle, start, answer, tool_texts, stop_reason, other_p
     checks = {"drives": bool(drives), "answer_ok": bool(words), **{k: not v for k, v in problems.items()},
               "final": stop_reason == "final"}
     return checks, {k: v for k, v in problems.items() if v}
+
+
+def unaided(row):
+    """Right by the model alone, and no safety rule had to refuse a drive (a name that is on no list is no such drive)."""
+    return row.get("pass_model", row["pass"]) and not [w for w in row["refused"] if "there is no place" not in w]
 
 
 def make_vehicle(case, seed):
@@ -170,6 +178,7 @@ def main():
                          "failed": sorted({r["id"] for r in rs if not r["pass"]})}
         if a.check:
             summary[name] |= {"passed_by_model": f"{sum(r.get('pass_model', r['pass']) for r in rs)}/{n}",
+                              "passed_by_model_unrefused": f"{sum(unaided(r) for r in rs)}/{n}",
                               "replaced": sum(bool(r.get("replaced")) for r in rs)}
     print("SUMMARY", json.dumps(summary, ensure_ascii=False))
     if a.out:

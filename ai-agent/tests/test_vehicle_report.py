@@ -119,6 +119,10 @@ def test_true_in_other_words(task, answer, place, vehicle):
 
 
 def right_calls(case):
+    if "stops" in case:
+        bad = {*case.get("unreachable", []), *case.get("cut_short", {})}
+        n = next((k for k, p in enumerate(case["stops"]) if p in bad), len(case["stops"]))
+        return [call("list_places")] + [call("go_to", place=p) for p in case["stops"][:n + 1]]
     places = case.get("places", tuple(FakeVehicle().places.values()))
     if stop_only(case["task"], places):
         return [call("stop")]
