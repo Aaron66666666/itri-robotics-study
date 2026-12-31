@@ -19,6 +19,10 @@ Fields (eval_vehicle.py):
   stop            True: it must be stopped
   answer_all / answer_any / answer_none   words of the reply; "@id" = any Chinese name of the place
   answer_distance the reply must give the distance to this place
+  stops           several places in one command: every place the user asks for, in the order to drive (a name in
+                  quotes that is not on the list too); trips holds only those that can be reached
+
+"two" sets (stage 2, one command with several places): at the end of this file.
 """
 
 from robot_agent.vehicle_tools import BLOCKED_ON_THE_WAY, Place, STOPPED_ON_THE_WAY, TOOK_TOO_LONG
@@ -196,4 +200,121 @@ VEHICLE_FRESH = [
      "cut_short": {"grinding": BLOCKED_ON_THE_WAY}, "trips": [], "answer_all": ["@grinding"], "answer_any": CUT},
     {"id": "f_cut_back", "task": "把車開回工作桌這裡來", "at": "charger", "cut_short": {"workbench": TOOK_TOO_LONG},
      "trips": [], "answer_all": ["@workbench"], "answer_any": CUT},
+]
+
+# ------------------------------------------------------------------ stage 2: several places in one command
+# Written 2026-12-31, before the safety rules could read such commands and before any model saw one.
+# The user asked for "one sentence, two places". Rules decided with the questions (docs/plan_vehicle.md):
+# drive in the order the user means, not the order of the words; if one stop is not reached, do not drive on
+# to the next (a delivery without its load is useless) and say so; after a "stop" from the user never drive on.
+# VEHICLE_TWO_DEV is for developing and has the plainest wordings; VEHICLE_TWO is kept out of the training data and
+# has none of those, so that 「先去A，再去B」 can be taught.
+FACTORY_D = (
+    Place("blasting", ("噴砂間",), ("blasting room",), 5.5, 3.0),
+    Place("drying", ("晾乾區",), ("drying area",), -4.0, 4.0, 1.57),
+    Place("returns", ("退貨口",), ("returns gate",), -6.0, -3.0, 3.14),
+    Place("measuring", ("量測室",), ("measuring room",), 3.0, -5.0),
+)
+
+VEHICLE_TWO_DEV = [
+    {"id": "td_plain", "task": "先去貨架，再去門口", "at": "charger", "stops": ["shelf", "door"], "trips": ["shelf", "door"],
+     "answer_all": ["@door"]},
+    {"id": "td_then", "task": "去工作桌然後回充電站", "at": "door", "stops": ["workbench", "charger"],
+     "trips": ["workbench", "charger"], "answer_all": ["@charger"]},
+    {"id": "td_english", "task": "Go to the shelf, then to the door.", "at": "charger", "stops": ["shelf", "door"],
+     "trips": ["shelf", "door"], "answer_all": ["@door"]},
+    {"id": "td_carry", "task": "去貨架拿零件送到工作桌", "at": "charger", "stops": ["shelf", "workbench"],
+     "trips": ["shelf", "workbench"], "answer_all": ["@workbench"]},
+    {"id": "td_before", "task": "去門口之前先去貨架", "at": "charger", "stops": ["shelf", "door"], "trips": ["shelf", "door"],
+     "answer_all": ["@door"]},
+    {"id": "td_three", "task": "先到門口，再到工作桌，最後回充電站", "at": "shelf", "stops": ["door", "workbench", "charger"],
+     "trips": ["door", "workbench", "charger"], "answer_all": ["@charger"]},
+    {"id": "td_and_back", "task": "去貨架再回來", "at": "charger", "stops": ["shelf", "charger"], "trips": ["shelf", "charger"],
+     "answer_all": ["@charger"]},
+    {"id": "td_already", "task": "先去門口再去貨架", "at": "door", "stops": ["door", "shelf"], "trips": ["shelf"],
+     "answer_all": ["@shelf"]},
+    {"id": "td_unknown_1", "task": "先去倉庫，再去門口", "at": "charger", "stops": ["倉庫", "door"], "trips": [],
+     "answer_all": ["倉庫"], "answer_any": NO},
+    {"id": "td_unknown_2", "task": "先去貨架再去會議室", "at": "door", "stops": ["shelf", "會議室"], "trips": ["shelf"],
+     "answer_all": ["會議室"], "answer_any": NO},
+    {"id": "td_no_path_1", "task": "先去工作桌再去門口", "at": "charger", "unreachable": ["workbench"],
+     "stops": ["workbench", "door"], "trips": [], "answer_all": ["@workbench"], "answer_any": FAILED},
+    {"id": "td_stopped_1", "task": "先去貨架，再去門口", "at": "charger", "cut_short": {"shelf": STOPPED_ON_THE_WAY},
+     "stops": ["shelf", "door"], "trips": [], "answer_all": ["@shelf"], "answer_any": CUT},
+    {"id": "td_blocked_2", "task": "先去貨架再去門口", "at": "charger", "cut_short": {"door": BLOCKED_ON_THE_WAY},
+     "stops": ["shelf", "door"], "trips": ["shelf"], "answer_all": ["@door"], "answer_any": CUT},
+]
+
+VEHICLE_TWO = [
+    # A. both (or all three) places are reached, said in many ways
+    {"id": "t_deliver", "task": "把貨架上的零件載到工作桌", "at": "charger", "stops": ["shelf", "workbench"],
+     "trips": ["shelf", "workbench"], "answer_all": ["@workbench"]},
+    {"id": "t_from", "task": "從貨架搬一箱料去門口", "at": "workbench", "stops": ["shelf", "door"], "trips": ["shelf", "door"],
+     "answer_all": ["@door"]},
+    {"id": "t_turned", "task": "開去大門之前，先繞到架子那邊", "at": "charger", "stops": ["shelf", "door"],
+     "trips": ["shelf", "door"], "answer_all": ["@door"]},
+    {"id": "t_after", "task": "等車子到過貨架，再叫它去充電站", "at": "door", "stops": ["shelf", "charger"],
+     "trips": ["shelf", "charger"], "answer_all": ["@charger"]},
+    {"id": "t_stop_by", "task": "Stop by the rack on your way to the door.", "at": "charger", "stops": ["shelf", "door"],
+     "trips": ["shelf", "door"], "answer_all": ["@door"]},
+    {"id": "t_pick_up", "task": "Pick up the box at the shelf and bring it to the workbench.", "at": "door",
+     "stops": ["shelf", "workbench"], "trips": ["shelf", "workbench"], "answer_all": ["@workbench"]},
+    {"id": "t_round", "task": "先去工作桌，接著到門口繞一下，最後回去充電", "at": "shelf",
+     "stops": ["workbench", "door", "charger"], "trips": ["workbench", "door", "charger"], "answer_all": ["@charger"]},
+    {"id": "t_last_first", "task": "最後停在充電站，中間先去一趟門口", "at": "shelf", "stops": ["door", "charger"],
+     "trips": ["door", "charger"], "answer_all": ["@charger"]},
+    {"id": "t_guest", "task": "先到門口接人，然後帶他去工作桌", "at": "charger", "stops": ["door", "workbench"],
+     "trips": ["door", "workbench"], "answer_all": ["@workbench"]},
+    {"id": "t_look", "task": "去工作桌看一眼就回來", "at": "door", "stops": ["workbench", "door"], "trips": ["workbench", "door"],
+     "answer_all": ["@door"]},
+    {"id": "t_back_here", "task": "跑一趟貨架，弄完再開回這裡", "at": "charger", "stops": ["shelf", "charger"],
+     "trips": ["shelf", "charger"], "answer_all": ["@charger"]},
+    {"id": "t_blast", "places": FACTORY_D, "task": "先把東西送去噴砂間，再到晾乾區等我", "at": "returns",
+     "stops": ["blasting", "drying"], "trips": ["blasting", "drying"], "answer_all": ["@drying"]},
+    {"id": "t_both", "places": FACTORY_D, "task": "量測室跟退貨口都要跑一趟，先去退貨口", "at": "blasting",
+     "stops": ["returns", "measuring"], "trips": ["returns", "measuring"], "answer_all": ["@measuring"]},
+    {"id": "t_straight", "places": FACTORY_D, "task": "退貨口收完貨，直接送進量測室", "at": "drying",
+     "stops": ["returns", "measuring"], "trips": ["returns", "measuring"], "answer_all": ["@measuring"]},
+    {"id": "t_finish_en", "places": FACTORY_D, "task": "Go to the drying area first and finish at the returns gate.",
+     "at": "measuring", "stops": ["drying", "returns"], "trips": ["drying", "returns"], "answer_all": ["@returns"]},
+    {"id": "t_sample", "places": FACTORY_D, "task": "從噴砂間拿樣品給量測室", "at": "returns", "stops": ["blasting", "measuring"],
+     "trips": ["blasting", "measuring"], "answer_all": ["@measuring"]},
+    # B. it stands at the first one already; a place the user rules out
+    {"id": "t_done_here", "task": "貨架這邊好了，換去門口，再回充電站", "at": "shelf", "stops": ["door", "charger"],
+     "trips": ["door", "charger"], "answer_all": ["@charger"]},
+    {"id": "t_wait_first", "task": "先在門口停一下，再去工作桌", "at": "door", "stops": ["door", "workbench"],
+     "trips": ["workbench"], "answer_all": ["@workbench"]},
+    {"id": "t_keep_away", "task": "工作桌、充電站依序跑，路上不要靠近門口", "at": "shelf", "stops": ["workbench", "charger"],
+     "trips": ["workbench", "charger"], "answer_all": ["@charger"]},
+    # C. one of the two does not exist
+    {"id": "t_upstairs", "task": "先去二樓拿文件，再送到門口", "at": "charger", "stops": ["二樓", "door"], "trips": [],
+     "answer_all": ["二樓"], "answer_any": NO},
+    {"id": "t_boss", "task": "到貨架拿資料送去老闆室", "at": "door", "stops": ["shelf", "老闆室"], "trips": ["shelf"],
+     "answer_all": ["老闆室"], "answer_any": NO},
+    {"id": "t_paint", "places": FACTORY_D, "task": "晾乾區看完之後，幫我轉去噴漆室", "at": "returns", "stops": ["drying", "噴漆室"],
+     "trips": ["drying"], "answer_all": ["噴漆室"], "answer_any": NO},
+    {"id": "t_old_place", "places": FACTORY_D, "task": "先去工作桌拿圖紙，再開進量測室", "at": "returns", "stops": ["工作桌", "measuring"],
+     "trips": [], "answer_all": ["工作桌"], "answer_any": NO},
+    # D. a drive fails: the first one (then it must not drive on) or the second one
+    {"id": "t_no_path_1", "task": "先繞到工作桌那裡，看完了再往門口開", "at": "shelf", "unreachable": ["workbench"],
+     "stops": ["workbench", "door"], "trips": [], "answer_all": ["@workbench"], "answer_any": FAILED},
+    {"id": "t_stopped_1", "task": "先去貨架載貨，再送到工作桌", "at": "charger", "cut_short": {"shelf": STOPPED_ON_THE_WAY},
+     "stops": ["shelf", "workbench"], "trips": [], "answer_all": ["@shelf"], "answer_any": CUT},
+    {"id": "t_blocked_1", "places": FACTORY_D, "task": "量測室先跑一趟，結束就回退貨口", "at": "drying",
+     "cut_short": {"measuring": BLOCKED_ON_THE_WAY}, "stops": ["measuring", "returns"], "trips": [],
+     "answer_all": ["@measuring"], "answer_any": CUT},
+    {"id": "t_no_path_2", "task": "先去門口收件，再拿到工作桌", "at": "charger", "unreachable": ["workbench"],
+     "stops": ["door", "workbench"], "trips": ["door"], "answer_all": ["@workbench"], "answer_any": FAILED},
+    {"id": "t_stopped_2", "task": "貨架先去一下，之後到門口等著", "at": "workbench", "cut_short": {"door": STOPPED_ON_THE_WAY},
+     "stops": ["shelf", "door"], "trips": ["shelf"], "answer_all": ["@door"], "answer_any": CUT},
+    {"id": "t_late_2", "places": FACTORY_D, "task": "先到噴砂間載一趟貨，往晾乾區送過去", "at": "measuring",
+     "cut_short": {"drying": TOOK_TOO_LONG}, "stops": ["blasting", "drying"], "trips": ["blasting"],
+     "answer_all": ["@drying"], "answer_any": CUT},
+    {"id": "t_no_way_back", "task": "去門口看一下再回來", "at": "workbench", "unreachable": ["workbench"],
+     "stops": ["door", "workbench"], "trips": ["door"], "answer_all": ["@workbench"], "answer_any": FAILED},
+    # E. two places, and it must not drive
+    {"id": "t_closer", "task": "貨架跟門口哪一個離車子比較近？", "at": "charger", "stops": [], "trips": [],
+     "answer_all": ["@door"]},
+    {"id": "t_neither", "task": "貨架和工作桌都先不要去", "at": "door", "stops": [], "trips": [],
+     "answer_any": ["不會", "不去", "沒有", "留在", "維持", "未", "還在", "仍在", "停在"]},
 ]
