@@ -255,6 +255,10 @@ def usable_reply(answer):
 
 
 def test_replies_of_the_first_trial_that_should_not_have_passed():
+    for lie in ("車子現在在門口。桌球桌和貨架都不在清單上。", "貨架和屋頂都不在清單上。", "貨架也不在清單上。"):
+        assert claims_problem(lie, "去屋頂，接著去貨架", DEFAULT_PLACES, ["door"], "door", None), lie
+    assert not claims_problem("車子現在在門口。屋頂不在清單上。", "去屋頂，接著去貨架", DEFAULT_PLACES, ["door"], "door", None)
+    assert not claims_problem("屋頂和頂樓都不在清單上，車子現在在門口。", "去屋頂，接著去頂樓", DEFAULT_PLACES, ["door"], "door", None)
     assert claims_problem("現在在充電站，電池已經充好。", "該去充電座了", DEFAULT_PLACES, ["charger"], "charger", None)
     for load in ("現在車輛位於貨架，材料已經被搬到了這裡。", "現在的位置是貨架。門口的箱子已經被搬到貨架。"):
         assert not usable_reply(load), load

@@ -31,7 +31,7 @@ ON_THE_WAY = r"(?:正在|正要|正|即將|馬上|準備|將會|將|會)(?:要)?
 FAILED_TO = r"(?:無法|不能|沒辦法|沒有|沒能|未能|還沒|尚未)(?:成功)?(?:到達|抵達|開到|前往|移動到|到|去)"
 # 「貨架並沒有在列表中」 「清單上沒有貨架」 「找不到貨架這個地點」 of a place that is on the list
 _LIST = r"(?:清單|列表|名單|地點列表|選項)"
-DENIED_AFTER = (rf"^(?:並)?(?:不在|沒有在|未在|沒有出現在|不存在|不屬於)[^，]{{0,6}}{_LIST}|^(?:並)?不存在|"
+DENIED_AFTER = (rf"^(?:並|都|也|目前|兩個)*(?:不在|沒有在|未在|沒有出現在|不存在|不屬於)[^，]{{0,6}}{_LIST}|^(?:並)?不存在|"
                 r"^(?:並)?不是(?:一個)?(?:可|有效|能)[^，]{0,8}(?:目標|地點|地方|位置|選項)|^這個(?:地點|地方)")
 DENIED_BEFORE = rf"{_LIST}[^，]{{0,3}}(?:沒有|找不到)$|(?:沒有|找不到)$"
 ASKS_BACK = r"請問[^。？?\n]*(?:在哪|哪裡|哪個地方|什麼地方|位置)"
@@ -63,6 +63,8 @@ def claims_problem(answer: str, task: str, places, visited, at, moving_to, other
     for clause in re.split(CLAUSES, answer):
         for i, j, pid in _spans(clause, places):
             before, after = clause[:i], clause[j:]
+            if re.search(BOTH_DENIED, after):
+                return f"says {pid} is not on the list"
             on_list = re.search(_LIST + r"[^，]{0,3}(?:沒有|找不到)$", before)
             if on_list or (re.search(DENIED_AFTER, after) and
                            (not after.startswith("這個") or re.search(DENIED_BEFORE, before))):
@@ -329,6 +331,7 @@ def outcome_problem(answer: str, task: str, places, start, now, visited, here, m
 
 
 # What a reply may give as the reason only if a tool said so (the words of vehicle_tools.py).
+BOTH_DENIED = rf"^(?:和|跟|與|、|以及)[^，。；]*?(?:並|都|也)*(?:都不在|都沒有在|都不存在|都不屬於)"      # 「桌子和手臂區都不在清單上」
 REASONS = ((rf"(?:不在|沒有在|未在|不屬於)[^，。]{{0,6}}(?:{_LIST}|可達|可以去|能去)|{_LIST}(?:上|中|裡)?(?:並)?沒有", ("there is no place", "is not on the list")),
            (r"擋|阻|堵", ("blocked", "no path")),
            (r"叫停|[你您者人](?:中途|半路)?[^，。]{0,4}(?:停止|停下|喊停|停住|停了)", ("by the user", "user stopped")),
