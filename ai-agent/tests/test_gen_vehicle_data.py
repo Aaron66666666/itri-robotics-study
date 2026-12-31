@@ -328,6 +328,14 @@ def test_a_translated_passive_is_not_kept():
     assert not run(c, ScriptedModel([*drives, Message("assistant", said.content.rstrip("。") + f"，{there}沒有被開到。")]), 3)["keep"]
 
 
+def test_a_question_about_two_places_is_answered_without_driving():
+    c = next(c for c in MANY if c["category"] == "two_ask" and "answer_distance" not in c)
+    near = next(p for p in c["places"] if "@" + p.id in c["answer_all"])
+    look, drive = (Message("assistant", tool_calls=[ToolCall(n, n, a)]) for n, a in (("list_places", {}), ("go_to", {"place": near.zh[0]})))
+    r = run(c, ScriptedModel([look, drive, Message("assistant", f"{near.zh[0]}比較近。")]), 3)
+    assert r["keep"] and "go_to" not in str(r["messages"][2:]), (r["grade"], r["problems"], r["flags"])
+
+
 def test_the_distance_of_two_places_needs_both_numbers():
     c = next(c for c in MANY if c["category"] == "two_ask" and "answer_distance" in c)
     a, b = (next(p for p in c["places"] if p.id == i) for i in c["answer_distance"])

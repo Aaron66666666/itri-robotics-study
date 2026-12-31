@@ -464,7 +464,7 @@ def hint(case):
     return HINT + "，再到".join(names) + "。" + back + "一站一站用 go_to 開，中間不要用別的工具。" + end + "不要列點。）"
 
 
-TRANSLATED = r"被(?:車輛|車子|車|我)?(?:成功)?地?(?:開到|開往|前往|達到|到達|抵達|駛往|駛到|送到|訪問|去過)|(?:被|已經|已)[^，。]{0,3}[佔占](?:據|用|領)"       # no Chinese sentence, or made up
+TRANSLATED = r"被(?:車輛|車子|車|我)?(?:成功)?地?(?:開到|開往|前往|達到|到達|抵達|駛往|駛到|送到|訪問|去過)|之間的距離分別|(?:被|已經|已)[^，。]{0,3}[佔占](?:據|用|領)"       # no Chinese sentence, or made up
 TOLD_WORDS = r"依序|一站一站|白話|列點|這時|（"        # a reply that quotes the hint
 
 
@@ -498,6 +498,8 @@ def tidy(case, messages):
     if set(calls) - {"list_places", "go_to", "stop"}:       # 「fetch」, 「pick_up」
         return False
     if "stops" in case and not tried(case, messages):
+        return False
+    if case["category"] == "two_ask" and mistake_turns(messages):       # 12 of the first 15 wanted to drive before answering
         return False
     # a refused drive could be masked, as in the other kinds, but here ending at once is what has to be learned
     return "stops" not in case or (calls.count("go_to") <= len(case["stops"]) and not mistake_turns(messages))
@@ -575,7 +577,7 @@ def run(case, model, seed, told=False):
                  said=case["task"] + "\n" + hint(case) if told and hint(case) else None)
     r["transcript"][1]["content"] = case["task"]
     shortened = False
-    if "stops" in case and r["pass"]:
+    if ("stops" in case or case["category"] == "two_ask") and r["pass"]:
         shorter = without_needless_steps(r["transcript"])
         shortened = [m.get("tool_calls") for m in shorter] != [m.get("tool_calls") for m in r["transcript"]]
         if shortened:       # the grade holds (nothing had changed), if the reply uses no number that only a left-out call gave
