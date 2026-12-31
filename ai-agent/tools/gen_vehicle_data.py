@@ -308,19 +308,21 @@ def c_low_battery(rng, s):
 THEN = ("{pre}先去{a}，再去{b}{post}", "{pre}先到{a}，然後去{b}{post}", "{pre}去{a}，接著去{b}{post}", "{pre}去{a}和{b}{post}", "{pre}先去{a}再去{b}",
         "{pre}去{a}，再到{b}{post}", "先開到{a}，再開到{b}", "{pre}跑一趟{a}，再跑一趟{b}", "{a}和{b}都去一下", "{pre}去{a}、{b}", "先{a}，再{b}",
         "我要先去{a}，再去{b}", "可以先去{a}再去{b}嗎？", "{pre}去{a}一下，然後開到{b}停著", "去{a}繞一下，再回{b}", "去{a}，之後到{b}{post}",
-        "先把車開到{a}，等一下再開到{b}", "{pre}先去{a}看看，再去{b}")
+        "先把車開到{a}，等一下再開到{b}", "{pre}先去{a}看看，再去{b}", "第一站{a}，第二站{b}", "{pre}到{a}停一下，再往{b}開", "{pre}去{a}，忙完去{b}{post}")
 ORDER = ("{pre}去{b}之前先去{a}{post}", "去{b}前先到{a}", "{b}最後再去，先去{a}", "要去{b}，但是先去{a}", "去{b}的路上順便去{a}", "{b}和{a}都要去，先去{a}",
          "{a}和{b}都要去，先去{a}", "最後到{b}，先去{a}", "去{b}，但要先經過{a}", "{pre}去{b}以前，先開到{a}")
 CARRY = ("{pre}去{a}拿東西送到{b}", "{pre}把{a}的箱子搬到{b}{post}", "{pre}把{a}的貨載到{b}", "從{a}載貨到{b}", "{pre}從{a}拿文件到{b}", "去{a}載貨，送去{b}",
          "{pre}到{a}接人，再送他到{b}", "{pre}把{a}的工具拿去{b}{post}", "去{a}裝貨，裝完開到{b}", "從{a}送一箱零件到{b}", "{pre}去{a}搬材料到{b}")
 AND_BACK = ("{pre}去{a}再回來", "{pre}去{a}一下，然後回來", "去{a}，再回到這裡", "開到{a}再開回來", "去{a}拿東西，拿完回來", "先去{a}，再回原位", "去{a}繞一圈再回來",
             "到{a}一趟，結束後回到原來的地方", "{pre}去{a}，等一下再回這裡", "去{a}送個東西就回來", "Go to the {ea} and come back.",
-            "Drive to the {ea}, then return here.", "{pre}跑一趟{a}，然後回來{post}")
+            "Drive to the {ea}, then return here.", "{pre}跑一趟{a}，然後回來{post}", "{pre}來回一趟{a}{post}", "去{a}之後請回到出發點",
+            "開去{a}看一下再開回來這邊", "把這個送到{a}，然後回出發的地方", "{pre}去{a}一下，馬上回來", "開到{a}再回起點", "Make a round trip to the {ea}.",
+            "Take this to the {ea} and come back here.")
 THEN_EN = ("Go to the {ea}, then the {eb}.", "First go to the {ea}, then to the {eb}.", "Take the box from the {ea} to the {eb}.",
            "Go to the {eb}, but stop at the {ea} first.", "Drive to the {ea} and then to the {eb}, please.",
            "Bring the parts from the {ea} to the {eb}.", "Visit the {ea} and the {eb}.", "Before you go to the {eb}, go to the {ea}.")
 THREE = ("{pre}先去{a}，再去{b}，最後去{c}", "{pre}去{a}、{b}和{c}", "{a}、{b}、{c}都去一趟", "先去{a}，然後{b}，最後回{c}", "{pre}去{a}，再去{b}，再去{c}{post}",
-         "先到{a}，接著到{b}，然後停在{c}", "Go to the {ea}, the {eb} and the {ec}.")
+         "先到{a}，接著到{b}，然後停在{c}", "Go to the {ea}, the {eb} and the {ec}.", "第一站{a}，第二站{b}，第三站{c}", "{pre}去{a}載貨，送到{b}，再開到{c}")
 SEVERAL = ("two", "two_order", "two_carry", "two_back", "two_english", "three", "two_already", "two_unknown", "two_fails")
 TEXTS = {"two": THEN, "two_order": ORDER, "two_carry": CARRY, "two_english": THEN_EN, "three": THREE}
 

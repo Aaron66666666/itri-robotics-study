@@ -194,10 +194,10 @@ class VehicleSession:
 
 
 CLAUSE = r"[，。,.;；、！!？?\n]|然後|接著|(?<!最後)再|\bbut\b|\bthen\b|\band\b"
-GO = (r"去|到|開|回|前往|移動|走|跑|巡|折返|返回|換(?!電)|經過|停在|停靠|靠近|過來|該充電|先充電|在.{1,8}等|需要(?:一台|這台|那台)?車|"
-      r"\bneed (?:the|a|this) (?:car|vehicle|robot|cart)\b|\b(?:go|going|run|drive|move|head|return|park|come|get|take|bring|"
+GO = (r"去|到|開|回|前往|移動|走|跑|巡|折返|返回|第[一二三四五]站|換(?!電)|經過|停在|停靠|靠近|過來|該充電|先充電|在.{1,8}等|需要(?:一台|這台|那台)?車|"
+      r"\bneed (?:the|a|this) (?:car|vehicle|robot|cart)\b|\bround trip\b|\b(?:go|going|run|drive|move|head|return|park|come|get|take|bring|"
       r"(?:stop|swing|drop) (?:at|by)|pick up|visit|collect|fetch|deliver|finish|end)\b|在.{1,8}停|送(?:進|往)|運往|給.{1,8}")
-QUESTION = (r"多遠|多久|多少|幾公尺|距離|在哪|哪[裡些個幾一]|什麼地方|叫(?:做)?什麼|是不是|到.{0,8}了(?:嗎|沒)|在.{1,8}嗎|"
+QUESTION = (r"多遠|比較近的是|多久|多少|幾公尺|距離|在哪|哪[裡些個幾一]|什麼地方|叫(?:做)?什麼|是不是|到.{0,8}了(?:嗎|沒)|在.{1,8}嗎|"
             r"\b(?:how far|how long|where|which|what)\b|^\s*(?:is|are|was|did|has)\b")
 # 「可不可以」「要不要」 ask for something; 「不可以」「不要」 rule it out.
 NOT = (r"(?<!要)不要|不准|(?<!可)不可以|(?<!想)不想|(?<!用)不用|不需要|(?<!去)不去|不是|(?<!特)別(?![的人])|避開|繞開|不經過|"
@@ -217,9 +217,10 @@ THE_VEHICLE = r"(?:把|將|讓|叫)?(?:這[台輛])?車[子輛]?$"         # 「
 # 「退貨口收完貨，直接送去…」 is a stop; 「貨架的東西拿完了」 tells what is done already.
 WORK_THERE = r"(?:收|拿|裝|載|搬|領|取|看|弄|跑|卸|巡)完(?!了)"
 BESIDE_NEXT = r"^(?:那邊|那裡)?(?:旁邊|隔壁|對面|附近|後面|前面|左邊|右邊|旁)的(?:那[個張台])?$"     # 「貨架旁邊的工作桌」
-BACK = (r"回來|回(?:到)?(?:這裡|這邊|原[位處地點]|原來|出發)|回去(?=$|吧|了)|折返|原路返回|(?:返回|回到?)(?:目前|現在|剛才|剛剛)的(?:位置|地方)|"
+BACK = (r"回來|回(?:到)?(?:這裡|這邊|原[位處地點]|原來|出發|起點)|來回(?!收)|回去(?=$|吧|了)|折返|原路返回|(?:返回|回到?)(?:目前|現在|剛才|剛剛)的(?:位置|地方)|"
         r"\b(?:come|get|drive|head) (?:right |straight )?back\b(?! to)|"
-        r"\b(?:return|back) here\b")
+        r"\b(?:return|back) here\b|\bround trip\b")
+ROUND_TRIP = r"來回|round"      # comes before the place: 「來回一趟貨架」
 FIRST = r"先(?!生|前)|首先|(?<!不)經過|路過|\bfirst\b"
 LAST = r"最後|\b(?:finally|finish|end|last)\b"
 NOT_BEFORE = r"^(?:那邊|那裡)?(?:(?:之前|以前|前(?![面方往台門]))|的?(?:路上|途中)|最後)"       # after the name: 「去門口之前先…」
@@ -311,7 +312,7 @@ def _read(task: str, places, start: str | None = None) -> Reading:
             add(pid, bool(re.search(FIRST, so_far, re.I) or re.match(r"(?:那邊|那裡)?先|\s*first\b", before[end:], re.I)),
                 bool(re.search(LAST, so_far, re.I) or re.search(NOT_BEFORE, before[end:]) or re.search(BEFORE_EN, before[:i], re.I)))
         back = re.search(BACK, before, re.I)
-        if back and stops and start and start not in stops and not any(i > back.start() for i, _, _ in here):
+        if back and stops and start and start not in stops and (re.match(ROUND_TRIP, back.group(0), re.I) or not any(i > back.start() for i, _, _ in here)):
             add(start, last=True)
     if not drive and not avoided and not re.search(QUESTION, task, re.I):
         # 「貨架，謝謝」: a place and nothing else is a request to go there

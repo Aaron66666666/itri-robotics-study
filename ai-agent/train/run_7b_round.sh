@@ -15,7 +15,7 @@
 # GEN_END none: no new data, only the earlier rounds' data built again with the current rules.
 # VEHICLE=v1_vehicle adds the self-driving vehicle (2026-12-27): its conversations in that folder of
 # ~/agent_train_data (made by train/run_vehicle_gen.sh) go into DATA first, and every evaluation also
-# runs the vehicle's five sets. Saved on the first start like EPOCHS. Arm and vehicle together:
+# runs the vehicle's eight sets. More than one folder: "v2_vehicle v1_vehicle", newest first. Saved on the first start like EPOCHS. Arm and vehicle together:
 #   EPOCHS=1 VEHICLE=v1_vehicle setsid nohup train/run_7b_round.sh 7b-r6 sft_7b_r6 7b-r5 none > /dev/null 2>&1 &
 # STOP_AFTER=data stops once the data is built; the same command without it then trains.
 # STOP_AFTER=hf stops after the Hugging Face evaluation, before the merge and Ollama (a merge cut
@@ -79,7 +79,9 @@ if [ -n "$GEN_END" ] && [ ! -f "$DATA/summary.json" ]; then   # summary.json is 
   unload_ollama
   dirs=()   # newest first: the cap of 4 per command keeps the first ones
   if [ -n "$VEHICLE" ]; then
-    for d in "$ROOT/$VEHICLE"/w*/; do [ -f "$d/kept.jsonl" ] && dirs+=("$d"); done
+    for v in $VEHICLE; do
+      for d in "$ROOT/$v"/w*/; do [ -f "$d/kept.jsonl" ] && dirs+=("$d"); done
+    done
     [ ${#dirs[@]} -gt 0 ] || { say "   no vehicle data in $ROOT/$VEHICLE"; exit 1; }
   fi
   for d in "$GEN"/w*/; do [ -f "$d/kept.jsonl" ] && dirs+=("$d"); done
