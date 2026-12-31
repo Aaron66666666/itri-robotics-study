@@ -52,11 +52,11 @@ def _mask(task, names):
 @lru_cache(maxsize=None)
 def _vehicle_sentences():
     from robot_agent.vehicle_tools import DEFAULT_PLACES
-    from vehicle_cases import VEHICLE_CUT, VEHICLE_FRESH, VEHICLE_HELDOUT, VEHICLE_NEW, VEHICLE_TWO
+    from vehicle_cases import VEHICLE_CUT, VEHICLE_FRESH, VEHICLE_HELDOUT, VEHICLE_NEW, VEHICLE_TWO, VEHICLE_TWO_FRESH
     out = set()
-    for c in VEHICLE_HELDOUT + VEHICLE_NEW + VEHICLE_CUT + VEHICLE_FRESH + VEHICLE_TWO:
+    for c in VEHICLE_HELDOUT + VEHICLE_NEW + VEHICLE_CUT + VEHICLE_FRESH + VEHICLE_TWO + VEHICLE_TWO_FRESH:
         names = [n for p in c.get("places", DEFAULT_PLACES) for n in (*p.zh, *p.en)]
-        out |= {_mask(c["task"], names), _mask(c["task"], [*names, "會議室", "二樓", "工作桌"])}
+        out |= {_mask(c["task"], names), _mask(c["task"], [*names, "會議室", "二樓", "工作桌", "老闆室", "噴漆室", "茶水間", "冰庫"])}
     return tuple(sorted(out))
 
 

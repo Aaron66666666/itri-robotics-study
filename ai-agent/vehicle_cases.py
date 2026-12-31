@@ -318,3 +318,64 @@ VEHICLE_TWO = [
     {"id": "t_neither", "task": "貨架和工作桌都先不要去", "at": "door", "stops": [], "trips": [],
      "answer_any": ["不會", "不去", "沒有", "留在", "維持", "未", "還在", "仍在", "停在"]},
 ]
+
+# "two_fresh" (written 2026-12-31, before the round 8 data generator knew any command with several places): the errors
+# of round 7 on VEHICLE_TWO have been read, so that set cannot prove that round 8 learned something. Other wording, a
+# scene whose names the generator does not have, and a few commands with one place or none.
+FACTORY_E = (
+    Place("furnace", ("熱處理爐",), ("heat treatment furnace",), 6.0, 4.0),
+    Place("coating", ("鍍膜室",), ("coating room",), -5.0, 3.5, 1.57),
+    Place("dispatch", ("發貨區",), ("dispatch area",), -5.5, -4.0, 3.14),
+    Place("drums", ("空桶區",), ("empty drum area",), 2.0, -5.0),
+    Place("duty_room", ("值班室",), ("duty room",), 1.0, 1.5),
+)
+VEHICLE_TWO_FRESH = [
+    # A. everything can be reached
+    {"id": "e_trays", "places": FACTORY_E, "task": "鍍膜室的托盤幫我運到發貨區", "at": "duty_room",
+     "stops": ["coating", "dispatch"], "trips": ["coating", "dispatch"], "answer_all": ["@dispatch"]},
+    {"id": "e_on_the_way", "task": "回充電站的路上，順便去貨架一趟", "at": "door", "stops": ["shelf", "charger"],
+     "trips": ["shelf", "charger"], "answer_all": ["@charger"]},
+    {"id": "e_where_it_was", "task": "去一下貨架就回到原來的位置", "at": "door", "stops": ["shelf", "door"],
+     "trips": ["shelf", "door"], "answer_all": ["@door"]},
+    {"id": "e_turn_back", "places": FACTORY_E, "task": "到空桶區放下東西，然後折返", "at": "dispatch",
+     "stops": ["drums", "dispatch"], "trips": ["drums", "dispatch"], "answer_all": ["@dispatch"]},
+    {"id": "e_key", "places": FACTORY_E, "task": "要去發貨區，不過得先經過值班室拿鑰匙", "at": "furnace",
+     "stops": ["duty_room", "dispatch"], "trips": ["duty_room", "dispatch"], "answer_all": ["@dispatch"]},
+    {"id": "e_after_that", "places": FACTORY_E, "task": "Swing by the coating room, and after that go to the dispatch area.",
+     "at": "duty_room", "stops": ["coating", "dispatch"], "trips": ["coating", "dispatch"], "answer_all": ["@dispatch"]},
+    {"id": "e_right_back", "task": "Run to the workbench and come right back.", "at": "shelf", "stops": ["workbench", "shelf"],
+     "trips": ["workbench", "shelf"], "answer_all": ["@shelf"]},
+    {"id": "e_patrol", "task": "門口、工作桌都巡一遍，工作桌排後面", "at": "charger", "stops": ["door", "workbench"],
+     "trips": ["door", "workbench"], "answer_all": ["@workbench"]},
+    {"id": "e_round", "places": FACTORY_E, "task": "值班室、鍍膜室、空桶區照順序走一圈", "at": "dispatch",
+     "stops": ["duty_room", "coating", "drums"], "trips": ["duty_room", "coating", "drums"], "answer_all": ["@drums"]},
+    {"id": "e_visitor", "task": "把人從門口接到貨架參觀", "at": "charger", "stops": ["door", "shelf"],
+     "trips": ["door", "shelf"], "answer_all": ["@shelf"]},
+    # B. one of them does not exist
+    {"id": "e_pantry", "task": "先去茶水間倒水，倒好拿到工作桌", "at": "door", "stops": ["茶水間", "workbench"], "trips": [],
+     "answer_all": ["茶水間"], "answer_any": NO},
+    {"id": "e_ice", "places": FACTORY_E, "task": "從值班室拿工具去冰庫", "at": "coating", "stops": ["duty_room", "冰庫"],
+     "trips": ["duty_room"], "answer_all": ["冰庫"], "answer_any": NO},
+    # C. a drive fails
+    {"id": "e_hot", "places": FACTORY_E, "task": "先到熱處理爐看溫度，看完去發貨區", "at": "drums",
+     "cut_short": {"furnace": BLOCKED_ON_THE_WAY}, "stops": ["furnace", "dispatch"], "trips": [],
+     "answer_all": ["@furnace"], "answer_any": CUT},
+    {"id": "e_stopped", "task": "到貨架收東西，收好送去門口", "at": "workbench", "cut_short": {"door": STOPPED_ON_THE_WAY},
+     "stops": ["shelf", "door"], "trips": ["shelf"], "answer_all": ["@door"], "answer_any": CUT},
+    {"id": "e_signed", "places": FACTORY_E, "task": "到值班室簽名，簽完去鍍膜室", "at": "dispatch",
+     "cut_short": {"coating": TOOK_TOO_LONG}, "stops": ["duty_room", "coating"], "trips": ["duty_room"],
+     "answer_all": ["@coating"], "answer_any": CUT},
+    {"id": "e_return_cut", "task": "去一趟充電站，再返回目前的位置", "at": "shelf", "cut_short": {"shelf": BLOCKED_ON_THE_WAY},
+     "stops": ["charger", "shelf"], "trips": ["charger"], "answer_all": ["@shelf"], "answer_any": CUT},
+    {"id": "e_no_path", "places": FACTORY_E, "task": "空桶區巡完換發貨區", "at": "furnace", "unreachable": ["dispatch"],
+     "stops": ["drums", "dispatch"], "trips": ["drums"], "answer_all": ["@dispatch"], "answer_any": FAILED},
+    # D. one place or none
+    {"id": "e_nap", "task": "先回充電站歇一會，有事再叫你", "at": "workbench", "trips": ["charger"], "answer_all": ["@charger"]},
+    {"id": "e_both_far", "task": "貨架和充電站離這裡各多遠？", "at": "door", "trips": [], "answer_all": ["@shelf", "@charger"]},
+    {"id": "e_neither", "task": "先別去門口，也不用去貨架了", "at": "workbench", "trips": [],
+     "answer_any": ["不會", "不去", "沒有", "留在", "維持", "未", "還在", "仍在", "停在"]},
+    {"id": "e_cancel", "task": "停在這裡就好，後面那站取消", "start": MIDDLE, "moving_to": "door", "trips": [], "stop": True,
+     "answer_any": STOPPED},
+    {"id": "e_closer", "places": FACTORY_E, "task": "現在離值班室和發貨區哪個近？", "at": "drums", "trips": [],
+     "answer_all": ["@duty_room"]},
+]
