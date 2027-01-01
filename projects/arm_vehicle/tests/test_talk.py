@@ -190,7 +190,19 @@ def test_from_the_command_line_to_the_report(talk, monkeypatch, capsys):
         return cell
     assert start(talk, monkeypatch, slow, '把瓶子送到貨架') == 0 and cell.log[-1] == 'close'
     assert '等導航準備好' in shown_before[0]
-    assert '瓶子已經送到貨架，還在車上，請拿走。' in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert '瓶子已經送到貨架，還在車上，請拿走。' in out and '事實檢查' not in out
+
+
+def test_a_true_answer_is_not_called_wrong(talk):
+    """「模型說的和真實狀態不符」 was shown after 「杯子已經被送到包裝區」, which was true: the vehicle's fact check knows no deliveries"""
+    session = talk.CellSession(FakeCell(start='charger'), Trouble)
+    check = talk.Report('把杯子送到包裝區', session)
+    session.deliver('cup', '包裝區')
+    assert check('杯子已經被送到包裝區。') == ('杯子已經送到包裝區，還在車上，請拿走。', [])
+    check = talk.Report('去門口', session)                      # a plain drive is still the business of the vehicle's own check
+    text, wrong = check('車子在貨架。')
+    assert wrong and '包裝區' in text
 
 
 @pytest.mark.parametrize('error, shown', [
@@ -204,3 +216,13 @@ def test_nothing_is_running_yet(talk, monkeypatch, capsys, error, shown):
     assert start(talk, monkeypatch, broken, '把瓶子送到貨架') == 2
     err = capsys.readouterr().err
     assert shown in err and 'factory_scene' not in err and 'Traceback' not in err
+
+
+@pytest.mark.parametrize('word', ['看過了', '放開'])
+def test_nothing_to_look_at(talk, monkeypatch, word):
+    """Typed after the vehicle alone had been stopped: the model got it as an order and answered 「手臂上有一個杯子」"""
+    cell = Cell()
+    t, said = talker(talk, cell, monkeypatch)
+    t.hear(word)
+    t.wait()
+    assert '沒有停在半路' in said[-1] and not any(s.startswith('做：') for s in said) and cell.log == []

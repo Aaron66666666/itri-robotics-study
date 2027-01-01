@@ -28,6 +28,8 @@ class CellTalker(run_vehicle.Talker):
 
     def hear(self, text):
         cell = self.session.cell
+        if not cell.hand_full and not self.busy and text.strip() in LET_GO + LOOKED:
+            return self.say('[程式] 手臂沒有停在半路，不用確認。可以直接說下一件事。')
         if not cell.hand_full or self.busy or not text.strip():
             return super().hear(text)
         if text.strip() in LET_GO:
@@ -66,7 +68,9 @@ class Report(run_vehicle.FactCheck):
 
     def __call__(self, answer):
         text, wrong = super().__call__(answer)
-        return report(self.session, text, self.begin), wrong
+        written = report(self.session, text, self.begin)
+        # the vehicle's own check knows no deliveries: it calls a true answer wrong, and the user would read that
+        return written, wrong if written == text else []
 
     def __init__(self, task, session):
         super().__init__(task, session)
