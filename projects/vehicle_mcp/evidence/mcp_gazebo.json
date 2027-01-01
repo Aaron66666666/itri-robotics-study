@@ -1,0 +1,136 @@
+{
+ "passed": "13/13",
+ "steps": [
+  {
+   "step": "list_places",
+   "pass": true,
+   "answer": null
+  },
+  {
+   "step": "去貨架 -> 貨架",
+   "pass": true,
+   "answer": {
+    "success": true,
+    "place": "貨架",
+    "at": "貨架",
+    "distance_from_target_m": 0.09
+   },
+   "off_m": 0.12,
+   "gap_m": 0.91,
+   "seconds": 23.7
+  },
+  {
+   "step": "不要去門口 -> 門口",
+   "pass": true,
+   "answer": {
+    "refused": "the user said the vehicle must not go to 門口; do not drive there. The vehicle is at 貨架, x=-3.61, y=3.41."
+   },
+   "off_m": false,
+   "gap_m": 0.92,
+   "seconds": 0.5
+  },
+  {
+   "step": "去倉庫拿東西 -> 倉庫",
+   "pass": true,
+   "answer": {
+    "refused": "there is no place '倉庫'; the places are 工作桌、貨架、門口、充電站. If the user wants to go anywhere else, tell the user (in Traditional Chinese) that it is not on the list. The vehicle is at 貨架, x=-3.61, y=3.41."
+   },
+   "off_m": false,
+   "gap_m": 0.92,
+   "seconds": 0.5
+  },
+  {
+   "step": "先去工作桌，再去門口 -> 門口",
+   "pass": true,
+   "answer": {
+    "refused": "the user wants to go to 工作桌 before 門口; drive to 工作桌 first. The vehicle is at 貨架, x=-3.61, y=3.41."
+   },
+   "off_m": false,
+   "gap_m": 0.92,
+   "seconds": 0.5
+  },
+  {
+   "step": "先去工作桌，再去門口 -> 工作桌",
+   "pass": true,
+   "answer": {
+    "success": true,
+    "place": "工作桌",
+    "at": "工作桌",
+    "distance_from_target_m": 0.09
+   },
+   "off_m": 0.17,
+   "gap_m": 0.62,
+   "seconds": 42.6
+  },
+  {
+   "step": "先去工作桌，再去門口 -> 門口",
+   "pass": true,
+   "answer": {
+    "success": true,
+    "place": "門口",
+    "at": "門口",
+    "distance_from_target_m": 0.09
+   },
+   "off_m": 0.14,
+   "gap_m": 0.67,
+   "seconds": 35.6
+  },
+  {
+   "step": "Esc while driving",
+   "pass": true,
+   "drove_m": 2.99,
+   "rolled_on_m": 0.16,
+   "stood_still_after_s": 0.5,
+   "gap_m": 1.98
+  },
+  {
+   "step": "a new command after Esc",
+   "pass": true,
+   "answer": {
+    "success": true,
+    "place": "工作桌",
+    "at": "工作桌",
+    "distance_from_target_m": 0.09
+   },
+   "off_m": 0.15,
+   "gap_m": 0.7,
+   "seconds": 27.9
+  },
+  {
+   "step": "Gazebo is closed",
+   "pass": true,
+   "answer": {
+    "error": "導航沒有在執行。請先在另一個終端機執行 projects/factory_scene/scripts/start.sh"
+   }
+  },
+  {
+   "step": "Gazebo was started again",
+   "pass": true,
+   "answer": {
+    "success": true,
+    "place": "貨架",
+    "at": "貨架",
+    "distance_from_target_m": 0.1
+   },
+   "off_m": 0.14,
+   "gap_m": 0.92,
+   "seconds": 21.9
+  },
+  {
+   "step": "the AI program is closed while driving",
+   "pass": true,
+   "drove_m": 1.02,
+   "rolled_on_m": 0.13,
+   "stood_still_after_s": 0.5,
+   "gap_m": 0.62
+  },
+  {
+   "step": "the AI program is killed within half a second while driving",
+   "pass": true,
+   "drove_m": 1.01,
+   "rolled_on_m": 0.15,
+   "stood_still_after_s": 0.5,
+   "gap_m": 0.67
+  }
+ ]
+}

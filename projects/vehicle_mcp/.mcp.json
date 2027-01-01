@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "vehicle": {
+      "command": "bash",
+      "args": ["${CLAUDE_PROJECT_DIR:-.}/run.sh"]
+    }
+  }
+}
