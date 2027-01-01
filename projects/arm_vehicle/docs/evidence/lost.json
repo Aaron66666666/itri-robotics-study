@@ -1,0 +1,30 @@
+{
+ "passed": {
+  "taken": true,
+  "no_scale": true
+ },
+ "taken": {
+  "arm_still_after_s": 0.0,
+  "vehicle_still_after_s": 1.37,
+  "vehicle_metres_after": 0.489,
+  "answer": "車子：沒有完成：瓶子不在車上了，車子在半路停下來。車子現在在半路上。",
+  "bottle_on_the_tray": false,
+  "collision": false,
+  "gap_m": 0.221,
+  "gap_to": "robot_pedestal",
+  "touched": [],
+  "pushed_m": 0.0
+ },
+ "no_scale": {
+  "arm_still_after_s": 0.0,
+  "vehicle_still_after_s": 1.97,
+  "vehicle_metres_after": 0.714,
+  "answer": "車子：沒有完成：車上的重量感測器沒有回應。車子現在在半路上。",
+  "bottle_on_the_tray": true,
+  "collision": false,
+  "gap_m": 0.237,
+  "gap_to": "robot_pedestal",
+  "touched": [],
+  "pushed_m": 0.0
+ }
+}

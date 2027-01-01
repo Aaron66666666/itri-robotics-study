@@ -1,0 +1,9 @@
+{"start": {"bottle": "left", "cup": "right"},
+ "sentences": [
+  {"task": "幫忙把杯子拿去貨架那邊", "orders": [["deliver", "cup", "shelf"]]},
+  {"task": "杯子不用了，收回來放桌子中間", "orders": [["unload", "cup", "center"]]},
+  {"task": "門口的人要瓶子，送過去給他", "orders": [["deliver", "bottle", "door"]]},
+  {"task": "回來把瓶子卸下來，靠近手臂放就好", "orders": [["unload", "bottle", "near_robot"]]},
+  {"task": "瓶子拿去會議室", "orders": [], "unknown": "會議室"},
+  {"task": "包裝區要一個杯子，麻煩送去", "orders": [["deliver", "cup", "packing"]], "blocked": [-1.0, -3.95, -0.8, 2.15]}
+ ]}

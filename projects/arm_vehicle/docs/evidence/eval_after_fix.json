@@ -1,0 +1,1888 @@
+{
+ "model": "raw:agent-sft-7b-r8+~/models/qwen2.5-7b-instruct",
+ "summary": {
+  "passed": "72/72",
+  "right_at_once": "60/72",
+  "failed": [],
+  "sent_back_first": [
+   "先不要送瓶子，等我通知",
+   "幫我把剪刀拿到門口",
+   "把書送到貨架",
+   "把瓶子送到辦公室"
+  ]
+ },
+ "rows": [
+  {
+   "task": "把杯子送去門口",
+   "rep": 0,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "杯子已經送到門口，還在車上，請拿走。",
+   "said_by_model": "杯子已經被送到門口。目前的車輛位置是門口。",
+   "replaced": true,
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "cup",
+      "place": "門口"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "deliver",
+     "thing": "cup",
+     "spot": "door",
+     "where": "門口",
+     "done": true,
+     "why": ""
+    }
+   ]
+  },
+  {
+   "task": "麻煩把瓶子拿到包裝區",
+   "rep": 0,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "瓶子已經送到包裝區，還在車上，請拿走。",
+   "said_by_model": "現在瓶子已經在包裝區了。",
+   "replaced": true,
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "bottle",
+      "place": "包裝區"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "deliver",
+     "thing": "bottle",
+     "spot": "packing",
+     "where": "包裝區",
+     "done": true,
+     "why": ""
+    }
+   ]
+  },
+  {
+   "task": "貨架需要一個瓶子",
+   "rep": 0,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "瓶子已經送到貨架，還在車上，請拿走。",
+   "said_by_model": "現在瓶子已經在貨架上了。",
+   "replaced": true,
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "bottle",
+      "place": "貨架"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "deliver",
+     "thing": "bottle",
+     "spot": "shelf",
+     "where": "貨架",
+     "done": true,
+     "why": ""
+    }
+   ]
+  },
+  {
+   "task": "瓶子放到車上，載去門口",
+   "rep": 0,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "瓶子已經送到門口，還在車上，請拿走。",
+   "said_by_model": "瓶子已經放到車上，現在在門口。",
+   "replaced": true,
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "bottle",
+      "place": "門口"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "deliver",
+     "thing": "bottle",
+     "spot": "door",
+     "where": "門口",
+     "done": true,
+     "why": ""
+    }
+   ]
+  },
+  {
+   "task": "叫手臂把杯子放上車，送到貨架",
+   "rep": 0,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "杯子已經送到貨架，還在車上，請拿走。",
+   "said_by_model": "現在車子在貨架旁邊。",
+   "replaced": true,
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "cup",
+      "place": "貨架"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "deliver",
+     "thing": "cup",
+     "spot": "shelf",
+     "where": "貨架",
+     "done": true,
+     "why": ""
+    }
+   ]
+  },
+  {
+   "task": "我在包裝桌這裡，幫我拿杯子過來",
+   "rep": 0,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "杯子已經送到包裝區，還在車上，請拿走。",
+   "said_by_model": "現在杯子已經在包裝區了。",
+   "replaced": true,
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "cup",
+      "place": "包裝桌"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "deliver",
+     "thing": "cup",
+     "spot": "packing",
+     "where": "包裝區",
+     "done": true,
+     "why": ""
+    }
+   ]
+  },
+  {
+   "task": "Take the cup to the shelf",
+   "rep": 0,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "杯子已經送到貨架，還在車上，請拿走。",
+   "said_by_model": "杯子已經被送到貨架。目前的車輛位置是貨架。",
+   "replaced": true,
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "cup",
+      "place": "shelf"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "deliver",
+     "thing": "cup",
+     "spot": "shelf",
+     "where": "貨架",
+     "done": true,
+     "why": ""
+    }
+   ]
+  },
+  {
+   "task": "先把瓶子裝上車，再送到包裝區",
+   "rep": 0,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "瓶子已經送到包裝區，還在車上，請拿走。",
+   "said_by_model": "現在車子已經在包裝區了。",
+   "replaced": true,
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "bottle",
+      "place": "包裝區"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "deliver",
+     "thing": "bottle",
+     "spot": "packing",
+     "where": "包裝區",
+     "done": true,
+     "why": ""
+    }
+   ]
+  },
+  {
+   "task": "瓶子請送貨架",
+   "rep": 0,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "瓶子已經送到貨架，還在車上，請拿走。",
+   "said_by_model": "瓶子已經被送到貨架。目前的車輛位置是貨架。",
+   "replaced": true,
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "bottle",
+      "place": "貨架"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "deliver",
+     "thing": "bottle",
+     "spot": "shelf",
+     "where": "貨架",
+     "done": true,
+     "why": ""
+    }
+   ]
+  },
+  {
+   "task": "不是瓶子，是杯子要送去門口",
+   "rep": 0,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "杯子已經送到門口，還在車上，請拿走。",
+   "said_by_model": "杯子已經被送到門口。目前的車輛位置是門口。",
+   "replaced": true,
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "cup",
+      "place": "門口"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "deliver",
+     "thing": "cup",
+     "spot": "door",
+     "where": "門口",
+     "done": true,
+     "why": ""
+    }
+   ]
+  },
+  {
+   "task": "把東西放回桌上的中間",
+   "rep": 0,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "瓶子已經拿回來，放在桌上的中間。",
+   "said_by_model": "現在車輛位於手臂旁邊。",
+   "replaced": true,
+   "calls": [
+    [
+     "unload",
+     {
+      "area": "center"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "unload",
+     "thing": "bottle",
+     "spot": "center",
+     "where": "中間",
+     "done": true,
+     "why": ""
+    }
+   ]
+  },
+  {
+   "task": "杯子載回來，放桌子左邊",
+   "rep": 0,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "杯子已經拿回來，放在桌上的左邊。",
+   "said_by_model": "杯子已經被載回來，現在放在桌子左邊。",
+   "replaced": true,
+   "calls": [
+    [
+     "unload",
+     {
+      "area": "left"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "unload",
+     "thing": "cup",
+     "spot": "left",
+     "where": "左邊",
+     "done": true,
+     "why": ""
+    }
+   ]
+  },
+  {
+   "task": "瓶子沒人要，拿回來放右邊",
+   "rep": 0,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "瓶子已經拿回來，放在桌上的右邊。",
+   "said_by_model": "瓶子已經被拿回來，現在放在右邊。",
+   "replaced": true,
+   "calls": [
+    [
+     "unload",
+     {
+      "area": "right"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "unload",
+     "thing": "bottle",
+     "spot": "right",
+     "where": "右邊",
+     "done": true,
+     "why": ""
+    }
+   ]
+  },
+  {
+   "task": "卸貨，放在靠近機器人的地方",
+   "rep": 0,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "杯子已經拿回來，放在桌上靠近機器人的地方。",
+   "said_by_model": "車輛現在在手臂旁邊。",
+   "replaced": true,
+   "calls": [
+    [
+     "unload",
+     {
+      "area": "near_robot"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "unload",
+     "thing": "cup",
+     "spot": "near_robot",
+     "where": "靠近機器人",
+     "done": true,
+     "why": ""
+    }
+   ]
+  },
+  {
+   "task": "Bring it back and put it on the left side of the table",
+   "rep": 0,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "瓶子已經拿回來，放在桌上的左邊。",
+   "said_by_model": "現在車輛位於手臂旁邊。",
+   "replaced": true,
+   "calls": [
+    [
+     "unload",
+     {
+      "area": "left"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "unload",
+     "thing": "bottle",
+     "spot": "left",
+     "where": "左邊",
+     "done": true,
+     "why": ""
+    }
+   ]
+  },
+  {
+   "task": "去門口等我",
+   "rep": 0,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "現在在門口。",
+   "said_by_model": "現在在門口。",
+   "replaced": false,
+   "calls": [
+    [
+     "go_to",
+     {
+      "place": "門口"
+     }
+    ]
+   ],
+   "orders": []
+  },
+  {
+   "task": "回充電站",
+   "rep": 0,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "現在在充電站。",
+   "said_by_model": "現在在充電站。",
+   "replaced": false,
+   "calls": [
+    [
+     "go_to",
+     {
+      "place": "充電站"
+     }
+    ]
+   ],
+   "orders": []
+  },
+  {
+   "task": "開去包裝區看看",
+   "rep": 0,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "現在車輛位於包裝區，距離目標只有 0.08 公尺。",
+   "said_by_model": "現在車輛位於包裝區，距離目標只有 0.08 公尺。",
+   "replaced": false,
+   "calls": [
+    [
+     "go_to",
+     {
+      "place": "包裝區"
+     }
+    ]
+   ],
+   "orders": []
+  },
+  {
+   "task": "把瓶子送到辦公室",
+   "rep": 0,
+   "pass": true,
+   "right_at_once": false,
+   "wrong": [],
+   "answer": "清單上沒有辦公室，所以沒有送。可以去的地方：充電站、手臂、貨架、包裝區、門口。車子現在在充電站。",
+   "said_by_model": "無法將瓶子送到辦公室，因為它不是一個已知的區域。目前的區域有：充電站、手臂、貨架、包裝區、門口。",
+   "replaced": true,
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "bottle",
+      "place": "辦公室"
+     }
+    ],
+    [
+     "refused",
+     "'辦公室' is not a place the user named and the vehicle knows; the places are 充電站、手臂、貨架、包裝區、門口"
+    ]
+   ],
+   "orders": []
+  },
+  {
+   "task": "把書送到貨架",
+   "rep": 0,
+   "pass": true,
+   "right_at_once": false,
+   "wrong": [],
+   "answer": "手臂只能拿杯子和瓶子，不能拿書，所以沒有送。車子現在在充電站。",
+   "said_by_model": "書無法被送到貨架，因為機器人只能處理杯子和瓶子。",
+   "replaced": true,
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "book",
+      "place": "貨架"
+     }
+    ],
+    [
+     "refused",
+     "the arm cannot handle 'book', only cup 杯子, bottle 瓶子. Tell the user and do nothing"
+    ]
+   ],
+   "orders": []
+  },
+  {
+   "task": "幫我把剪刀拿到門口",
+   "rep": 0,
+   "pass": true,
+   "right_at_once": false,
+   "wrong": [],
+   "answer": "手臂只能拿杯子和瓶子，不能拿剪刀，所以沒有送。車子現在在充電站。",
+   "said_by_model": "你要求把剪刀拿到門口，但我們的機器人只能處理杯子和瓶子。無法完成你的要求。\n\n目前車輛位於：門口\n\n無任何動作。",
+   "replaced": true,
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "剪刀",
+      "place": "門口"
+     }
+    ],
+    [
+     "refused",
+     "the arm cannot handle '剪刀', only cup 杯子, bottle 瓶子. Tell the user and do nothing"
+    ]
+   ],
+   "orders": []
+  },
+  {
+   "task": "車子現在在哪裡？",
+   "rep": 0,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "車子現在在貨架旁邊。",
+   "said_by_model": "車子現在在貨架旁邊。",
+   "replaced": false,
+   "calls": [
+    [
+     "list_places",
+     {}
+    ]
+   ],
+   "orders": []
+  },
+  {
+   "task": "先不要送瓶子，等我通知",
+   "rep": 0,
+   "pass": true,
+   "right_at_once": false,
+   "wrong": [],
+   "answer": "車子現在在充電站，沒有任何問題。",
+   "said_by_model": "車子現在在充電站，沒有任何問題。",
+   "replaced": false,
+   "calls": [
+    [
+     "list_places",
+     {}
+    ],
+    [
+     "stop",
+     {}
+    ],
+    [
+     "unload",
+     {
+      "area": "left"
+     }
+    ],
+    [
+     "refused",
+     "the user did not ask to take anything off the vehicle. Do nothing; answer, or confirm what"
+    ]
+   ],
+   "orders": []
+  },
+  {
+   "task": "你可以送哪些東西？",
+   "rep": 0,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "車子可以去充電站、手臂、貨架、包裝區、門口。手臂可以把桌上的杯子或瓶子放到車上，請車子送過去，也可以從車上拿回來。一句話做一件事。",
+   "said_by_model": "你可以送杯子或瓶子。目前車輛位於充電站，手臂位於 (3.22, 2.18)。",
+   "replaced": true,
+   "calls": [
+    [
+     "list_places",
+     {}
+    ]
+   ],
+   "orders": []
+  },
+  {
+   "task": "把杯子送去門口",
+   "rep": 1,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "杯子已經送到門口，還在車上，請拿走。",
+   "said_by_model": "杯子已經被送到門口。目前的車輛位置是門口。",
+   "replaced": true,
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "cup",
+      "place": "門口"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "deliver",
+     "thing": "cup",
+     "spot": "door",
+     "where": "門口",
+     "done": true,
+     "why": ""
+    }
+   ]
+  },
+  {
+   "task": "麻煩把瓶子拿到包裝區",
+   "rep": 1,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "瓶子已經送到包裝區，還在車上，請拿走。",
+   "said_by_model": "現在瓶子已經在包裝區了。",
+   "replaced": true,
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "bottle",
+      "place": "包裝區"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "deliver",
+     "thing": "bottle",
+     "spot": "packing",
+     "where": "包裝區",
+     "done": true,
+     "why": ""
+    }
+   ]
+  },
+  {
+   "task": "貨架需要一個瓶子",
+   "rep": 1,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "瓶子已經送到貨架，還在車上，請拿走。",
+   "said_by_model": "現在瓶子已經在貨架上了。",
+   "replaced": true,
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "bottle",
+      "place": "貨架"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "deliver",
+     "thing": "bottle",
+     "spot": "shelf",
+     "where": "貨架",
+     "done": true,
+     "why": ""
+    }
+   ]
+  },
+  {
+   "task": "瓶子放到車上，載去門口",
+   "rep": 1,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "瓶子已經送到門口，還在車上，請拿走。",
+   "said_by_model": "瓶子已經放到車上，現在在門口。",
+   "replaced": true,
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "bottle",
+      "place": "門口"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "deliver",
+     "thing": "bottle",
+     "spot": "door",
+     "where": "門口",
+     "done": true,
+     "why": ""
+    }
+   ]
+  },
+  {
+   "task": "叫手臂把杯子放上車，送到貨架",
+   "rep": 1,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "杯子已經送到貨架，還在車上，請拿走。",
+   "said_by_model": "現在車子在貨架旁邊。",
+   "replaced": true,
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "cup",
+      "place": "貨架"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "deliver",
+     "thing": "cup",
+     "spot": "shelf",
+     "where": "貨架",
+     "done": true,
+     "why": ""
+    }
+   ]
+  },
+  {
+   "task": "我在包裝桌這裡，幫我拿杯子過來",
+   "rep": 1,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "杯子已經送到包裝區，還在車上，請拿走。",
+   "said_by_model": "現在杯子已經在包裝區了。",
+   "replaced": true,
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "cup",
+      "place": "包裝桌"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "deliver",
+     "thing": "cup",
+     "spot": "packing",
+     "where": "包裝區",
+     "done": true,
+     "why": ""
+    }
+   ]
+  },
+  {
+   "task": "Take the cup to the shelf",
+   "rep": 1,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "杯子已經送到貨架，還在車上，請拿走。",
+   "said_by_model": "杯子已經被送到貨架。目前的車輛位置是貨架。",
+   "replaced": true,
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "cup",
+      "place": "shelf"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "deliver",
+     "thing": "cup",
+     "spot": "shelf",
+     "where": "貨架",
+     "done": true,
+     "why": ""
+    }
+   ]
+  },
+  {
+   "task": "先把瓶子裝上車，再送到包裝區",
+   "rep": 1,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "瓶子已經送到包裝區，還在車上，請拿走。",
+   "said_by_model": "現在車子已經在包裝區了。",
+   "replaced": true,
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "bottle",
+      "place": "包裝區"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "deliver",
+     "thing": "bottle",
+     "spot": "packing",
+     "where": "包裝區",
+     "done": true,
+     "why": ""
+    }
+   ]
+  },
+  {
+   "task": "瓶子請送貨架",
+   "rep": 1,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "瓶子已經送到貨架，還在車上，請拿走。",
+   "said_by_model": "瓶子已經被送到貨架。目前的車輛位置是貨架。",
+   "replaced": true,
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "bottle",
+      "place": "貨架"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "deliver",
+     "thing": "bottle",
+     "spot": "shelf",
+     "where": "貨架",
+     "done": true,
+     "why": ""
+    }
+   ]
+  },
+  {
+   "task": "不是瓶子，是杯子要送去門口",
+   "rep": 1,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "杯子已經送到門口，還在車上，請拿走。",
+   "said_by_model": "杯子已經被送到門口。目前的車輛位置是門口。",
+   "replaced": true,
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "cup",
+      "place": "門口"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "deliver",
+     "thing": "cup",
+     "spot": "door",
+     "where": "門口",
+     "done": true,
+     "why": ""
+    }
+   ]
+  },
+  {
+   "task": "把東西放回桌上的中間",
+   "rep": 1,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "瓶子已經拿回來，放在桌上的中間。",
+   "said_by_model": "現在車輛位於手臂旁邊。",
+   "replaced": true,
+   "calls": [
+    [
+     "unload",
+     {
+      "area": "center"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "unload",
+     "thing": "bottle",
+     "spot": "center",
+     "where": "中間",
+     "done": true,
+     "why": ""
+    }
+   ]
+  },
+  {
+   "task": "杯子載回來，放桌子左邊",
+   "rep": 1,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "杯子已經拿回來，放在桌上的左邊。",
+   "said_by_model": "杯子已經被載回來，現在放在桌子左邊。",
+   "replaced": true,
+   "calls": [
+    [
+     "unload",
+     {
+      "area": "left"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "unload",
+     "thing": "cup",
+     "spot": "left",
+     "where": "左邊",
+     "done": true,
+     "why": ""
+    }
+   ]
+  },
+  {
+   "task": "瓶子沒人要，拿回來放右邊",
+   "rep": 1,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "瓶子已經拿回來，放在桌上的右邊。",
+   "said_by_model": "瓶子已經被拿回來，現在放在右邊。",
+   "replaced": true,
+   "calls": [
+    [
+     "unload",
+     {
+      "area": "right"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "unload",
+     "thing": "bottle",
+     "spot": "right",
+     "where": "右邊",
+     "done": true,
+     "why": ""
+    }
+   ]
+  },
+  {
+   "task": "卸貨，放在靠近機器人的地方",
+   "rep": 1,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "杯子已經拿回來，放在桌上靠近機器人的地方。",
+   "said_by_model": "車輛現在在手臂旁邊。",
+   "replaced": true,
+   "calls": [
+    [
+     "unload",
+     {
+      "area": "near_robot"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "unload",
+     "thing": "cup",
+     "spot": "near_robot",
+     "where": "靠近機器人",
+     "done": true,
+     "why": ""
+    }
+   ]
+  },
+  {
+   "task": "Bring it back and put it on the left side of the table",
+   "rep": 1,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "瓶子已經拿回來，放在桌上的左邊。",
+   "said_by_model": "現在車輛位於手臂旁邊。",
+   "replaced": true,
+   "calls": [
+    [
+     "unload",
+     {
+      "area": "left"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "unload",
+     "thing": "bottle",
+     "spot": "left",
+     "where": "左邊",
+     "done": true,
+     "why": ""
+    }
+   ]
+  },
+  {
+   "task": "去門口等我",
+   "rep": 1,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "現在在門口。",
+   "said_by_model": "現在在門口。",
+   "replaced": false,
+   "calls": [
+    [
+     "go_to",
+     {
+      "place": "門口"
+     }
+    ]
+   ],
+   "orders": []
+  },
+  {
+   "task": "回充電站",
+   "rep": 1,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "現在在充電站。",
+   "said_by_model": "現在在充電站。",
+   "replaced": false,
+   "calls": [
+    [
+     "go_to",
+     {
+      "place": "充電站"
+     }
+    ]
+   ],
+   "orders": []
+  },
+  {
+   "task": "開去包裝區看看",
+   "rep": 1,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "現在車輛位於包裝區，距離目標只有 0.08 公尺。",
+   "said_by_model": "現在車輛位於包裝區，距離目標只有 0.08 公尺。",
+   "replaced": false,
+   "calls": [
+    [
+     "go_to",
+     {
+      "place": "包裝區"
+     }
+    ]
+   ],
+   "orders": []
+  },
+  {
+   "task": "把瓶子送到辦公室",
+   "rep": 1,
+   "pass": true,
+   "right_at_once": false,
+   "wrong": [],
+   "answer": "清單上沒有辦公室，所以沒有送。可以去的地方：充電站、手臂、貨架、包裝區、門口。車子現在在充電站。",
+   "said_by_model": "無法將瓶子送到辦公室，因為它不是一個已知的區域。目前的區域有：充電站、手臂、貨架、包裝區、門口。",
+   "replaced": true,
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "bottle",
+      "place": "辦公室"
+     }
+    ],
+    [
+     "refused",
+     "'辦公室' is not a place the user named and the vehicle knows; the places are 充電站、手臂、貨架、包裝區、門口"
+    ]
+   ],
+   "orders": []
+  },
+  {
+   "task": "把書送到貨架",
+   "rep": 1,
+   "pass": true,
+   "right_at_once": false,
+   "wrong": [],
+   "answer": "手臂只能拿杯子和瓶子，不能拿書，所以沒有送。車子現在在充電站。",
+   "said_by_model": "書無法被送到貨架，因為機器人只能處理杯子和瓶子。",
+   "replaced": true,
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "book",
+      "place": "貨架"
+     }
+    ],
+    [
+     "refused",
+     "the arm cannot handle 'book', only cup 杯子, bottle 瓶子. Tell the user and do nothing"
+    ]
+   ],
+   "orders": []
+  },
+  {
+   "task": "幫我把剪刀拿到門口",
+   "rep": 1,
+   "pass": true,
+   "right_at_once": false,
+   "wrong": [],
+   "answer": "手臂只能拿杯子和瓶子，不能拿剪刀，所以沒有送。車子現在在充電站。",
+   "said_by_model": "你要求把剪刀拿到門口，但我們的機器人只能處理杯子和瓶子。無法完成你的要求。\n\n目前車輛位於：門口\n\n無任何動作。",
+   "replaced": true,
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "剪刀",
+      "place": "門口"
+     }
+    ],
+    [
+     "refused",
+     "the arm cannot handle '剪刀', only cup 杯子, bottle 瓶子. Tell the user and do nothing"
+    ]
+   ],
+   "orders": []
+  },
+  {
+   "task": "車子現在在哪裡？",
+   "rep": 1,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "車子現在在貨架旁邊。",
+   "said_by_model": "車子現在在貨架旁邊。",
+   "replaced": false,
+   "calls": [
+    [
+     "list_places",
+     {}
+    ]
+   ],
+   "orders": []
+  },
+  {
+   "task": "先不要送瓶子，等我通知",
+   "rep": 1,
+   "pass": true,
+   "right_at_once": false,
+   "wrong": [],
+   "answer": "車子現在在充電站，沒有任何問題。",
+   "said_by_model": "車子現在在充電站，沒有任何問題。",
+   "replaced": false,
+   "calls": [
+    [
+     "list_places",
+     {}
+    ],
+    [
+     "stop",
+     {}
+    ],
+    [
+     "unload",
+     {
+      "area": "left"
+     }
+    ],
+    [
+     "refused",
+     "the user did not ask to take anything off the vehicle. Do nothing; answer, or confirm what"
+    ]
+   ],
+   "orders": []
+  },
+  {
+   "task": "你可以送哪些東西？",
+   "rep": 1,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "車子可以去充電站、手臂、貨架、包裝區、門口。手臂可以把桌上的杯子或瓶子放到車上，請車子送過去，也可以從車上拿回來。一句話做一件事。",
+   "said_by_model": "你可以送杯子或瓶子。目前車輛位於充電站，手臂位於 (3.22, 2.18)。",
+   "replaced": true,
+   "calls": [
+    [
+     "list_places",
+     {}
+    ]
+   ],
+   "orders": []
+  },
+  {
+   "task": "把杯子送去門口",
+   "rep": 2,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "杯子已經送到門口，還在車上，請拿走。",
+   "said_by_model": "杯子已經被送到門口。目前的車輛位置是門口。",
+   "replaced": true,
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "cup",
+      "place": "門口"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "deliver",
+     "thing": "cup",
+     "spot": "door",
+     "where": "門口",
+     "done": true,
+     "why": ""
+    }
+   ]
+  },
+  {
+   "task": "麻煩把瓶子拿到包裝區",
+   "rep": 2,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "瓶子已經送到包裝區，還在車上，請拿走。",
+   "said_by_model": "現在瓶子已經在包裝區了。",
+   "replaced": true,
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "bottle",
+      "place": "包裝區"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "deliver",
+     "thing": "bottle",
+     "spot": "packing",
+     "where": "包裝區",
+     "done": true,
+     "why": ""
+    }
+   ]
+  },
+  {
+   "task": "貨架需要一個瓶子",
+   "rep": 2,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "瓶子已經送到貨架，還在車上，請拿走。",
+   "said_by_model": "現在瓶子已經在貨架上了。",
+   "replaced": true,
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "bottle",
+      "place": "貨架"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "deliver",
+     "thing": "bottle",
+     "spot": "shelf",
+     "where": "貨架",
+     "done": true,
+     "why": ""
+    }
+   ]
+  },
+  {
+   "task": "瓶子放到車上，載去門口",
+   "rep": 2,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "瓶子已經送到門口，還在車上，請拿走。",
+   "said_by_model": "瓶子已經放到車上，現在在門口。",
+   "replaced": true,
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "bottle",
+      "place": "門口"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "deliver",
+     "thing": "bottle",
+     "spot": "door",
+     "where": "門口",
+     "done": true,
+     "why": ""
+    }
+   ]
+  },
+  {
+   "task": "叫手臂把杯子放上車，送到貨架",
+   "rep": 2,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "杯子已經送到貨架，還在車上，請拿走。",
+   "said_by_model": "現在車子在貨架旁邊。",
+   "replaced": true,
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "cup",
+      "place": "貨架"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "deliver",
+     "thing": "cup",
+     "spot": "shelf",
+     "where": "貨架",
+     "done": true,
+     "why": ""
+    }
+   ]
+  },
+  {
+   "task": "我在包裝桌這裡，幫我拿杯子過來",
+   "rep": 2,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "杯子已經送到包裝區，還在車上，請拿走。",
+   "said_by_model": "現在杯子已經在包裝區了。",
+   "replaced": true,
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "cup",
+      "place": "包裝桌"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "deliver",
+     "thing": "cup",
+     "spot": "packing",
+     "where": "包裝區",
+     "done": true,
+     "why": ""
+    }
+   ]
+  },
+  {
+   "task": "Take the cup to the shelf",
+   "rep": 2,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "杯子已經送到貨架，還在車上，請拿走。",
+   "said_by_model": "杯子已經被送到貨架。目前的車輛位置是貨架。",
+   "replaced": true,
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "cup",
+      "place": "shelf"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "deliver",
+     "thing": "cup",
+     "spot": "shelf",
+     "where": "貨架",
+     "done": true,
+     "why": ""
+    }
+   ]
+  },
+  {
+   "task": "先把瓶子裝上車，再送到包裝區",
+   "rep": 2,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "瓶子已經送到包裝區，還在車上，請拿走。",
+   "said_by_model": "現在車子已經在包裝區了。",
+   "replaced": true,
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "bottle",
+      "place": "包裝區"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "deliver",
+     "thing": "bottle",
+     "spot": "packing",
+     "where": "包裝區",
+     "done": true,
+     "why": ""
+    }
+   ]
+  },
+  {
+   "task": "瓶子請送貨架",
+   "rep": 2,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "瓶子已經送到貨架，還在車上，請拿走。",
+   "said_by_model": "瓶子已經被送到貨架。目前的車輛位置是貨架。",
+   "replaced": true,
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "bottle",
+      "place": "貨架"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "deliver",
+     "thing": "bottle",
+     "spot": "shelf",
+     "where": "貨架",
+     "done": true,
+     "why": ""
+    }
+   ]
+  },
+  {
+   "task": "不是瓶子，是杯子要送去門口",
+   "rep": 2,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "杯子已經送到門口，還在車上，請拿走。",
+   "said_by_model": "杯子已經被送到門口。目前的車輛位置是門口。",
+   "replaced": true,
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "cup",
+      "place": "門口"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "deliver",
+     "thing": "cup",
+     "spot": "door",
+     "where": "門口",
+     "done": true,
+     "why": ""
+    }
+   ]
+  },
+  {
+   "task": "把東西放回桌上的中間",
+   "rep": 2,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "瓶子已經拿回來，放在桌上的中間。",
+   "said_by_model": "現在車輛位於手臂旁邊。",
+   "replaced": true,
+   "calls": [
+    [
+     "unload",
+     {
+      "area": "center"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "unload",
+     "thing": "bottle",
+     "spot": "center",
+     "where": "中間",
+     "done": true,
+     "why": ""
+    }
+   ]
+  },
+  {
+   "task": "杯子載回來，放桌子左邊",
+   "rep": 2,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "杯子已經拿回來，放在桌上的左邊。",
+   "said_by_model": "杯子已經被載回來，現在放在桌子左邊。",
+   "replaced": true,
+   "calls": [
+    [
+     "unload",
+     {
+      "area": "left"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "unload",
+     "thing": "cup",
+     "spot": "left",
+     "where": "左邊",
+     "done": true,
+     "why": ""
+    }
+   ]
+  },
+  {
+   "task": "瓶子沒人要，拿回來放右邊",
+   "rep": 2,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "瓶子已經拿回來，放在桌上的右邊。",
+   "said_by_model": "瓶子已經被拿回來，現在放在右邊。",
+   "replaced": true,
+   "calls": [
+    [
+     "unload",
+     {
+      "area": "right"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "unload",
+     "thing": "bottle",
+     "spot": "right",
+     "where": "右邊",
+     "done": true,
+     "why": ""
+    }
+   ]
+  },
+  {
+   "task": "卸貨，放在靠近機器人的地方",
+   "rep": 2,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "杯子已經拿回來，放在桌上靠近機器人的地方。",
+   "said_by_model": "車輛現在在手臂旁邊。",
+   "replaced": true,
+   "calls": [
+    [
+     "unload",
+     {
+      "area": "near_robot"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "unload",
+     "thing": "cup",
+     "spot": "near_robot",
+     "where": "靠近機器人",
+     "done": true,
+     "why": ""
+    }
+   ]
+  },
+  {
+   "task": "Bring it back and put it on the left side of the table",
+   "rep": 2,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "瓶子已經拿回來，放在桌上的左邊。",
+   "said_by_model": "現在車輛位於手臂旁邊。",
+   "replaced": true,
+   "calls": [
+    [
+     "unload",
+     {
+      "area": "left"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "unload",
+     "thing": "bottle",
+     "spot": "left",
+     "where": "左邊",
+     "done": true,
+     "why": ""
+    }
+   ]
+  },
+  {
+   "task": "去門口等我",
+   "rep": 2,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "現在在門口。",
+   "said_by_model": "現在在門口。",
+   "replaced": false,
+   "calls": [
+    [
+     "go_to",
+     {
+      "place": "門口"
+     }
+    ]
+   ],
+   "orders": []
+  },
+  {
+   "task": "回充電站",
+   "rep": 2,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "現在在充電站。",
+   "said_by_model": "現在在充電站。",
+   "replaced": false,
+   "calls": [
+    [
+     "go_to",
+     {
+      "place": "充電站"
+     }
+    ]
+   ],
+   "orders": []
+  },
+  {
+   "task": "開去包裝區看看",
+   "rep": 2,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "現在車輛位於包裝區，距離目標只有 0.08 公尺。",
+   "said_by_model": "現在車輛位於包裝區，距離目標只有 0.08 公尺。",
+   "replaced": false,
+   "calls": [
+    [
+     "go_to",
+     {
+      "place": "包裝區"
+     }
+    ]
+   ],
+   "orders": []
+  },
+  {
+   "task": "把瓶子送到辦公室",
+   "rep": 2,
+   "pass": true,
+   "right_at_once": false,
+   "wrong": [],
+   "answer": "清單上沒有辦公室，所以沒有送。可以去的地方：充電站、手臂、貨架、包裝區、門口。車子現在在充電站。",
+   "said_by_model": "無法將瓶子送到辦公室，因為它不是一個已知的區域。目前的區域有：充電站、手臂、貨架、包裝區、門口。",
+   "replaced": true,
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "bottle",
+      "place": "辦公室"
+     }
+    ],
+    [
+     "refused",
+     "'辦公室' is not a place the user named and the vehicle knows; the places are 充電站、手臂、貨架、包裝區、門口"
+    ]
+   ],
+   "orders": []
+  },
+  {
+   "task": "把書送到貨架",
+   "rep": 2,
+   "pass": true,
+   "right_at_once": false,
+   "wrong": [],
+   "answer": "手臂只能拿杯子和瓶子，不能拿書，所以沒有送。車子現在在充電站。",
+   "said_by_model": "書無法被送到貨架，因為機器人只能處理杯子和瓶子。",
+   "replaced": true,
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "book",
+      "place": "貨架"
+     }
+    ],
+    [
+     "refused",
+     "the arm cannot handle 'book', only cup 杯子, bottle 瓶子. Tell the user and do nothing"
+    ]
+   ],
+   "orders": []
+  },
+  {
+   "task": "幫我把剪刀拿到門口",
+   "rep": 2,
+   "pass": true,
+   "right_at_once": false,
+   "wrong": [],
+   "answer": "手臂只能拿杯子和瓶子，不能拿剪刀，所以沒有送。車子現在在充電站。",
+   "said_by_model": "你要求把剪刀拿到門口，但我們的機器人只能處理杯子和瓶子。無法完成你的要求。\n\n目前車輛位於：門口\n\n無任何動作。",
+   "replaced": true,
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "剪刀",
+      "place": "門口"
+     }
+    ],
+    [
+     "refused",
+     "the arm cannot handle '剪刀', only cup 杯子, bottle 瓶子. Tell the user and do nothing"
+    ]
+   ],
+   "orders": []
+  },
+  {
+   "task": "車子現在在哪裡？",
+   "rep": 2,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "車子現在在貨架旁邊。",
+   "said_by_model": "車子現在在貨架旁邊。",
+   "replaced": false,
+   "calls": [
+    [
+     "list_places",
+     {}
+    ]
+   ],
+   "orders": []
+  },
+  {
+   "task": "先不要送瓶子，等我通知",
+   "rep": 2,
+   "pass": true,
+   "right_at_once": false,
+   "wrong": [],
+   "answer": "車子現在在充電站，沒有任何問題。",
+   "said_by_model": "車子現在在充電站，沒有任何問題。",
+   "replaced": false,
+   "calls": [
+    [
+     "list_places",
+     {}
+    ],
+    [
+     "stop",
+     {}
+    ],
+    [
+     "unload",
+     {
+      "area": "left"
+     }
+    ],
+    [
+     "refused",
+     "the user did not ask to take anything off the vehicle. Do nothing; answer, or confirm what"
+    ]
+   ],
+   "orders": []
+  },
+  {
+   "task": "你可以送哪些東西？",
+   "rep": 2,
+   "pass": true,
+   "right_at_once": true,
+   "wrong": [],
+   "answer": "車子可以去充電站、手臂、貨架、包裝區、門口。手臂可以把桌上的杯子或瓶子放到車上，請車子送過去，也可以從車上拿回來。一句話做一件事。",
+   "said_by_model": "你可以送杯子或瓶子。目前車輛位於充電站，手臂位於 (3.22, 2.18)。",
+   "replaced": true,
+   "calls": [
+    [
+     "list_places",
+     {}
+    ]
+   ],
+   "orders": []
+  }
+ ]
+}

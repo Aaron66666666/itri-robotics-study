@@ -1,0 +1,215 @@
+{
+ "together": {
+  "arm_alone": true,
+  "vehicle_alone": true,
+  "at_the_same_time": {
+   "arm": true,
+   "vehicle": true
+  },
+  "simulation_speed": 0.69
+ },
+ "ride": {
+  "braked_hard": true,
+  "arrived": [
+   true,
+   true,
+   true
+  ],
+  "metres": 14.0,
+  "slid_at_most_cm": 0.68,
+  "slid_in_the_end_cm": 0.4,
+  "tilted_at_most_deg": 0.5,
+  "still_on_the_tray": true,
+  "scale_N": [
+   16.05,
+   16.7
+  ]
+ },
+ "camera": {
+  "seen": "20/20",
+  "mean_error_cm": 0.82,
+  "worst_error_cm": 1.73,
+  "rows": [
+   {
+    "thing": "bottle",
+    "x": 0.119,
+    "y": -0.75,
+    "upright": true,
+    "seen": true,
+    "sure": 0.915,
+    "error_cm": 0.67
+   },
+   {
+    "thing": "cup",
+    "x": 0.203,
+    "y": -0.771,
+    "upright": true,
+    "seen": true,
+    "sure": 0.95,
+    "error_cm": 1.33
+   },
+   {
+    "thing": "bottle",
+    "x": 0.129,
+    "y": -0.772,
+    "upright": true,
+    "seen": true,
+    "sure": 0.953,
+    "error_cm": 0.67
+   },
+   {
+    "thing": "cup",
+    "x": 0.166,
+    "y": -0.778,
+    "upright": true,
+    "seen": true,
+    "sure": 0.946,
+    "error_cm": 1.39
+   },
+   {
+    "thing": "bottle",
+    "x": 0.053,
+    "y": -0.762,
+    "upright": true,
+    "seen": true,
+    "sure": 0.953,
+    "error_cm": 0.64
+   },
+   {
+    "thing": "cup",
+    "x": 0.151,
+    "y": -0.588,
+    "upright": true,
+    "seen": true,
+    "sure": 0.942,
+    "error_cm": 0.23
+   },
+   {
+    "thing": "bottle",
+    "x": 0.097,
+    "y": -0.634,
+    "upright": true,
+    "seen": true,
+    "sure": 0.944,
+    "error_cm": 0.57
+   },
+   {
+    "thing": "cup",
+    "x": 0.285,
+    "y": -0.653,
+    "upright": true,
+    "seen": true,
+    "sure": 0.881,
+    "error_cm": 0.99
+   },
+   {
+    "thing": "bottle",
+    "x": 0.288,
+    "y": -0.78,
+    "upright": true,
+    "seen": true,
+    "sure": 0.957,
+    "error_cm": 0.52
+   },
+   {
+    "thing": "cup",
+    "x": 0.259,
+    "y": -0.721,
+    "upright": true,
+    "seen": true,
+    "sure": 0.953,
+    "error_cm": 1.72
+   },
+   {
+    "thing": "bottle",
+    "x": 0.067,
+    "y": -0.71,
+    "upright": true,
+    "seen": true,
+    "sure": 0.92,
+    "error_cm": 0.65
+   },
+   {
+    "thing": "cup",
+    "x": 0.247,
+    "y": -0.747,
+    "upright": true,
+    "seen": true,
+    "sure": 0.922,
+    "error_cm": 1.28
+   },
+   {
+    "thing": "bottle",
+    "x": 0.203,
+    "y": -0.699,
+    "upright": true,
+    "seen": true,
+    "sure": 0.947,
+    "error_cm": 0.54
+   },
+   {
+    "thing": "cup",
+    "x": 0.177,
+    "y": -0.773,
+    "upright": true,
+    "seen": true,
+    "sure": 0.897,
+    "error_cm": 1.73
+   },
+   {
+    "thing": "bottle",
+    "x": 0.093,
+    "y": -0.621,
+    "upright": true,
+    "seen": true,
+    "sure": 0.922,
+    "error_cm": 0.68
+   },
+   {
+    "thing": "cup",
+    "x": 0.147,
+    "y": -0.711,
+    "upright": true,
+    "seen": true,
+    "sure": 0.802,
+    "error_cm": 0.49
+   },
+   {
+    "thing": "bottle",
+    "x": 0.154,
+    "y": -0.715,
+    "upright": true,
+    "seen": true,
+    "sure": 0.936,
+    "error_cm": 0.51
+   },
+   {
+    "thing": "cup",
+    "x": 0.246,
+    "y": -0.622,
+    "upright": true,
+    "seen": true,
+    "sure": 0.877,
+    "error_cm": 0.12
+   },
+   {
+    "thing": "bottle",
+    "x": 0.187,
+    "y": -0.662,
+    "upright": true,
+    "seen": true,
+    "sure": 0.938,
+    "error_cm": 0.55
+   },
+   {
+    "thing": "cup",
+    "x": 0.267,
+    "y": -0.615,
+    "upright": true,
+    "seen": true,
+    "sure": 0.945,
+    "error_cm": 1.16
+   }
+  ]
+ }
+}

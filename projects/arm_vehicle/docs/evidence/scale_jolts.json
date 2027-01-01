@@ -1,0 +1,173 @@
+{
+ "what": "the cup (1.47 N) driven to the packing area and back four times through talk.py, Gazebo window open, 2027-01-02; readings at 20 Hz, empty tray subtracted",
+ "drives": [
+  {
+   "drive_to": "packing",
+   "readings": 323,
+   "usual_N": 1.47,
+   "lightest_reading_N": 1.35,
+   "around_it_N": [
+    1.5,
+    1.4,
+    1.39,
+    1.35,
+    1.45,
+    1.39,
+    1.54
+   ],
+   "lowest_mean_of_ten_N": 1.42,
+   "lowest_median_of_ten_N": 1.4,
+   "seconds_below_0.7N": {
+    "mean": 0.0,
+    "median": 0.0
+   }
+  },
+  {
+   "drive_to": "arm",
+   "readings": 204,
+   "usual_N": 1.48,
+   "lightest_reading_N": 1.23,
+   "around_it_N": [
+    1.49,
+    1.42,
+    1.38,
+    1.23,
+    1.44,
+    1.48,
+    1.39
+   ],
+   "lowest_mean_of_ten_N": 1.41,
+   "lowest_median_of_ten_N": 1.43,
+   "seconds_below_0.7N": {
+    "mean": 0.0,
+    "median": 0.0
+   }
+  },
+  {
+   "drive_to": "packing",
+   "readings": 321,
+   "usual_N": 1.47,
+   "lightest_reading_N": 1.1,
+   "around_it_N": [
+    1.41,
+    1.6,
+    1.45,
+    1.1,
+    1.43,
+    1.43,
+    1.46
+   ],
+   "lowest_mean_of_ten_N": 1.42,
+   "lowest_median_of_ten_N": 1.43,
+   "seconds_below_0.7N": {
+    "mean": 0.0,
+    "median": 0.0
+   }
+  },
+  {
+   "drive_to": "arm",
+   "readings": 231,
+   "usual_N": 1.47,
+   "lightest_reading_N": 1.19,
+   "around_it_N": [
+    1.45,
+    1.42,
+    1.52,
+    1.19,
+    1.44,
+    1.48,
+    1.46
+   ],
+   "lowest_mean_of_ten_N": 1.42,
+   "lowest_median_of_ten_N": 1.43,
+   "seconds_below_0.7N": {
+    "mean": 0.0,
+    "median": 0.0
+   }
+  },
+  {
+   "drive_to": "packing",
+   "readings": 317,
+   "usual_N": 1.47,
+   "lightest_reading_N": 1.18,
+   "around_it_N": [
+    1.39,
+    1.48,
+    1.45,
+    1.18,
+    1.51,
+    1.46,
+    1.43
+   ],
+   "lowest_mean_of_ten_N": 1.42,
+   "lowest_median_of_ten_N": 1.42,
+   "seconds_below_0.7N": {
+    "mean": 0.0,
+    "median": 0.0
+   }
+  },
+  {
+   "drive_to": "arm",
+   "readings": 224,
+   "usual_N": 1.48,
+   "lightest_reading_N": 1.34,
+   "around_it_N": [
+    1.48,
+    1.41,
+    1.41,
+    1.34,
+    1.47,
+    1.46,
+    1.47
+   ],
+   "lowest_mean_of_ten_N": 1.43,
+   "lowest_median_of_ten_N": 1.43,
+   "seconds_below_0.7N": {
+    "mean": 0.0,
+    "median": 0.0
+   }
+  },
+  {
+   "drive_to": "packing",
+   "readings": 317,
+   "usual_N": 1.47,
+   "lightest_reading_N": 1.32,
+   "around_it_N": [
+    1.48,
+    1.52,
+    1.46,
+    1.32,
+    1.39,
+    1.52,
+    1.52
+   ],
+   "lowest_mean_of_ten_N": 1.42,
+   "lowest_median_of_ten_N": 1.4,
+   "seconds_below_0.7N": {
+    "mean": 0.0,
+    "median": 0.0
+   }
+  },
+  {
+   "drive_to": "arm",
+   "readings": 224,
+   "usual_N": 1.47,
+   "lightest_reading_N": -6.61,
+   "around_it_N": [
+    1.42,
+    1.41,
+    1.47,
+    -6.61,
+    1.5,
+    1.48,
+    1.5
+   ],
+   "lowest_mean_of_ten_N": 0.64,
+   "lowest_median_of_ten_N": 1.43,
+   "seconds_below_0.7N": {
+    "mean": 0.5,
+    "median": 0.0
+   }
+  }
+ ]
+}

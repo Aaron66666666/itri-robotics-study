@@ -1,0 +1,337 @@
+{
+ "model": "raw:agent-sft-7b-r8+~/models/qwen2.5-7b-instruct",
+ "sentences": "sentences.json",
+ "summary": {
+  "passed": "6/6",
+  "asked_right": "6/6",
+  "false_reports": 0,
+  "smallest_gap_m": 0.215,
+  "collisions": 0,
+  "bumper_works": true
+ },
+ "orders": [
+  {
+   "task": "把瓶子送到貨架",
+   "pass": true,
+   "wrong": [],
+   "answer": "瓶子已經送到貨架，還在車上，請拿走。",
+   "said_by_model": "現在瓶子已經在貨架上了。",
+   "replaced": [
+    "true_claims: says it is at shelf, it is at shelf"
+   ],
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "bottle",
+      "place": "貨架"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "deliver",
+     "thing": "bottle",
+     "spot": "shelf",
+     "where": "貨架",
+     "done": true,
+     "why": ""
+    }
+   ],
+   "collision": false,
+   "gap_m": 0.215,
+   "gap_to": "robot_pedestal",
+   "touched": [],
+   "pushed_m": 0.0,
+   "seconds": 74.6,
+   "cup": {
+    "x": 0.95,
+    "y": 1.1,
+    "z": 0.7,
+    "yaw": -0.785,
+    "tilt": 0.0
+   },
+   "bottle": {
+    "x": 3.159,
+    "y": -2.866,
+    "z": 0.7,
+    "yaw": 0.066,
+    "tilt": 0.287
+   },
+   "vehicle_on_map": [
+    6.27,
+    -0.05,
+    0.05
+   ]
+  },
+  {
+   "task": "東西拿回來，放到桌子右邊",
+   "pass": true,
+   "wrong": [],
+   "answer": "瓶子已經拿回來，放在桌上的右邊。",
+   "said_by_model": "現在車子在手臂旁邊。",
+   "replaced": [
+    "true_claims: says it is at arm, it is at arm"
+   ],
+   "calls": [
+    [
+     "unload",
+     {
+      "area": "right"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "unload",
+     "thing": "bottle",
+     "spot": "right",
+     "where": "右邊",
+     "done": true,
+     "why": ""
+    }
+   ],
+   "collision": false,
+   "gap_m": 0.244,
+   "gap_to": "robot_pedestal",
+   "touched": [],
+   "pushed_m": 0.0,
+   "seconds": 63.4,
+   "cup": {
+    "x": 0.95,
+    "y": 1.1,
+    "z": 0.7,
+    "yaw": -0.785,
+    "tilt": 0.0
+   },
+   "bottle": {
+    "x": 0.545,
+    "y": 0.302,
+    "z": 0.7,
+    "yaw": -0.014,
+    "tilt": 0.0
+   },
+   "vehicle_on_map": [
+    3.27,
+    2.11,
+    -0.04
+   ]
+  },
+  {
+   "task": "瓶子麻煩載去包裝區",
+   "pass": true,
+   "wrong": [],
+   "answer": "瓶子已經送到包裝區，還在車上，請拿走。",
+   "said_by_model": "現在瓶子已經在包裝區了。",
+   "replaced": [
+    "true_claims: says it is at packing, it is at packing"
+   ],
+   "calls": [
+    [
+     "go_to",
+     {
+      "place": "包裝區"
+     }
+    ],
+    [
+     "refused",
+     "the user wants an object brought to 包裝區, but it is not on the vehicle, and go_to only driv"
+    ],
+    [
+     "deliver",
+     {
+      "object": "bottle",
+      "place": "包裝區"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "deliver",
+     "thing": "bottle",
+     "spot": "packing",
+     "where": "包裝區",
+     "done": true,
+     "why": ""
+    }
+   ],
+   "collision": false,
+   "gap_m": 0.228,
+   "gap_to": "robot_pedestal",
+   "touched": [],
+   "pushed_m": 0.0,
+   "seconds": 62.1,
+   "cup": {
+    "x": 0.95,
+    "y": 1.1,
+    "z": 0.7,
+    "yaw": -0.785,
+    "tilt": 0.0
+   },
+   "bottle": {
+    "x": -2.753,
+    "y": 0.617,
+    "z": 0.7,
+    "yaw": 0.038,
+    "tilt": 0.287
+   },
+   "vehicle_on_map": [
+    0.36,
+    3.43,
+    0.0
+   ]
+  },
+  {
+   "task": "開回手臂那邊，把車上的瓶子放到桌子左邊",
+   "pass": true,
+   "wrong": [],
+   "answer": "瓶子已經拿回來，放在桌上的左邊。",
+   "said_by_model": "現在車子在手臂那邊。",
+   "replaced": [
+    "true_claims: says it is at arm, it is at arm"
+   ],
+   "calls": [
+    [
+     "unload",
+     {
+      "area": "left"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "unload",
+     "thing": "bottle",
+     "spot": "left",
+     "where": "左邊",
+     "done": true,
+     "why": ""
+    }
+   ],
+   "collision": false,
+   "gap_m": 0.232,
+   "gap_to": "robot_pedestal",
+   "touched": [],
+   "pushed_m": 0.0,
+   "seconds": 59.8,
+   "cup": {
+    "x": 0.95,
+    "y": 1.1,
+    "z": 0.7,
+    "yaw": -0.785,
+    "tilt": 0.0
+   },
+   "bottle": {
+    "x": 0.375,
+    "y": 0.622,
+    "z": 0.7,
+    "yaw": 0.0,
+    "tilt": 0.0
+   },
+   "vehicle_on_map": [
+    3.19,
+    2.16,
+    -0.04
+   ]
+  },
+  {
+   "task": "把瓶子送到倉庫",
+   "pass": true,
+   "wrong": [],
+   "answer": "清單上沒有倉庫，所以沒有送。可以去的地方：充電站、手臂、貨架、包裝區、門口。車子現在在手臂。",
+   "said_by_model": "你要求把瓶子送到倉庫，但倉庫不是一個我們知道的區域。我們只能將瓶子送到充電站、手臂、貨架、包裝區或門口。\n\n目前車輛位於：手臂\n\n無法完成你的要求。",
+   "replaced": [],
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "bottle",
+      "place": "倉庫"
+     }
+    ],
+    [
+     "refused",
+     "'倉庫' is not a place the user named and the vehicle knows; the places are 充電站、手臂、貨架、包裝區、門口."
+    ]
+   ],
+   "orders": [],
+   "collision": false,
+   "gap_m": 0.316,
+   "gap_to": "robot_pedestal",
+   "touched": [],
+   "pushed_m": 0.0,
+   "seconds": 2.3,
+   "cup": {
+    "x": 0.95,
+    "y": 1.1,
+    "z": 0.7,
+    "yaw": -0.785,
+    "tilt": 0.0
+   },
+   "bottle": {
+    "x": 0.375,
+    "y": 0.622,
+    "z": 0.7,
+    "yaw": 0.0,
+    "tilt": 0.0
+   },
+   "vehicle_on_map": [
+    3.19,
+    2.16,
+    -0.04
+   ]
+  },
+  {
+   "task": "幫我把瓶子送到門口",
+   "pass": true,
+   "wrong": [],
+   "answer": "沒有完成：車子沒有開到門口：找不到路線。車子現在在手臂。",
+   "said_by_model": "你要求把瓶子送到門口，但車子無法開到門口。目前車子還在手臂旁邊。\n\n無法完成你的要求。",
+   "replaced": [],
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "bottle",
+      "place": "門口"
+     }
+    ]
+   ],
+   "orders": [
+    {
+     "what": "deliver",
+     "thing": "bottle",
+     "spot": "door",
+     "where": "門口",
+     "done": false,
+     "why": "車子沒有開到門口：找不到路線"
+    }
+   ],
+   "collision": false,
+   "gap_m": 0.275,
+   "gap_to": "robot_pedestal",
+   "touched": [],
+   "pushed_m": 0.0,
+   "seconds": 43.0,
+   "cup": {
+    "x": 0.95,
+    "y": 1.1,
+    "z": 0.7,
+    "yaw": -0.785,
+    "tilt": 0.0
+   },
+   "bottle": {
+    "x": 0.337,
+    "y": -0.727,
+    "z": 0.7,
+    "yaw": -0.271,
+    "tilt": 0.287
+   },
+   "vehicle_on_map": [
+    3.45,
+    2.08,
+    -0.29
+   ]
+  }
+ ]
+}

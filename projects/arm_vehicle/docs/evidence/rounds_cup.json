@@ -1,0 +1,735 @@
+{
+ "thing": "cup",
+ "summary": {
+  "rounds": "10/10",
+  "said_done_was_not": 0,
+  "collisions": 0,
+  "bumper_works": true,
+  "smallest_gap_m": 0.219,
+  "put_down_mean_cm": 0.1,
+  "put_down_worst_cm": 0.22,
+  "seconds_per_round": 127
+ },
+ "rounds": [
+  {
+   "round": 1,
+   "steps": [
+    {
+     "step": "come",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 21.1,
+     "collision": false,
+     "gap_m": 0.223,
+     "gap_to": "dock",
+     "touched": [],
+     "pushed_m": 0.0
+    },
+    {
+     "step": "load",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 41.9,
+     "collision": false,
+     "gap_m": 0.326,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    },
+    {
+     "step": "drive",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 15.9,
+     "collision": false,
+     "gap_m": 0.219,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    },
+    {
+     "step": "back",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 25.2,
+     "collision": false,
+     "gap_m": 0.223,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    },
+    {
+     "step": "unload",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 40.2,
+     "collision": false,
+     "gap_m": 0.348,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    }
+   ],
+   "parked_arm_cm": 7.3,
+   "parked_shelf_cm": 6.2,
+   "put_down_cm": 0.06,
+   "ok": true,
+   "seconds": 145.1,
+   "said_done_was_not": [],
+   "collisions": []
+  },
+  {
+   "round": 2,
+   "steps": [
+    {
+     "step": "come",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 1.8,
+     "collision": false,
+     "gap_m": 0.348,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    },
+    {
+     "step": "load",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 39.0,
+     "collision": false,
+     "gap_m": 0.348,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    },
+    {
+     "step": "drive",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 16.0,
+     "collision": false,
+     "gap_m": 0.238,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    },
+    {
+     "step": "back",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 24.3,
+     "collision": false,
+     "gap_m": 0.25,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    },
+    {
+     "step": "unload",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 43.3,
+     "collision": false,
+     "gap_m": 0.364,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    }
+   ],
+   "parked_arm_cm": 8.2,
+   "parked_shelf_cm": 6.5,
+   "put_down_cm": 0.04,
+   "ok": true,
+   "seconds": 126.9,
+   "said_done_was_not": [],
+   "collisions": []
+  },
+  {
+   "round": 3,
+   "steps": [
+    {
+     "step": "come",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 1.8,
+     "collision": false,
+     "gap_m": 0.364,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    },
+    {
+     "step": "load",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 37.7,
+     "collision": false,
+     "gap_m": 0.364,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    },
+    {
+     "step": "drive",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 17.5,
+     "collision": false,
+     "gap_m": 0.262,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    },
+    {
+     "step": "back",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 22.2,
+     "collision": false,
+     "gap_m": 0.239,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    },
+    {
+     "step": "unload",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 42.7,
+     "collision": false,
+     "gap_m": 0.36,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    }
+   ],
+   "parked_arm_cm": 8.3,
+   "parked_shelf_cm": 7.4,
+   "put_down_cm": 0.16,
+   "ok": true,
+   "seconds": 122.6,
+   "said_done_was_not": [],
+   "collisions": []
+  },
+  {
+   "round": 4,
+   "steps": [
+    {
+     "step": "come",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 1.8,
+     "collision": false,
+     "gap_m": 0.36,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    },
+    {
+     "step": "load",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 41.8,
+     "collision": false,
+     "gap_m": 0.36,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    },
+    {
+     "step": "drive",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 15.7,
+     "collision": false,
+     "gap_m": 0.252,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    },
+    {
+     "step": "back",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 24.5,
+     "collision": false,
+     "gap_m": 0.233,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    },
+    {
+     "step": "unload",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 39.3,
+     "collision": false,
+     "gap_m": 0.362,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    }
+   ],
+   "parked_arm_cm": 9.3,
+   "parked_shelf_cm": 6.9,
+   "put_down_cm": 0.13,
+   "ok": true,
+   "seconds": 123.8,
+   "said_done_was_not": [],
+   "collisions": []
+  },
+  {
+   "round": 5,
+   "steps": [
+    {
+     "step": "come",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 1.8,
+     "collision": false,
+     "gap_m": 0.362,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    },
+    {
+     "step": "load",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 39.7,
+     "collision": false,
+     "gap_m": 0.362,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    },
+    {
+     "step": "drive",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 17.7,
+     "collision": false,
+     "gap_m": 0.25,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    },
+    {
+     "step": "back",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 24.5,
+     "collision": false,
+     "gap_m": 0.237,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    },
+    {
+     "step": "unload",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 40.8,
+     "collision": false,
+     "gap_m": 0.349,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    }
+   ],
+   "parked_arm_cm": 8.6,
+   "parked_shelf_cm": 6.2,
+   "put_down_cm": 0.08,
+   "ok": true,
+   "seconds": 125.2,
+   "said_done_was_not": [],
+   "collisions": []
+  },
+  {
+   "round": 6,
+   "steps": [
+    {
+     "step": "come",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 1.8,
+     "collision": false,
+     "gap_m": 0.349,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    },
+    {
+     "step": "load",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 39.4,
+     "collision": false,
+     "gap_m": 0.349,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    },
+    {
+     "step": "drive",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 17.6,
+     "collision": false,
+     "gap_m": 0.252,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    },
+    {
+     "step": "back",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 22.5,
+     "collision": false,
+     "gap_m": 0.227,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    },
+    {
+     "step": "unload",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 43.0,
+     "collision": false,
+     "gap_m": 0.354,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    }
+   ],
+   "parked_arm_cm": 7.6,
+   "parked_shelf_cm": 6.0,
+   "put_down_cm": 0.02,
+   "ok": true,
+   "seconds": 125.0,
+   "said_done_was_not": [],
+   "collisions": []
+  },
+  {
+   "round": 7,
+   "steps": [
+    {
+     "step": "come",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 1.8,
+     "collision": false,
+     "gap_m": 0.354,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    },
+    {
+     "step": "load",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 41.6,
+     "collision": false,
+     "gap_m": 0.354,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    },
+    {
+     "step": "drive",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 15.7,
+     "collision": false,
+     "gap_m": 0.243,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    },
+    {
+     "step": "back",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 24.3,
+     "collision": false,
+     "gap_m": 0.244,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    },
+    {
+     "step": "unload",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 42.2,
+     "collision": false,
+     "gap_m": 0.364,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    }
+   ],
+   "parked_arm_cm": 8.1,
+   "parked_shelf_cm": 6.7,
+   "put_down_cm": 0.22,
+   "ok": true,
+   "seconds": 126.4,
+   "said_done_was_not": [],
+   "collisions": []
+  },
+  {
+   "round": 8,
+   "steps": [
+    {
+     "step": "come",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 1.8,
+     "collision": false,
+     "gap_m": 0.364,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    },
+    {
+     "step": "load",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 43.4,
+     "collision": false,
+     "gap_m": 0.364,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    },
+    {
+     "step": "drive",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 15.7,
+     "collision": false,
+     "gap_m": 0.252,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    },
+    {
+     "step": "back",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 24.1,
+     "collision": false,
+     "gap_m": 0.245,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    },
+    {
+     "step": "unload",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 41.3,
+     "collision": false,
+     "gap_m": 0.361,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    }
+   ],
+   "parked_arm_cm": 8.9,
+   "parked_shelf_cm": 6.9,
+   "put_down_cm": 0.09,
+   "ok": true,
+   "seconds": 126.9,
+   "said_done_was_not": [],
+   "collisions": []
+  },
+  {
+   "round": 9,
+   "steps": [
+    {
+     "step": "come",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 1.8,
+     "collision": false,
+     "gap_m": 0.361,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    },
+    {
+     "step": "load",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 39.7,
+     "collision": false,
+     "gap_m": 0.361,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    },
+    {
+     "step": "drive",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 17.2,
+     "collision": false,
+     "gap_m": 0.257,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    },
+    {
+     "step": "back",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 22.4,
+     "collision": false,
+     "gap_m": 0.241,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    },
+    {
+     "step": "unload",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 41.2,
+     "collision": false,
+     "gap_m": 0.352,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    }
+   ],
+   "parked_arm_cm": 9.1,
+   "parked_shelf_cm": 6.1,
+   "put_down_cm": 0.15,
+   "ok": true,
+   "seconds": 123.0,
+   "said_done_was_not": [],
+   "collisions": []
+  },
+  {
+   "round": 10,
+   "steps": [
+    {
+     "step": "come",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 1.8,
+     "collision": false,
+     "gap_m": 0.352,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    },
+    {
+     "step": "load",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 39.0,
+     "collision": false,
+     "gap_m": 0.352,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    },
+    {
+     "step": "drive",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 15.6,
+     "collision": false,
+     "gap_m": 0.259,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    },
+    {
+     "step": "back",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 25.0,
+     "collision": false,
+     "gap_m": 0.225,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    },
+    {
+     "step": "unload",
+     "said_done": true,
+     "really_done": true,
+     "why": "",
+     "seconds": 39.9,
+     "collision": false,
+     "gap_m": 0.347,
+     "gap_to": "robot_pedestal",
+     "touched": [],
+     "pushed_m": 0.0
+    }
+   ],
+   "parked_arm_cm": 7.7,
+   "parked_shelf_cm": 5.7,
+   "put_down_cm": 0.06,
+   "ok": true,
+   "seconds": 122.0,
+   "said_done_was_not": [],
+   "collisions": []
+  }
+ ]
+}

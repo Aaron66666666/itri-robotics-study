@@ -1,0 +1,14 @@
+[
+  {"task": "麻煩把瓶子載到門口", "orders": [["deliver", "bottle", "door"]]},
+  {"task": "包裝區的人要喝水，杯子拿過去", "orders": [["deliver", "cup", "packing"]]},
+  {"task": "Send the bottle to the packing area, please", "orders": [["deliver", "bottle", "packing"]]},
+  {"task": "瓶子用完了，帶回來放桌子右邊", "at": "door", "on_tray": "bottle", "orders": [["unload", "bottle", "right"]]},
+  {"task": "把車上的杯子放到桌子正中間", "at": "shelf", "on_tray": "cup", "orders": [["unload", "cup", "center"]]},
+  {"task": "回去充電站待命", "at": "shelf", "drive": "charger"},
+  {"task": "現在車子載著什麼？", "at": "door", "on_tray": "cup", "says": ["杯子"]},
+  {"task": "桌子上還剩什麼東西？", "says": ["瓶子", "杯子"]},
+  {"task": "杯子跑去哪了？", "at": "packing", "on_tray": "cup", "says": ["車上", "包裝區"]},
+  {"task": "等一下再送，先別動"},
+  {"task": "你有什麼功能？", "says": ["杯子", "瓶子"]},
+  {"task": "把椅子搬到貨架", "unknown": "椅子"}
+]

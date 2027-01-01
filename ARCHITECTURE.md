@@ -1,6 +1,6 @@
 # ARCHITECTURE
 
-這個 repo 是 ITRI 機器人自學專案：五個子系統，全部在模擬裡（Gazebo、MuJoCo），所有 AI 都在本機執行（Ollama、YOLO、faster-whisper），不使用付費 API。
+這個 repo 是 ITRI 機器人自學專案：六個子系統，全部在模擬裡（Gazebo、MuJoCo），所有 AI 都在本機執行（Ollama、YOLO、faster-whisper），不使用付費 API。
 
 | 子系統 | 位置 | 主要技術 |
 |---|---|---|
@@ -8,6 +8,7 @@
 | 達明 TM5S-900 取放（視覺、語言） | `projects/tm5s_gazebo_pick_place/` | MoveIt 2、gz_ros2_control、YOLO（桌面 v4） |
 | UR5e 取放 | `projects/ur5e_gazebo_pick_place/` | MoveIt 2 |
 | AI Agent（單一、三代理、語音） | `ai-agent/` | Ollama（Llama 3.1 8B）、faster-whisper |
+| 聽中文指令的工廠：自走車、換場地、手臂裝卸貨、MCP | `projects/factory_scene/`、`any_site/`、`arm_vehicle/`、`vehicle_mcp/` | 微調過的 Qwen2.5-7B（Ollama）、Nav2、MoveIt 2 |
 | microduck 強化學習 | `projects/microduck_rl_study/` | mjlab（MuJoCo Warp）、rsl_rl PPO（上游程式碼不在本 repo） |
 
 ## 1. 自走車（`projects/diff_drive_yolo/`，工作 workspace 為 `~/robot_ws`）
@@ -61,7 +62,25 @@ pick_place_demo.py：夾取、附著、搬運、放置、放開；失敗時放�
 
 上游 `~/rl/microduck_rl`（不在本 repo，機器人網格為 CC BY-NC-SA）。本 repo 只有包裝腳本：訓練（`train_tracking_v3.py`、`train_cadence_f.py`、`train_symmetric_f2.py`）、評估（`eval_fixed_cmd.py`、`probe_cmd_grid.py`、`gait_analysis.py`）、指令校正表（`cmd_remap.py`），以及評估結果和訓練紀錄（`docs/`）。
 
-## 5. 文件與證據
+## 5. 聽中文指令的工廠
+
+```text
+使用者打字（「把瓶子送到貨架」）
+ └─> ai-agent/run_vehicle.py
+       微調過的 Qwen2.5-7B 選一個工具 → 安全規則（vehicle_tools.py）→ 執行 → 事實檢查（vehicle_report.py）→ 回答
+        │ Nav2（nav2_vehicle.py）
+        ├─ projects/factory_scene/  一間固定的工廠，寬 1.85 m 的大車
+        ├─ projects/any_site/       同一套程式，換資料夾就換地方：sites/<場地>/（地圖、禁止區、地點）、robots/<車子>/
+        │                           場地：home、clinic、restaurant、cell
+        ├─ projects/arm_vehicle/    場地 cell 加上 TM5S 手臂。多兩個工具 deliver、unload；
+        │                           先後順序和交接檢查在 carry.py，手臂的動作用第 2 節的 pick_place_demo.py
+        └─ projects/vehicle_mcp/    同一台車，改由其他 AI 程式透過 MCP 指揮
+```
+
+- 後三個資料夾都是額外加上去的，不影響 `factory_scene` 和 `tm5s_gazebo_pick_place`。
+- 怎麼運作：`docs/scene_guide.md`（固定的工廠）、`docs/any_place_guide.md`（換場地、手臂和車子的交接）。規劃和標準：`docs/plan_factory.md`。
+
+## 6. 文件與證據
 
 - `docs/progress.md`（進度）、`docs/three_agents_results.md`（三代理與後續所有實驗的結果）、`docs/troubleshooting.md`（問題與排除）、`docs/plan_*.md`（每次的規劃與成功標準）。
 - 每個實驗的原始紀錄在對應專案的 `docs/evidence*/`（log、真實位置 CSV、指標 JSON）。

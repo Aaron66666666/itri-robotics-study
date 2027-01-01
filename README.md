@@ -3,6 +3,7 @@
 ITRI Robotics Self-Study: ROS 2, Gazebo, YOLO, AI Agents and reinforcement learning.
 
 - 進度：[`docs/progress.md`](docs/progress.md)
+- 接下來的規劃（全自動工廠，換到任何地方都能用）：[`docs/plan_factory.md`](docs/plan_factory.md)
 - 問題與排除紀錄：[`docs/troubleshooting.md`](docs/troubleshooting.md)
 - 三代理（Tracker／Predictor／Commander）結果：[`docs/three_agents_results.md`](docs/three_agents_results.md)
 - ROS 2 架構筆記：[`docs/ros2-architecture.md`](docs/ros2-architecture.md)
@@ -15,6 +16,7 @@ ITRI Robotics Self-Study: ROS 2, Gazebo, YOLO, AI Agents and reinforcement learn
 | 自走車 + YOLO 自主控制 | [`projects/diff_drive_yolo/ros2_ws/src`](projects/diff_drive_yolo/ros2_ws/src)、[`worlds`](projects/diff_drive_yolo/worlds) | 單元測試：`ros2_ws/src/*/test`；閉環驗收：[`tools/acceptance`](projects/diff_drive_yolo/tools/acceptance) | [`docs/evidence/2026-11-24`](projects/diff_drive_yolo/docs/evidence/2026-11-24)：每個情境的 launch log、odometry CSV、Gazebo 實際位置、參數 |
 | 工廠場景：自走車聽中文指令（Gazebo + Nav2） | [`projects/factory_scene`](projects/factory_scene)、[`ai-agent/run_vehicle.py`](ai-agent/run_vehicle.py) | [`scripts/test_places.sh`](projects/factory_scene/scripts/test_places.sh)（開車）、[`test_commands.sh`](projects/factory_scene/scripts/test_commands.sh)（中文指令） | [`docs/evidence`](projects/factory_scene/docs/evidence)：每趟的真實位置與誤差；說明：[`scene_guide.md`](docs/scene_guide.md) |
 | 換場地：同一套程式和模型，換一個資料夾就換一個地方（家裡、診所、餐廳、手臂小工廠） | [`projects/any_site`](projects/any_site) | [`tests`](projects/any_site/tests)、`scripts/test_places.sh`（開車）、`scripts/test_commands.sh`（中文指令） | [`docs/evidence`](projects/any_site/docs/evidence)；規劃和標準：[`plan_factory.md`](docs/plan_factory.md) |
+| 手臂裝卸貨：一句中文，手臂裝貨、車子送過去、回來再卸下（Gazebo + MoveIt 2 + Nav2） | [`projects/arm_vehicle`](projects/arm_vehicle) | [`tests`](projects/arm_vehicle/tests)、`scripts/rounds.sh`（連續 10 輪）、`scripts/test_orders.sh`（中文指令）、`scripts/test_stop.sh`（喊停） | [`docs/evidence`](projects/arm_vehicle/docs/evidence)；怎麼運作：[`any_place_guide.md`](docs/any_place_guide.md) |
 | 額外：自走車的 MCP 伺服器（讓 Claude Code 這類 AI 程式指揮車子） | [`projects/vehicle_mcp`](projects/vehicle_mcp) | [`tests`](projects/vehicle_mcp/tests)（假車）、`tests/gazebo.sh`（Gazebo） | [`evidence`](projects/vehicle_mcp/evidence)；說明：[`README.md`](projects/vehicle_mcp/README.md) |
 | UR5e 取放 | [`projects/ur5e_gazebo_pick_place/ros2_ws/src`](projects/ur5e_gazebo_pick_place/ros2_ws/src)（含場景與 URDF） | [`scripts/run_pick_place.sh`](projects/ur5e_gazebo_pick_place/scripts/run_pick_place.sh)、`check_environment.sh`、`cube_pose.sh` | [`docs/evidence_2026-11-24`](projects/ur5e_gazebo_pick_place/docs/evidence_2026-11-24)：每次取放的 log（含修正前失敗的紀錄） |
 | 達明 TM5S-900 取放 | [`projects/tm5s_gazebo_pick_place/ros2_ws/src`](projects/tm5s_gazebo_pick_place/ros2_ws/src)（官方模型建置時下載） | [`scripts/demo_pick_place_gui.sh`](projects/tm5s_gazebo_pick_place/scripts/demo_pick_place_gui.sh)、`run_pick_place.sh --stage joints\|ee\|pick` | [`docs/evidence_2026-11-25`](projects/tm5s_gazebo_pick_place/docs/evidence_2026-11-25)：取放 log、末端路徑 CSV、結果圖 |
