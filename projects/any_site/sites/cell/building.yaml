@@ -1,0 +1,20 @@
+# A small factory with a robot arm: only for the simulation and for checking results (see sites/home/building.yaml).
+# The scene's (0, 0) is the foot of the arm, as in projects/tm5s_gazebo_pick_place, whose programs are used unchanged.
+# The arm, its table, the cameras and the things to carry are in extra.sdf (projects/arm_vehicle/scripts/make_extra.py).
+world: cell
+robot: courier
+start: [-3.1, -2.8, 0]
+wall_height: 1.2
+floor: [-4.5, -4.5, 5.2, 2.7]
+walls:
+  - [-4.12, -4.12, 4.62, -4.0]      # south, north, west
+  - [-4.12, 2.2, 4.62, 2.32]
+  - [-4.12, -4.0, -4.0, 2.2]
+  - [4.5, -4.0, 4.62, -1.6]         # east, with a door at y -1.6 .. -0.4
+  - [4.5, -0.4, 4.62, 2.2]
+things:
+  dock:           {kind: box, at: [-3.70, -2.8], size: [0.12, 0.30], z: [0, 0.20], color: green}
+  shelf:          {kind: box, at: [3.2, -3.75], size: [1.80, 0.40], z: [0, 1.50], color: metal}
+  packing_table:  {kind: table, at: [-2.8, 1.6], size: [1.40, 0.70], z: [0.71, 0.75], color: wood}
+  pillar:         {kind: box, at: [-1.2, -1.6], size: [0.30, 0.30], z: [0, 1.20], color: wall}
+  cabinet:        {kind: box, at: [3.9, 1.5], size: [0.80, 1.00], z: [0, 1.10], color: metal}

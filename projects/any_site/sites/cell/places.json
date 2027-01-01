@@ -1,0 +1,7 @@
+[
+ {"id": "charger", "zh": ["充電站", "充電座", "充電"], "en": ["charging station", "charger"], "x": 0.1, "y": 0.0, "yaw": 0.0},
+ {"id": "arm", "zh": ["手臂", "工作桌", "工作台"], "en": ["arm", "workbench", "robot arm"], "x": 3.22, "y": 2.18, "yaw": 0.0},
+ {"id": "shelf", "zh": ["貨架", "架子"], "en": ["shelf", "rack"], "x": 6.3, "y": -0.1, "yaw": 0.0},
+ {"id": "packing", "zh": ["包裝區", "包裝桌"], "en": ["packing area", "packing table"], "x": 0.3, "y": 3.5, "yaw": 0.0},
+ {"id": "door", "zh": ["門口", "大門"], "en": ["door", "entrance"], "x": 6.7, "y": 1.8, "yaw": 0.0}
+]

@@ -1,0 +1,8 @@
+[
+ {"id": "charger", "zh": ["充電座", "充電站", "充電"], "en": ["charging dock", "charger"], "x": 0.1, "y": 0.0, "yaw": 0.0},
+ {"id": "living_room", "zh": ["客廳", "沙發", "電視"], "en": ["living room", "sofa", "couch"], "x": 2.5, "y": -1.9, "yaw": 3.1416},
+ {"id": "kitchen", "zh": ["廚房", "餐桌", "冰箱"], "en": ["kitchen", "dining table", "fridge"], "x": 2.9, "y": 2.5, "yaw": 3.1416},
+ {"id": "bedroom", "zh": ["臥室", "臥房", "房間"], "en": ["bedroom"], "x": 7.6, "y": 2.3, "yaw": 1.5708},
+ {"id": "study", "zh": ["書房", "書桌"], "en": ["study", "office", "desk"], "x": 8.0, "y": -1.9, "yaw": -1.5708},
+ {"id": "entrance", "zh": ["玄關", "門口", "大門"], "en": ["entrance", "front door", "door"], "x": 6.05, "y": -2.0, "yaw": -1.5708}
+]

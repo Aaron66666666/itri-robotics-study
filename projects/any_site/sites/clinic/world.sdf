@@ -1,0 +1,327 @@
+<?xml version="1.0"?>
+<!-- Made by scripts/make_world.py from building.yaml: change that file, not this one. -->
+<sdf version="1.10">
+  <world name="clinic">
+    <physics name="1ms" type="ignored"><max_step_size>0.001</max_step_size><real_time_factor>1.0</real_time_factor></physics>
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors"><render_engine>ogre2</render_engine></plugin>
+    <plugin filename="gz-sim-forcetorque-system" name="gz::sim::systems::ForceTorque"/>
+    <plugin filename="gz-sim-contact-system" name="gz::sim::systems::Contact"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <light name="sun" type="directional">
+      <cast_shadows>true</cast_shadows><pose>0 0 10 0 0 0</pose><diffuse>0.9 0.9 0.9 1</diffuse><direction>-0.4 0.2 -0.9</direction>
+    </light>
+    <model name="floor">
+      <static>true</static>
+      <pose>6 4 0 0 0 0</pose>
+      <link name="link">
+        <collision name="floor_c"><geometry><plane><normal>0 0 1</normal><size>13 9</size></plane></geometry></collision>
+        <visual name="floor"><geometry><plane><normal>0 0 1</normal><size>13 9</size></plane></geometry><material><ambient>0.62 0.6 0.56 1</ambient><diffuse>0.62 0.6 0.56 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="walls">
+      <static>true</static>
+      <pose>0 0 0 0 0 0</pose>
+      <link name="link">
+        <collision name="wall0_c"><pose>0.44 -0.06 0.6 0 0 0</pose><geometry><box><size>1.12 0.12 1.2</size></box></geometry></collision>
+        <visual name="wall0"><pose>0.44 -0.06 0.6 0 0 0</pose><geometry><box><size>1.12 0.12 1.2</size></box></geometry><material><ambient>0.8 0.8 0.78 1</ambient><diffuse>0.8 0.8 0.78 1</diffuse></material></visual>
+        <collision name="wall1_c"><pose>7.16 -0.06 0.6 0 0 0</pose><geometry><box><size>9.92 0.12 1.2</size></box></geometry></collision>
+        <visual name="wall1"><pose>7.16 -0.06 0.6 0 0 0</pose><geometry><box><size>9.92 0.12 1.2</size></box></geometry><material><ambient>0.8 0.8 0.78 1</ambient><diffuse>0.8 0.8 0.78 1</diffuse></material></visual>
+        <collision name="wall2_c"><pose>6 8.06 0.6 0 0 0</pose><geometry><box><size>12.24 0.12 1.2</size></box></geometry></collision>
+        <visual name="wall2"><pose>6 8.06 0.6 0 0 0</pose><geometry><box><size>12.24 0.12 1.2</size></box></geometry><material><ambient>0.8 0.8 0.78 1</ambient><diffuse>0.8 0.8 0.78 1</diffuse></material></visual>
+        <collision name="wall3_c"><pose>-0.06 4 0.6 0 0 0</pose><geometry><box><size>0.12 8 1.2</size></box></geometry></collision>
+        <visual name="wall3"><pose>-0.06 4 0.6 0 0 0</pose><geometry><box><size>0.12 8 1.2</size></box></geometry><material><ambient>0.8 0.8 0.78 1</ambient><diffuse>0.8 0.8 0.78 1</diffuse></material></visual>
+        <collision name="wall4_c"><pose>12.06 4 0.6 0 0 0</pose><geometry><box><size>0.12 8 1.2</size></box></geometry></collision>
+        <visual name="wall4"><pose>12.06 4 0.6 0 0 0</pose><geometry><box><size>0.12 8 1.2</size></box></geometry><material><ambient>0.8 0.8 0.78 1</ambient><diffuse>0.8 0.8 0.78 1</diffuse></material></visual>
+        <collision name="wall5_c"><pose>0.7 5.06 0.6 0 0 0</pose><geometry><box><size>1.4 0.12 1.2</size></box></geometry></collision>
+        <visual name="wall5"><pose>0.7 5.06 0.6 0 0 0</pose><geometry><box><size>1.4 0.12 1.2</size></box></geometry><material><ambient>0.8 0.8 0.78 1</ambient><diffuse>0.8 0.8 0.78 1</diffuse></material></visual>
+        <collision name="wall6_c"><pose>3.575 5.06 0.6 0 0 0</pose><geometry><box><size>2.45 0.12 1.2</size></box></geometry></collision>
+        <visual name="wall6"><pose>3.575 5.06 0.6 0 0 0</pose><geometry><box><size>2.45 0.12 1.2</size></box></geometry><material><ambient>0.8 0.8 0.78 1</ambient><diffuse>0.8 0.8 0.78 1</diffuse></material></visual>
+        <collision name="wall7_c"><pose>7.425 5.06 0.6 0 0 0</pose><geometry><box><size>3.35 0.12 1.2</size></box></geometry></collision>
+        <visual name="wall7"><pose>7.425 5.06 0.6 0 0 0</pose><geometry><box><size>3.35 0.12 1.2</size></box></geometry><material><ambient>0.8 0.8 0.78 1</ambient><diffuse>0.8 0.8 0.78 1</diffuse></material></visual>
+        <collision name="wall8_c"><pose>11.025 5.06 0.6 0 0 0</pose><geometry><box><size>1.95 0.12 1.2</size></box></geometry></collision>
+        <visual name="wall8"><pose>11.025 5.06 0.6 0 0 0</pose><geometry><box><size>1.95 0.12 1.2</size></box></geometry><material><ambient>0.8 0.8 0.78 1</ambient><diffuse>0.8 0.8 0.78 1</diffuse></material></visual>
+        <collision name="wall9_c"><pose>3.66 6.56 0.6 0 0 0</pose><geometry><box><size>0.12 2.88 1.2</size></box></geometry></collision>
+        <visual name="wall9"><pose>3.66 6.56 0.6 0 0 0</pose><geometry><box><size>0.12 2.88 1.2</size></box></geometry><material><ambient>0.8 0.8 0.78 1</ambient><diffuse>0.8 0.8 0.78 1</diffuse></material></visual>
+        <collision name="wall10_c"><pose>7.26 6.56 0.6 0 0 0</pose><geometry><box><size>0.12 2.88 1.2</size></box></geometry></collision>
+        <visual name="wall10"><pose>7.26 6.56 0.6 0 0 0</pose><geometry><box><size>0.12 2.88 1.2</size></box></geometry><material><ambient>0.8 0.8 0.78 1</ambient><diffuse>0.8 0.8 0.78 1</diffuse></material></visual>
+        <collision name="wall11_c"><pose>7.06 1.86 0.6 0 0 0</pose><geometry><box><size>0.12 3.72 1.2</size></box></geometry></collision>
+        <visual name="wall11"><pose>7.06 1.86 0.6 0 0 0</pose><geometry><box><size>0.12 3.72 1.2</size></box></geometry><material><ambient>0.8 0.8 0.78 1</ambient><diffuse>0.8 0.8 0.78 1</diffuse></material></visual>
+        <collision name="wall12_c"><pose>7.71 3.66 0.6 0 0 0</pose><geometry><box><size>1.18 0.12 1.2</size></box></geometry></collision>
+        <visual name="wall12"><pose>7.71 3.66 0.6 0 0 0</pose><geometry><box><size>1.18 0.12 1.2</size></box></geometry><material><ambient>0.8 0.8 0.78 1</ambient><diffuse>0.8 0.8 0.78 1</diffuse></material></visual>
+        <collision name="wall13_c"><pose>10.625 3.66 0.6 0 0 0</pose><geometry><box><size>2.75 0.12 1.2</size></box></geometry></collision>
+        <visual name="wall13"><pose>10.625 3.66 0.6 0 0 0</pose><geometry><box><size>2.75 0.12 1.2</size></box></geometry><material><ambient>0.8 0.8 0.78 1</ambient><diffuse>0.8 0.8 0.78 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="dock">
+      <static>true</static>
+      <pose>0.06 4.45 0 0 0 0</pose>
+      <link name="link">
+        <collision name="top_c"><pose>0 0 0.1 0 0 0</pose><geometry><box><size>0.12 0.3 0.2</size></box></geometry></collision>
+        <visual name="top"><pose>0 0 0.1 0 0 0</pose><geometry><box><size>0.12 0.3 0.2</size></box></geometry><material><ambient>0.2 0.55 0.3 1</ambient><diffuse>0.2 0.55 0.3 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="reception_desk">
+      <static>true</static>
+      <pose>5.3 0.9 0 0 0 0</pose>
+      <link name="link">
+        <collision name="top_c"><pose>0 0 0.525 0 0 0</pose><geometry><box><size>2.4 0.6 1.05</size></box></geometry></collision>
+        <visual name="top"><pose>0 0 0.525 0 0 0</pose><geometry><box><size>2.4 0.6 1.05</size></box></geometry><material><ambient>0.55 0.36 0.2 1</ambient><diffuse>0.55 0.36 0.2 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="bench_front">
+      <static>true</static>
+      <pose>3 3 0 0 0 0</pose>
+      <link name="link">
+        <collision name="top_c"><pose>0 0 0.44 0 0 0</pose><geometry><box><size>1.8 0.45 0.04</size></box></geometry></collision>
+        <visual name="top"><pose>0 0 0.44 0 0 0</pose><geometry><box><size>1.8 0.45 0.04</size></box></geometry><material><ambient>0.42 0.5 0.6 1</ambient><diffuse>0.42 0.5 0.6 1</diffuse></material></visual>
+        <collision name="leg0_c"><pose>-0.875 -0.2 0.21 0 0 0</pose><geometry><box><size>0.05 0.05 0.42</size></box></geometry></collision>
+        <visual name="leg0"><pose>-0.875 -0.2 0.21 0 0 0</pose><geometry><box><size>0.05 0.05 0.42</size></box></geometry><material><ambient>0.42 0.5 0.6 1</ambient><diffuse>0.42 0.5 0.6 1</diffuse></material></visual>
+        <collision name="leg1_c"><pose>-0.875 0.2 0.21 0 0 0</pose><geometry><box><size>0.05 0.05 0.42</size></box></geometry></collision>
+        <visual name="leg1"><pose>-0.875 0.2 0.21 0 0 0</pose><geometry><box><size>0.05 0.05 0.42</size></box></geometry><material><ambient>0.42 0.5 0.6 1</ambient><diffuse>0.42 0.5 0.6 1</diffuse></material></visual>
+        <collision name="leg2_c"><pose>0.875 -0.2 0.21 0 0 0</pose><geometry><box><size>0.05 0.05 0.42</size></box></geometry></collision>
+        <visual name="leg2"><pose>0.875 -0.2 0.21 0 0 0</pose><geometry><box><size>0.05 0.05 0.42</size></box></geometry><material><ambient>0.42 0.5 0.6 1</ambient><diffuse>0.42 0.5 0.6 1</diffuse></material></visual>
+        <collision name="leg3_c"><pose>0.875 0.2 0.21 0 0 0</pose><geometry><box><size>0.05 0.05 0.42</size></box></geometry></collision>
+        <visual name="leg3"><pose>0.875 0.2 0.21 0 0 0</pose><geometry><box><size>0.05 0.05 0.42</size></box></geometry><material><ambient>0.42 0.5 0.6 1</ambient><diffuse>0.42 0.5 0.6 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="bench_back">
+      <static>true</static>
+      <pose>3 2 0 0 0 0</pose>
+      <link name="link">
+        <collision name="top_c"><pose>0 0 0.44 0 0 0</pose><geometry><box><size>1.8 0.45 0.04</size></box></geometry></collision>
+        <visual name="top"><pose>0 0 0.44 0 0 0</pose><geometry><box><size>1.8 0.45 0.04</size></box></geometry><material><ambient>0.42 0.5 0.6 1</ambient><diffuse>0.42 0.5 0.6 1</diffuse></material></visual>
+        <collision name="leg0_c"><pose>-0.875 -0.2 0.21 0 0 0</pose><geometry><box><size>0.05 0.05 0.42</size></box></geometry></collision>
+        <visual name="leg0"><pose>-0.875 -0.2 0.21 0 0 0</pose><geometry><box><size>0.05 0.05 0.42</size></box></geometry><material><ambient>0.42 0.5 0.6 1</ambient><diffuse>0.42 0.5 0.6 1</diffuse></material></visual>
+        <collision name="leg1_c"><pose>-0.875 0.2 0.21 0 0 0</pose><geometry><box><size>0.05 0.05 0.42</size></box></geometry></collision>
+        <visual name="leg1"><pose>-0.875 0.2 0.21 0 0 0</pose><geometry><box><size>0.05 0.05 0.42</size></box></geometry><material><ambient>0.42 0.5 0.6 1</ambient><diffuse>0.42 0.5 0.6 1</diffuse></material></visual>
+        <collision name="leg2_c"><pose>0.875 -0.2 0.21 0 0 0</pose><geometry><box><size>0.05 0.05 0.42</size></box></geometry></collision>
+        <visual name="leg2"><pose>0.875 -0.2 0.21 0 0 0</pose><geometry><box><size>0.05 0.05 0.42</size></box></geometry><material><ambient>0.42 0.5 0.6 1</ambient><diffuse>0.42 0.5 0.6 1</diffuse></material></visual>
+        <collision name="leg3_c"><pose>0.875 0.2 0.21 0 0 0</pose><geometry><box><size>0.05 0.05 0.42</size></box></geometry></collision>
+        <visual name="leg3"><pose>0.875 0.2 0.21 0 0 0</pose><geometry><box><size>0.05 0.05 0.42</size></box></geometry><material><ambient>0.42 0.5 0.6 1</ambient><diffuse>0.42 0.5 0.6 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="magazines">
+      <static>true</static>
+      <pose>4.55 3.35 0 0 0 0</pose>
+      <link name="link">
+        <collision name="top_c"><pose>0 0 0.38 0 0 0</pose><geometry><box><size>0.5 0.5 0.04</size></box></geometry></collision>
+        <visual name="top"><pose>0 0 0.38 0 0 0</pose><geometry><box><size>0.5 0.5 0.04</size></box></geometry><material><ambient>0.55 0.36 0.2 1</ambient><diffuse>0.55 0.36 0.2 1</diffuse></material></visual>
+        <collision name="leg0_c"><pose>-0.225 -0.225 0.18 0 0 0</pose><geometry><box><size>0.05 0.05 0.36</size></box></geometry></collision>
+        <visual name="leg0"><pose>-0.225 -0.225 0.18 0 0 0</pose><geometry><box><size>0.05 0.05 0.36</size></box></geometry><material><ambient>0.55 0.36 0.2 1</ambient><diffuse>0.55 0.36 0.2 1</diffuse></material></visual>
+        <collision name="leg1_c"><pose>-0.225 0.225 0.18 0 0 0</pose><geometry><box><size>0.05 0.05 0.36</size></box></geometry></collision>
+        <visual name="leg1"><pose>-0.225 0.225 0.18 0 0 0</pose><geometry><box><size>0.05 0.05 0.36</size></box></geometry><material><ambient>0.55 0.36 0.2 1</ambient><diffuse>0.55 0.36 0.2 1</diffuse></material></visual>
+        <collision name="leg2_c"><pose>0.225 -0.225 0.18 0 0 0</pose><geometry><box><size>0.05 0.05 0.36</size></box></geometry></collision>
+        <visual name="leg2"><pose>0.225 -0.225 0.18 0 0 0</pose><geometry><box><size>0.05 0.05 0.36</size></box></geometry><material><ambient>0.55 0.36 0.2 1</ambient><diffuse>0.55 0.36 0.2 1</diffuse></material></visual>
+        <collision name="leg3_c"><pose>0.225 0.225 0.18 0 0 0</pose><geometry><box><size>0.05 0.05 0.36</size></box></geometry></collision>
+        <visual name="leg3"><pose>0.225 0.225 0.18 0 0 0</pose><geometry><box><size>0.05 0.05 0.36</size></box></geometry><material><ambient>0.55 0.36 0.2 1</ambient><diffuse>0.55 0.36 0.2 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="plant">
+      <static>true</static>
+      <pose>0.35 0.5 0 0 0 0</pose>
+      <link name="link">
+        <collision name="top_c"><pose>0 0 0.5 0 0 0</pose><geometry><box><size>0.35 0.35 1</size></box></geometry></collision>
+        <visual name="top"><pose>0 0 0.5 0 0 0</pose><geometry><box><size>0.35 0.35 1</size></box></geometry><material><ambient>0.2 0.55 0.3 1</ambient><diffuse>0.2 0.55 0.3 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="body_scale">
+      <static>true</static>
+      <pose>6.6 3.2 0 0 0 0</pose>
+      <link name="link">
+        <collision name="top_c"><pose>0 0 0.04 0 0 0</pose><geometry><box><size>0.45 0.45 0.08</size></box></geometry></collision>
+        <visual name="top"><pose>0 0 0.04 0 0 0</pose><geometry><box><size>0.45 0.45 0.08</size></box></geometry><material><ambient>0.6 0.6 0.65 1</ambient><diffuse>0.6 0.6 0.65 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="desk_1">
+      <static>true</static>
+      <pose>0.85 7.5 0 0 0 0</pose>
+      <link name="link">
+        <collision name="top_c"><pose>0 0 0.73 0 0 0</pose><geometry><box><size>1.4 0.7 0.04</size></box></geometry></collision>
+        <visual name="top"><pose>0 0 0.73 0 0 0</pose><geometry><box><size>1.4 0.7 0.04</size></box></geometry><material><ambient>0.55 0.36 0.2 1</ambient><diffuse>0.55 0.36 0.2 1</diffuse></material></visual>
+        <collision name="side0_c"><pose>-0.675 0 0.355 0 0 0</pose><geometry><box><size>0.05 0.7 0.71</size></box></geometry></collision>
+        <visual name="side0"><pose>-0.675 0 0.355 0 0 0</pose><geometry><box><size>0.05 0.7 0.71</size></box></geometry><material><ambient>0.55 0.36 0.2 1</ambient><diffuse>0.55 0.36 0.2 1</diffuse></material></visual>
+        <collision name="side1_c"><pose>0.675 0 0.355 0 0 0</pose><geometry><box><size>0.05 0.7 0.71</size></box></geometry></collision>
+        <visual name="side1"><pose>0.675 0 0.355 0 0 0</pose><geometry><box><size>0.05 0.7 0.71</size></box></geometry><material><ambient>0.55 0.36 0.2 1</ambient><diffuse>0.55 0.36 0.2 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="chair_1">
+      <static>true</static>
+      <pose>0.85 6.75 0 0 0 0</pose>
+      <link name="link">
+        <collision name="top_c"><pose>0 0 0.44 0 0 0</pose><geometry><box><size>0.45 0.45 0.04</size></box></geometry></collision>
+        <visual name="top"><pose>0 0 0.44 0 0 0</pose><geometry><box><size>0.45 0.45 0.04</size></box></geometry><material><ambient>0.42 0.5 0.6 1</ambient><diffuse>0.42 0.5 0.6 1</diffuse></material></visual>
+        <collision name="leg0_c"><pose>-0.2 -0.2 0.21 0 0 0</pose><geometry><box><size>0.05 0.05 0.42</size></box></geometry></collision>
+        <visual name="leg0"><pose>-0.2 -0.2 0.21 0 0 0</pose><geometry><box><size>0.05 0.05 0.42</size></box></geometry><material><ambient>0.42 0.5 0.6 1</ambient><diffuse>0.42 0.5 0.6 1</diffuse></material></visual>
+        <collision name="leg1_c"><pose>-0.2 0.2 0.21 0 0 0</pose><geometry><box><size>0.05 0.05 0.42</size></box></geometry></collision>
+        <visual name="leg1"><pose>-0.2 0.2 0.21 0 0 0</pose><geometry><box><size>0.05 0.05 0.42</size></box></geometry><material><ambient>0.42 0.5 0.6 1</ambient><diffuse>0.42 0.5 0.6 1</diffuse></material></visual>
+        <collision name="leg2_c"><pose>0.2 -0.2 0.21 0 0 0</pose><geometry><box><size>0.05 0.05 0.42</size></box></geometry></collision>
+        <visual name="leg2"><pose>0.2 -0.2 0.21 0 0 0</pose><geometry><box><size>0.05 0.05 0.42</size></box></geometry><material><ambient>0.42 0.5 0.6 1</ambient><diffuse>0.42 0.5 0.6 1</diffuse></material></visual>
+        <collision name="leg3_c"><pose>0.2 0.2 0.21 0 0 0</pose><geometry><box><size>0.05 0.05 0.42</size></box></geometry></collision>
+        <visual name="leg3"><pose>0.2 0.2 0.21 0 0 0</pose><geometry><box><size>0.05 0.05 0.42</size></box></geometry><material><ambient>0.42 0.5 0.6 1</ambient><diffuse>0.42 0.5 0.6 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="bed_1">
+      <static>true</static>
+      <pose>3.15 6.95 0 0 0 0</pose>
+      <link name="link">
+        <collision name="top_c"><pose>0 0 0.6 0 0 0</pose><geometry><box><size>0.7 1.9 0.1</size></box></geometry></collision>
+        <visual name="top"><pose>0 0 0.6 0 0 0</pose><geometry><box><size>0.7 1.9 0.1</size></box></geometry><material><ambient>0.9 0.9 0.9 1</ambient><diffuse>0.9 0.9 0.9 1</diffuse></material></visual>
+        <collision name="leg0_c"><pose>-0.325 -0.925 0.275 0 0 0</pose><geometry><box><size>0.05 0.05 0.55</size></box></geometry></collision>
+        <visual name="leg0"><pose>-0.325 -0.925 0.275 0 0 0</pose><geometry><box><size>0.05 0.05 0.55</size></box></geometry><material><ambient>0.9 0.9 0.9 1</ambient><diffuse>0.9 0.9 0.9 1</diffuse></material></visual>
+        <collision name="leg1_c"><pose>-0.325 0.925 0.275 0 0 0</pose><geometry><box><size>0.05 0.05 0.55</size></box></geometry></collision>
+        <visual name="leg1"><pose>-0.325 0.925 0.275 0 0 0</pose><geometry><box><size>0.05 0.05 0.55</size></box></geometry><material><ambient>0.9 0.9 0.9 1</ambient><diffuse>0.9 0.9 0.9 1</diffuse></material></visual>
+        <collision name="leg2_c"><pose>0.325 -0.925 0.275 0 0 0</pose><geometry><box><size>0.05 0.05 0.55</size></box></geometry></collision>
+        <visual name="leg2"><pose>0.325 -0.925 0.275 0 0 0</pose><geometry><box><size>0.05 0.05 0.55</size></box></geometry><material><ambient>0.9 0.9 0.9 1</ambient><diffuse>0.9 0.9 0.9 1</diffuse></material></visual>
+        <collision name="leg3_c"><pose>0.325 0.925 0.275 0 0 0</pose><geometry><box><size>0.05 0.05 0.55</size></box></geometry></collision>
+        <visual name="leg3"><pose>0.325 0.925 0.275 0 0 0</pose><geometry><box><size>0.05 0.05 0.55</size></box></geometry><material><ambient>0.9 0.9 0.9 1</ambient><diffuse>0.9 0.9 0.9 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="desk_2">
+      <static>true</static>
+      <pose>6.35 7.5 0 0 0 0</pose>
+      <link name="link">
+        <collision name="top_c"><pose>0 0 0.73 0 0 0</pose><geometry><box><size>1.4 0.7 0.04</size></box></geometry></collision>
+        <visual name="top"><pose>0 0 0.73 0 0 0</pose><geometry><box><size>1.4 0.7 0.04</size></box></geometry><material><ambient>0.55 0.36 0.2 1</ambient><diffuse>0.55 0.36 0.2 1</diffuse></material></visual>
+        <collision name="side0_c"><pose>-0.675 0 0.355 0 0 0</pose><geometry><box><size>0.05 0.7 0.71</size></box></geometry></collision>
+        <visual name="side0"><pose>-0.675 0 0.355 0 0 0</pose><geometry><box><size>0.05 0.7 0.71</size></box></geometry><material><ambient>0.55 0.36 0.2 1</ambient><diffuse>0.55 0.36 0.2 1</diffuse></material></visual>
+        <collision name="side1_c"><pose>0.675 0 0.355 0 0 0</pose><geometry><box><size>0.05 0.7 0.71</size></box></geometry></collision>
+        <visual name="side1"><pose>0.675 0 0.355 0 0 0</pose><geometry><box><size>0.05 0.7 0.71</size></box></geometry><material><ambient>0.55 0.36 0.2 1</ambient><diffuse>0.55 0.36 0.2 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="chair_2">
+      <static>true</static>
+      <pose>6.35 6.75 0 0 0 0</pose>
+      <link name="link">
+        <collision name="top_c"><pose>0 0 0.44 0 0 0</pose><geometry><box><size>0.45 0.45 0.04</size></box></geometry></collision>
+        <visual name="top"><pose>0 0 0.44 0 0 0</pose><geometry><box><size>0.45 0.45 0.04</size></box></geometry><material><ambient>0.42 0.5 0.6 1</ambient><diffuse>0.42 0.5 0.6 1</diffuse></material></visual>
+        <collision name="leg0_c"><pose>-0.2 -0.2 0.21 0 0 0</pose><geometry><box><size>0.05 0.05 0.42</size></box></geometry></collision>
+        <visual name="leg0"><pose>-0.2 -0.2 0.21 0 0 0</pose><geometry><box><size>0.05 0.05 0.42</size></box></geometry><material><ambient>0.42 0.5 0.6 1</ambient><diffuse>0.42 0.5 0.6 1</diffuse></material></visual>
+        <collision name="leg1_c"><pose>-0.2 0.2 0.21 0 0 0</pose><geometry><box><size>0.05 0.05 0.42</size></box></geometry></collision>
+        <visual name="leg1"><pose>-0.2 0.2 0.21 0 0 0</pose><geometry><box><size>0.05 0.05 0.42</size></box></geometry><material><ambient>0.42 0.5 0.6 1</ambient><diffuse>0.42 0.5 0.6 1</diffuse></material></visual>
+        <collision name="leg2_c"><pose>0.2 -0.2 0.21 0 0 0</pose><geometry><box><size>0.05 0.05 0.42</size></box></geometry></collision>
+        <visual name="leg2"><pose>0.2 -0.2 0.21 0 0 0</pose><geometry><box><size>0.05 0.05 0.42</size></box></geometry><material><ambient>0.42 0.5 0.6 1</ambient><diffuse>0.42 0.5 0.6 1</diffuse></material></visual>
+        <collision name="leg3_c"><pose>0.2 0.2 0.21 0 0 0</pose><geometry><box><size>0.05 0.05 0.42</size></box></geometry></collision>
+        <visual name="leg3"><pose>0.2 0.2 0.21 0 0 0</pose><geometry><box><size>0.05 0.05 0.42</size></box></geometry><material><ambient>0.42 0.5 0.6 1</ambient><diffuse>0.42 0.5 0.6 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="bed_2">
+      <static>true</static>
+      <pose>4.15 6.95 0 0 0 0</pose>
+      <link name="link">
+        <collision name="top_c"><pose>0 0 0.6 0 0 0</pose><geometry><box><size>0.7 1.9 0.1</size></box></geometry></collision>
+        <visual name="top"><pose>0 0 0.6 0 0 0</pose><geometry><box><size>0.7 1.9 0.1</size></box></geometry><material><ambient>0.9 0.9 0.9 1</ambient><diffuse>0.9 0.9 0.9 1</diffuse></material></visual>
+        <collision name="leg0_c"><pose>-0.325 -0.925 0.275 0 0 0</pose><geometry><box><size>0.05 0.05 0.55</size></box></geometry></collision>
+        <visual name="leg0"><pose>-0.325 -0.925 0.275 0 0 0</pose><geometry><box><size>0.05 0.05 0.55</size></box></geometry><material><ambient>0.9 0.9 0.9 1</ambient><diffuse>0.9 0.9 0.9 1</diffuse></material></visual>
+        <collision name="leg1_c"><pose>-0.325 0.925 0.275 0 0 0</pose><geometry><box><size>0.05 0.05 0.55</size></box></geometry></collision>
+        <visual name="leg1"><pose>-0.325 0.925 0.275 0 0 0</pose><geometry><box><size>0.05 0.05 0.55</size></box></geometry><material><ambient>0.9 0.9 0.9 1</ambient><diffuse>0.9 0.9 0.9 1</diffuse></material></visual>
+        <collision name="leg2_c"><pose>0.325 -0.925 0.275 0 0 0</pose><geometry><box><size>0.05 0.05 0.55</size></box></geometry></collision>
+        <visual name="leg2"><pose>0.325 -0.925 0.275 0 0 0</pose><geometry><box><size>0.05 0.05 0.55</size></box></geometry><material><ambient>0.9 0.9 0.9 1</ambient><diffuse>0.9 0.9 0.9 1</diffuse></material></visual>
+        <collision name="leg3_c"><pose>0.325 0.925 0.275 0 0 0</pose><geometry><box><size>0.05 0.05 0.55</size></box></geometry></collision>
+        <visual name="leg3"><pose>0.325 0.925 0.275 0 0 0</pose><geometry><box><size>0.05 0.05 0.55</size></box></geometry><material><ambient>0.9 0.9 0.9 1</ambient><diffuse>0.9 0.9 0.9 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="lab_bench">
+      <static>true</static>
+      <pose>9.9 7.6 0 0 0 0</pose>
+      <link name="link">
+        <collision name="top_c"><pose>0 0 0.45 0 0 0</pose><geometry><box><size>3 0.7 0.9</size></box></geometry></collision>
+        <visual name="top"><pose>0 0 0.45 0 0 0</pose><geometry><box><size>3 0.7 0.9</size></box></geometry><material><ambient>0.6 0.6 0.65 1</ambient><diffuse>0.6 0.6 0.65 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="lab_cabinet">
+      <static>true</static>
+      <pose>11.6 5.5 0 0 0 0</pose>
+      <link name="link">
+        <collision name="top_c"><pose>0 0 0.6 0 0 0</pose><geometry><box><size>0.6 0.6 1.2</size></box></geometry></collision>
+        <visual name="top"><pose>0 0 0.6 0 0 0</pose><geometry><box><size>0.6 0.6 1.2</size></box></geometry><material><ambient>0.6 0.6 0.65 1</ambient><diffuse>0.6 0.6 0.65 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="lab_stool">
+      <static>true</static>
+      <pose>8.3 6.6 0 0 0 0</pose>
+      <link name="link">
+        <collision name="top_c"><pose>0 0 0.52 0 0 0</pose><geometry><box><size>0.36 0.36 0.04</size></box></geometry></collision>
+        <visual name="top"><pose>0 0 0.52 0 0 0</pose><geometry><box><size>0.36 0.36 0.04</size></box></geometry><material><ambient>0.6 0.6 0.65 1</ambient><diffuse>0.6 0.6 0.65 1</diffuse></material></visual>
+        <collision name="leg0_c"><pose>-0.155 -0.155 0.25 0 0 0</pose><geometry><box><size>0.05 0.05 0.5</size></box></geometry></collision>
+        <visual name="leg0"><pose>-0.155 -0.155 0.25 0 0 0</pose><geometry><box><size>0.05 0.05 0.5</size></box></geometry><material><ambient>0.6 0.6 0.65 1</ambient><diffuse>0.6 0.6 0.65 1</diffuse></material></visual>
+        <collision name="leg1_c"><pose>-0.155 0.155 0.25 0 0 0</pose><geometry><box><size>0.05 0.05 0.5</size></box></geometry></collision>
+        <visual name="leg1"><pose>-0.155 0.155 0.25 0 0 0</pose><geometry><box><size>0.05 0.05 0.5</size></box></geometry><material><ambient>0.6 0.6 0.65 1</ambient><diffuse>0.6 0.6 0.65 1</diffuse></material></visual>
+        <collision name="leg2_c"><pose>0.155 -0.155 0.25 0 0 0</pose><geometry><box><size>0.05 0.05 0.5</size></box></geometry></collision>
+        <visual name="leg2"><pose>0.155 -0.155 0.25 0 0 0</pose><geometry><box><size>0.05 0.05 0.5</size></box></geometry><material><ambient>0.6 0.6 0.65 1</ambient><diffuse>0.6 0.6 0.65 1</diffuse></material></visual>
+        <collision name="leg3_c"><pose>0.155 0.155 0.25 0 0 0</pose><geometry><box><size>0.05 0.05 0.5</size></box></geometry></collision>
+        <visual name="leg3"><pose>0.155 0.155 0.25 0 0 0</pose><geometry><box><size>0.05 0.05 0.5</size></box></geometry><material><ambient>0.6 0.6 0.65 1</ambient><diffuse>0.6 0.6 0.65 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="lab_trolley">
+      <static>true</static>
+      <pose>11.4 6.6 0 0 0 0</pose>
+      <link name="link">
+        <collision name="top_c"><pose>0 0 0.72 0 0 0</pose><geometry><box><size>0.6 0.45 0.04</size></box></geometry></collision>
+        <visual name="top"><pose>0 0 0.72 0 0 0</pose><geometry><box><size>0.6 0.45 0.04</size></box></geometry><material><ambient>0.6 0.6 0.65 1</ambient><diffuse>0.6 0.6 0.65 1</diffuse></material></visual>
+        <collision name="leg0_c"><pose>-0.275 -0.2 0.35 0 0 0</pose><geometry><box><size>0.05 0.05 0.7</size></box></geometry></collision>
+        <visual name="leg0"><pose>-0.275 -0.2 0.35 0 0 0</pose><geometry><box><size>0.05 0.05 0.7</size></box></geometry><material><ambient>0.6 0.6 0.65 1</ambient><diffuse>0.6 0.6 0.65 1</diffuse></material></visual>
+        <collision name="leg1_c"><pose>-0.275 0.2 0.35 0 0 0</pose><geometry><box><size>0.05 0.05 0.7</size></box></geometry></collision>
+        <visual name="leg1"><pose>-0.275 0.2 0.35 0 0 0</pose><geometry><box><size>0.05 0.05 0.7</size></box></geometry><material><ambient>0.6 0.6 0.65 1</ambient><diffuse>0.6 0.6 0.65 1</diffuse></material></visual>
+        <collision name="leg2_c"><pose>0.275 -0.2 0.35 0 0 0</pose><geometry><box><size>0.05 0.05 0.7</size></box></geometry></collision>
+        <visual name="leg2"><pose>0.275 -0.2 0.35 0 0 0</pose><geometry><box><size>0.05 0.05 0.7</size></box></geometry><material><ambient>0.6 0.6 0.65 1</ambient><diffuse>0.6 0.6 0.65 1</diffuse></material></visual>
+        <collision name="leg3_c"><pose>0.275 0.2 0.35 0 0 0</pose><geometry><box><size>0.05 0.05 0.7</size></box></geometry></collision>
+        <visual name="leg3"><pose>0.275 0.2 0.35 0 0 0</pose><geometry><box><size>0.05 0.05 0.7</size></box></geometry><material><ambient>0.6 0.6 0.65 1</ambient><diffuse>0.6 0.6 0.65 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="medicine_shelf">
+      <static>true</static>
+      <pose>9.9 0.25 0 0 0 0</pose>
+      <link name="link">
+        <collision name="top_c"><pose>0 0 0.6 0 0 0</pose><geometry><box><size>3.6 0.4 1.2</size></box></geometry></collision>
+        <visual name="top"><pose>0 0 0.6 0 0 0</pose><geometry><box><size>3.6 0.4 1.2</size></box></geometry><material><ambient>0.55 0.36 0.2 1</ambient><diffuse>0.55 0.36 0.2 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="packing_island">
+      <static>true</static>
+      <pose>10.4 1.55 0 0 0 0</pose>
+      <link name="link">
+        <collision name="top_c"><pose>0 0 0.86 0 0 0</pose><geometry><box><size>1.6 0.7 0.04</size></box></geometry></collision>
+        <visual name="top"><pose>0 0 0.86 0 0 0</pose><geometry><box><size>1.6 0.7 0.04</size></box></geometry><material><ambient>0.9 0.9 0.9 1</ambient><diffuse>0.9 0.9 0.9 1</diffuse></material></visual>
+        <collision name="leg0_c"><pose>-0.775 -0.325 0.42 0 0 0</pose><geometry><box><size>0.05 0.05 0.84</size></box></geometry></collision>
+        <visual name="leg0"><pose>-0.775 -0.325 0.42 0 0 0</pose><geometry><box><size>0.05 0.05 0.84</size></box></geometry><material><ambient>0.9 0.9 0.9 1</ambient><diffuse>0.9 0.9 0.9 1</diffuse></material></visual>
+        <collision name="leg1_c"><pose>-0.775 0.325 0.42 0 0 0</pose><geometry><box><size>0.05 0.05 0.84</size></box></geometry></collision>
+        <visual name="leg1"><pose>-0.775 0.325 0.42 0 0 0</pose><geometry><box><size>0.05 0.05 0.84</size></box></geometry><material><ambient>0.9 0.9 0.9 1</ambient><diffuse>0.9 0.9 0.9 1</diffuse></material></visual>
+        <collision name="leg2_c"><pose>0.775 -0.325 0.42 0 0 0</pose><geometry><box><size>0.05 0.05 0.84</size></box></geometry></collision>
+        <visual name="leg2"><pose>0.775 -0.325 0.42 0 0 0</pose><geometry><box><size>0.05 0.05 0.84</size></box></geometry><material><ambient>0.9 0.9 0.9 1</ambient><diffuse>0.9 0.9 0.9 1</diffuse></material></visual>
+        <collision name="leg3_c"><pose>0.775 0.325 0.42 0 0 0</pose><geometry><box><size>0.05 0.05 0.84</size></box></geometry></collision>
+        <visual name="leg3"><pose>0.775 0.325 0.42 0 0 0</pose><geometry><box><size>0.05 0.05 0.84</size></box></geometry><material><ambient>0.9 0.9 0.9 1</ambient><diffuse>0.9 0.9 0.9 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="extinguisher">
+      <static>true</static>
+      <pose>7.4 4.89 0 0 0 0</pose>
+      <link name="link">
+        <collision name="top_c"><pose>0 0 0.275 0 0 0</pose><geometry><box><size>0.2 0.2 0.55</size></box></geometry></collision>
+        <visual name="top"><pose>0 0 0.275 0 0 0</pose><geometry><box><size>0.2 0.2 0.55</size></box></geometry><material><ambient>0.18 0.18 0.2 1</ambient><diffuse>0.18 0.18 0.2 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="wheelchair">
+      <static>true</static>
+      <pose>11.6 4.35 0 0 0 0</pose>
+      <link name="link">
+        <collision name="top_c"><pose>0 0 0.47 0 0 0</pose><geometry><box><size>0.6 0.9 0.04</size></box></geometry></collision>
+        <visual name="top"><pose>0 0 0.47 0 0 0</pose><geometry><box><size>0.6 0.9 0.04</size></box></geometry><material><ambient>0.6 0.6 0.65 1</ambient><diffuse>0.6 0.6 0.65 1</diffuse></material></visual>
+        <collision name="leg0_c"><pose>-0.275 -0.425 0.225 0 0 0</pose><geometry><box><size>0.05 0.05 0.45</size></box></geometry></collision>
+        <visual name="leg0"><pose>-0.275 -0.425 0.225 0 0 0</pose><geometry><box><size>0.05 0.05 0.45</size></box></geometry><material><ambient>0.6 0.6 0.65 1</ambient><diffuse>0.6 0.6 0.65 1</diffuse></material></visual>
+        <collision name="leg1_c"><pose>-0.275 0.425 0.225 0 0 0</pose><geometry><box><size>0.05 0.05 0.45</size></box></geometry></collision>
+        <visual name="leg1"><pose>-0.275 0.425 0.225 0 0 0</pose><geometry><box><size>0.05 0.05 0.45</size></box></geometry><material><ambient>0.6 0.6 0.65 1</ambient><diffuse>0.6 0.6 0.65 1</diffuse></material></visual>
+        <collision name="leg2_c"><pose>0.275 -0.425 0.225 0 0 0</pose><geometry><box><size>0.05 0.05 0.45</size></box></geometry></collision>
+        <visual name="leg2"><pose>0.275 -0.425 0.225 0 0 0</pose><geometry><box><size>0.05 0.05 0.45</size></box></geometry><material><ambient>0.6 0.6 0.65 1</ambient><diffuse>0.6 0.6 0.65 1</diffuse></material></visual>
+        <collision name="leg3_c"><pose>0.275 0.425 0.225 0 0 0</pose><geometry><box><size>0.05 0.05 0.45</size></box></geometry></collision>
+        <visual name="leg3"><pose>0.275 0.425 0.225 0 0 0</pose><geometry><box><size>0.05 0.05 0.45</size></box></geometry><material><ambient>0.6 0.6 0.65 1</ambient><diffuse>0.6 0.6 0.65 1</diffuse></material></visual>
+      </link>
+    </model>
+    <include>
+      <uri>model://courier</uri>
+      <name>vehicle_blue</name>
+      <pose>1.6 4.2 0 0 0 0.5236</pose>
+    </include>
+  </world>
+</sdf>

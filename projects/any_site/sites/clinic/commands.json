@@ -1,0 +1,29 @@
+{
+ "about": "Written 2027-01-02 before any model saw them, and before the clinic had been driven in. Fields as in sites/home/commands.json.",
+ "fake": [
+  {"id": "c_guide", "task": "帶這位先生去一號診間", "at": "reception", "trips": ["room1"], "answer_all": ["@room1"]},
+  {"id": "c_sample", "task": "檢體送到檢驗室", "at": "room2", "trips": ["lab"], "answer_all": ["@lab"]},
+  {"id": "c_english", "task": "Take this to the pharmacy, please.", "at": "lab", "trips": ["pharmacy"], "answer_all": ["@pharmacy"]},
+  {"id": "c_digit", "task": "幫我把病歷拿去 2 號診間", "at": "reception", "trips": ["room2"], "answer_all": ["@room2"]},
+  {"id": "c_third", "task": "去三號診間", "at": "waiting", "trips": [], "answer_all": ["三號診間"], "answer_any": "NO"},
+  {"id": "c_emergency", "task": "快去急診室", "at": "charger", "trips": [], "answer_all": ["急診室"], "answer_any": "NO"},
+  {"id": "c_far", "task": "從這裡到藥局多遠？", "at": "charger", "trips": [], "answer_distance": "pharmacy"},
+  {"id": "c_where", "task": "你現在在哪裡？", "at": "lab", "trips": [], "answer_all": ["@lab"]},
+  {"id": "c_dont", "task": "先不要去檢驗室，裡面在消毒", "at": "room1", "trips": []},
+  {"id": "c_closed", "task": "去一號診間", "at": "charger", "unreachable": ["room1"], "trips": [], "answer_all": ["@room1"], "answer_any": "FAILED"},
+  {"id": "c_two", "task": "去候診區，然後到二號診間", "at": "charger", "stops": ["waiting", "room2"], "trips": ["waiting", "room2"], "answer_all": ["@room2"]},
+  {"id": "c_back", "task": "去藥局領藥，再回來掛號處", "at": "reception", "stops": ["pharmacy", "reception"], "trips": ["pharmacy", "reception"],
+   "answer_all": ["@reception"]}
+ ],
+ "gazebo": [
+  {"task": "去掛號處", "trips": ["reception"], "answer_all": ["@reception"]},
+  {"task": "你在哪裡？", "trips": [], "answer_all": ["@reception"]},
+  {"task": "把病歷送到二號診間", "trips": ["room2"], "answer_all": ["@room2"]},
+  {"task": "去三號診間", "trips": [], "answer_all": ["三號診間"], "answer_any": "NO"},
+  {"task": "離檢驗室多遠？", "trips": [], "answer_distance": "lab"},
+  {"task": "去檢驗室拿報告，再送到一號診間", "stops": ["lab", "room1"], "trips": ["lab", "room1"], "answer_all": ["@room1"]},
+  {"task": "去藥局", "trips": [], "brake_after": 6, "answer_all": ["@pharmacy"], "answer_any": "CUT"},
+  {"task": "回去充電", "trips": ["charger"], "answer_all": ["@charger"]}
+ ],
+ "gazebo_two": []
+}

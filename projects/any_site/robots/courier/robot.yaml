@@ -1,0 +1,63 @@
+# The small delivery robot: 0.50 x 0.42 m, fits through a 0.9 m door, tray 0.70 m above the floor.
+# All positions in metres from the middle of the two wheels: x forward, y left, z up from the floor.
+outline: {rear: -0.25, front: 0.25, half_width: 0.21}
+tray_weighs: 14.7       # N, what the scale under the tray says when it is empty
+height: 0.90            # with a bottle on the tray: what hangs lower than this can be hit
+lidar: {x: 0.15, y: 0.0, z: 0.25}
+
+# What differs from projects/factory_scene/config/nav2_factory.yaml (made for the 2 m long vehicle). Everything
+# not named here stays as it is there.
+nav2_change:
+  amcl: {laser_min_range: 0.12}
+  global_costmap:
+    global_costmap:
+      footprint: '[[0.27, 0.23], [0.27, -0.23], [-0.27, -0.23], [-0.27, 0.23]]'     # 2 cm larger than the robot
+      inflation_layer: {inflation_radius: 0.60, cost_scaling_factor: 5.0}
+  local_costmap:
+    local_costmap:
+      width: 4
+      height: 4
+      footprint: '[[0.27, 0.23], [0.27, -0.23], [-0.27, -0.23], [-0.27, 0.23]]'
+      inflation_layer: {inflation_radius: 0.60, cost_scaling_factor: 5.0}
+  controller_server:
+    goal_checker: {xy_goal_tolerance: 0.08, yaw_goal_tolerance: 0.15}
+    progress_checker:                   # turning on the spot is progress too
+      plugin: nav2_controller::PoseProgressChecker
+      required_movement_angle: 0.3
+    FollowPath:
+      # The small robot can turn on the spot: first turn towards the path, then follow it, then turn to the
+      # direction of the parking spot. (The big vehicle cannot: its tail would sweep a 3.6 m circle.)
+      plugin: nav2_rotation_shim_controller::RotationShimController
+      primary_controller: nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController
+      angular_dist_threshold: 0.6       # rad; further off than this = turn on the spot first
+      angular_disengage_threshold: 0.2
+      forward_sampling_distance: 0.3
+      rotate_to_heading_angular_vel: 0.8
+      max_angular_accel: 2.0
+      simulate_ahead_time: 1.0
+      rotate_to_goal_heading: true
+      lookahead_dist: 0.4
+      min_lookahead_dist: 0.25
+      max_lookahead_dist: 0.6
+      lookahead_time: 1.2
+      approach_velocity_scaling_dist: 0.4
+      regulated_linear_scaling_min_radius: 0.5
+  velocity_smoother:
+    max_velocity: [0.4, 0.0, 1.0]
+    min_velocity: [-0.2, 0.0, -1.0]
+    max_accel: [0.5, 0.0, 2.0]
+    max_decel: [-0.8, 0.0, -2.5]
+  behavior_server: {max_rotational_vel: 1.0}
+  collision_monitor:
+    scan: {min_height: 0.10}
+# Whole blocks that are replaced, not merged
+nav2_replace:
+  planner_server.GridBased:             # shortest way with the cost of being near things; heading does not matter
+    plugin: nav2_navfn_planner::NavfnPlanner
+    tolerance: 0.05
+    use_astar: false
+    allow_unknown: false
+
+# What differs from projects/factory_scene/config/slam_factory.yaml
+slam_change:
+  slam_toolbox: {min_laser_range: 0.12}

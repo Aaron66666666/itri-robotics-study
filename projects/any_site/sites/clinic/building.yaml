@@ -1,0 +1,44 @@
+# A small clinic, 12 x 8 m: only for the simulation and for checking results (see sites/home/building.yaml).
+# The vehicle is put down in the waiting area, turned by 30 degrees, so nothing on its map is parallel to this plan.
+world: clinic
+robot: courier
+start: [1.6, 4.2, 0.5236]
+wall_height: 1.2
+floor: [-0.5, -0.5, 12.5, 8.5]
+walls:
+  - [-0.12, -0.12, 1.0, 0]          # south, with the entrance at x 1.0 .. 2.2
+  - [2.2, -0.12, 12.12, 0]
+  - [-0.12, 8.0, 12.12, 8.12]       # north, west, east
+  - [-0.12, 0, 0, 8.0]
+  - [12.0, 0, 12.12, 8.0]
+  - [0, 5.0, 1.4, 5.12]             # corridor to the two consulting rooms and the laboratory, three doors
+  - [2.35, 5.0, 4.8, 5.12]
+  - [5.75, 5.0, 9.1, 5.12]
+  - [10.05, 5.0, 12.0, 5.12]
+  - [3.6, 5.12, 3.72, 8.0]
+  - [7.2, 5.12, 7.32, 8.0]
+  - [7.0, 0, 7.12, 3.72]            # pharmacy, with one door
+  - [7.12, 3.6, 8.3, 3.72]
+  - [9.25, 3.6, 12.0, 3.72]
+things:
+  dock:           {kind: box, at: [0.06, 4.45], size: [0.12, 0.30], z: [0, 0.20], color: green}
+  reception_desk: {kind: box, at: [5.3, 0.9], size: [2.40, 0.60], z: [0, 1.05], color: wood}
+  bench_front:    {kind: table, at: [3.0, 3.0], size: [1.80, 0.45], z: [0.42, 0.46], color: fabric}
+  bench_back:     {kind: table, at: [3.0, 2.0], size: [1.80, 0.45], z: [0.42, 0.46], color: fabric}
+  magazines:      {kind: table, at: [4.55, 3.35], size: [0.50, 0.50], z: [0.36, 0.40], color: wood}
+  plant:          {kind: box, at: [0.35, 0.5], size: [0.35, 0.35], z: [0, 1.00], color: green}
+  body_scale:     {kind: box, at: [6.6, 3.2], size: [0.45, 0.45], z: [0, 0.08], color: metal}
+  desk_1:         {kind: desk, at: [0.85, 7.5], size: [1.40, 0.70], z: [0.71, 0.75], color: wood}
+  chair_1:        {kind: chair, at: [0.85, 6.75], size: [0.45, 0.45], z: [0.42, 0.46], color: fabric}
+  bed_1:          {kind: table, at: [3.15, 6.95], size: [0.70, 1.90], z: [0.55, 0.65], color: white}
+  desk_2:         {kind: desk, at: [6.35, 7.5], size: [1.40, 0.70], z: [0.71, 0.75], color: wood}
+  chair_2:        {kind: chair, at: [6.35, 6.75], size: [0.45, 0.45], z: [0.42, 0.46], color: fabric}
+  bed_2:          {kind: table, at: [4.15, 6.95], size: [0.70, 1.90], z: [0.55, 0.65], color: white}
+  lab_bench:      {kind: box, at: [9.9, 7.6], size: [3.00, 0.70], z: [0, 0.90], color: metal}
+  lab_cabinet:    {kind: box, at: [11.6, 5.5], size: [0.60, 0.60], z: [0, 1.20], color: metal}
+  lab_stool:      {kind: chair, at: [8.3, 6.6], size: [0.36, 0.36], z: [0.50, 0.54], color: metal}
+  lab_trolley:    {kind: table, at: [11.4, 6.6], size: [0.60, 0.45], z: [0.70, 0.74], color: metal}
+  medicine_shelf: {kind: box, at: [9.9, 0.25], size: [3.60, 0.40], z: [0, 1.20], color: wood}
+  packing_island: {kind: table, at: [10.4, 1.55], size: [1.60, 0.70], z: [0.84, 0.88], color: white}
+  extinguisher:   {kind: box, at: [7.4, 4.89], size: [0.20, 0.20], z: [0, 0.55], color: dark}
+  wheelchair:     {kind: chair, at: [11.6, 4.35], size: [0.60, 0.90], z: [0.45, 0.49], color: metal}

@@ -1,0 +1,9 @@
+[
+ {"id": "charger", "zh": ["充電站", "充電座", "充電"], "en": ["charging station", "charger"], "x": -0.6, "y": 0.64, "yaw": -0.52},
+ {"id": "reception", "zh": ["掛號處", "掛號櫃台", "櫃台"], "en": ["reception", "registration desk", "front desk"], "x": 2.03, "y": -3.89, "yaw": -2.09},
+ {"id": "waiting", "zh": ["候診區", "等候區"], "en": ["waiting area"], "x": -0.77, "y": -0.94, "yaw": -0.52},
+ {"id": "room1", "zh": ["一號診間", "1號診間", "1 號診間", "第一診間"], "en": ["room 1", "consulting room 1"], "x": 1.4, "y": 1.33, "yaw": 1.05},
+ {"id": "room2", "zh": ["二號診間", "2號診間", "2 號診間", "第二診間"], "en": ["room 2", "consulting room 2"], "x": 3.95, "y": -0.22, "yaw": 1.05},
+ {"id": "lab", "zh": ["檢驗室", "檢驗科"], "en": ["laboratory", "lab"], "x": 8.0, "y": -2.14, "yaw": 1.05},
+ {"id": "pharmacy", "zh": ["藥局", "領藥處"], "en": ["pharmacy"], "x": 5.22, "y": -5.32, "yaw": -2.09}
+]

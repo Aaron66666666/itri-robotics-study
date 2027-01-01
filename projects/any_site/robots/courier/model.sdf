@@ -1,0 +1,122 @@
+<?xml version="1.0"?>
+<!-- A small delivery robot: two driven wheels in the middle, two round supports that slide, a tray at the height of a
+     table (0.70 m) and a lidar on the front, 0.25 m above the floor. Size and lidar position are also in robot.yaml
+     (tests/test_site.py compares them). In a world it is called vehicle_blue, like the big vehicle, so that all
+     topics and the whole ai-agent side stay the same. The origin is on the floor between the two wheels. -->
+<sdf version="1.10">
+  <model name="courier">
+    <link name="base">
+      <inertial>
+        <pose>-0.0096 0 0.145 0 0 0</pose>
+        <mass>21</mass>
+        <inertia><ixx>0.273</ixx><iyy>0.491</iyy><izz>0.650</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
+      </inertial>
+      <!-- body 0.50 x 0.36 x 0.15 m -->
+      <collision name="body_collision"><pose>0 0 0.135 0 0 0</pose><geometry><box><size>0.50 0.36 0.15</size></box></geometry></collision>
+      <visual name="body"><pose>0 0 0.135 0 0 0</pose><geometry><box><size>0.50 0.36 0.15</size></box></geometry>
+        <material><ambient>0.16 0.33 0.62 1</ambient><diffuse>0.16 0.33 0.62 1</diffuse></material></visual>
+      <!-- column behind the lidar -->
+      <collision name="column_collision"><pose>-0.13 0 0.445 0 0 0</pose><geometry><box><size>0.08 0.20 0.47</size></box></geometry></collision>
+      <visual name="column"><pose>-0.13 0 0.445 0 0 0</pose><geometry><box><size>0.08 0.20 0.47</size></box></geometry>
+        <material><ambient>0.3 0.3 0.33 1</ambient><diffuse>0.3 0.3 0.33 1</diffuse></material></visual>
+      <!-- two supports that slide without friction, 1 mm above the floor -->
+      <collision name="support_front"><pose>0.20 0 0.031 0 0 0</pose><geometry><sphere><radius>0.03</radius></sphere></geometry>
+        <surface><friction><ode><mu>0</mu><mu2>0</mu2></ode></friction></surface></collision>
+      <collision name="support_rear"><pose>-0.20 0 0.031 0 0 0</pose><geometry><sphere><radius>0.03</radius></sphere></geometry>
+        <surface><friction><ode><mu>0</mu><mu2>0</mu2></ode></friction></surface></collision>
+      <visual name="lidar_housing"><pose>0.15 0 0.24 0 0 0</pose><geometry><cylinder><radius>0.035</radius><length>0.06</length></cylinder></geometry>
+        <material><ambient>0.05 0.05 0.05 1</ambient><diffuse>0.05 0.05 0.05 1</diffuse></material></visual>
+
+      <!-- 270 degree lidar (the column is behind it): a point every half degree, up to 10 m, 10 turns a second,
+           each distance wrong by about 1 cm like an ordinary small lidar -->
+      <sensor name="lidar" type="gpu_lidar">
+        <pose>0.15 0 0.25 0 0 0</pose>
+        <always_on>true</always_on>
+        <update_rate>10</update_rate>
+        <topic>/vehicle_blue/scan</topic>
+        <gz_frame_id>vehicle_blue/lidar</gz_frame_id>
+        <lidar>
+          <scan>
+            <horizontal><samples>541</samples><resolution>1</resolution><min_angle>-2.35619</min_angle><max_angle>2.35619</max_angle></horizontal>
+            <vertical><samples>1</samples><resolution>1</resolution><min_angle>0</min_angle><max_angle>0</max_angle></vertical>
+          </scan>
+          <range><min>0.12</min><max>10.0</max><resolution>0.01</resolution></range>
+          <noise><type>gaussian</type><mean>0</mean><stddev>0.01</stddev></noise>
+        </lidar>
+      </sensor>
+      <!-- what touches the body or the column, and below what touches the tray; only the tests listen, to count collisions -->
+      <sensor name="bumper" type="contact">
+        <always_on>true</always_on>
+        <update_rate>50</update_rate>
+        <contact><collision>body_collision</collision><collision>column_collision</collision><topic>/vehicle_blue/bumper</topic></contact>
+      </sensor>
+    </link>
+
+    <link name="left_wheel">
+      <pose>0 0.195 0.08 -1.5708 0 0</pose>
+      <inertial><mass>0.8</mass><inertia><ixx>0.00134</ixx><iyy>0.00134</iyy><izz>0.00256</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia></inertial>
+      <collision name="collision"><geometry><cylinder><radius>0.08</radius><length>0.03</length></cylinder></geometry>
+        <surface><friction><ode><mu>1.0</mu><mu2>1.0</mu2></ode></friction></surface></collision>
+      <visual name="visual"><geometry><cylinder><radius>0.08</radius><length>0.03</length></cylinder></geometry>
+        <material><ambient>0.1 0.1 0.1 1</ambient><diffuse>0.1 0.1 0.1 1</diffuse></material></visual>
+    </link>
+    <link name="right_wheel">
+      <pose>0 -0.195 0.08 -1.5708 0 0</pose>
+      <inertial><mass>0.8</mass><inertia><ixx>0.00134</ixx><iyy>0.00134</iyy><izz>0.00256</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia></inertial>
+      <collision name="collision"><geometry><cylinder><radius>0.08</radius><length>0.03</length></cylinder></geometry>
+        <surface><friction><ode><mu>1.0</mu><mu2>1.0</mu2></ode></friction></surface></collision>
+      <visual name="visual"><geometry><cylinder><radius>0.08</radius><length>0.03</length></cylinder></geometry>
+        <material><ambient>0.1 0.1 0.1 1</ambient><diffuse>0.1 0.1 0.1 1</diffuse></material></visual>
+    </link>
+    <!-- tray 0.40 x 0.36 m, its top 0.70 m above the floor; rubber mat, so things do not slide. It stands on a scale
+         (a load cell, wrong by about 5 g), which tells whether something is on it; only projects/arm_vehicle listens. -->
+    <link name="tray">
+      <pose>0 0 0.69 0 0 0</pose>
+      <inertial><mass>1.5</mass><inertia><ixx>0.01625</ixx><iyy>0.02005</iyy><izz>0.0362</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia></inertial>
+      <collision name="tray_collision"><geometry><box><size>0.40 0.36 0.02</size></box></geometry>
+        <surface><friction><ode><mu>1.0</mu><mu2>1.0</mu2></ode></friction></surface></collision>
+      <visual name="tray"><geometry><box><size>0.40 0.36 0.02</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material></visual>
+      <sensor name="tray_touch" type="contact">
+        <always_on>true</always_on>
+        <update_rate>50</update_rate>
+        <contact><collision>tray_collision</collision><topic>/vehicle_blue/tray_touch</topic></contact>
+      </sensor>
+    </link>
+    <joint name="tray_scale" type="fixed"><parent>base</parent><child>tray</child>
+      <sensor name="tray_load" type="force_torque">
+        <always_on>true</always_on>
+        <update_rate>20</update_rate>
+        <topic>/vehicle_blue/tray_load</topic>
+        <force_torque><frame>child</frame><measure_direction>child_to_parent</measure_direction>
+          <force><z><noise type="gaussian"><mean>0</mean><stddev>0.05</stddev></noise></z></force></force_torque>
+      </sensor></joint>
+
+    <joint name="left_wheel_joint" type="revolute"><parent>base</parent><child>left_wheel</child>
+      <axis><xyz>0 0 1</xyz><limit><lower>-1.79769e+308</lower><upper>1.79769e+308</upper></limit></axis></joint>
+    <joint name="right_wheel_joint" type="revolute"><parent>base</parent><child>right_wheel</child>
+      <axis><xyz>0 0 1</xyz><limit><lower>-1.79769e+308</lower><upper>1.79769e+308</upper></limit></axis></joint>
+
+    <!-- turns "how fast forward, how fast round" into two wheel speeds, and reports the way driven -->
+    <plugin filename="gz-sim-diff-drive-system" name="gz::sim::systems::DiffDrive">
+      <left_joint>left_wheel_joint</left_joint>
+      <right_joint>right_wheel_joint</right_joint>
+      <wheel_separation>0.39</wheel_separation>
+      <wheel_radius>0.08</wheel_radius>
+      <odom_publish_frequency>20</odom_publish_frequency>
+      <topic>/model/vehicle_blue/cmd_vel</topic>
+      <odom_topic>/model/vehicle_blue/odometry</odom_topic>
+      <tf_topic>/model/vehicle_blue/tf</tf_topic>
+      <frame_id>vehicle_blue/odom</frame_id>
+      <child_frame_id>vehicle_blue/base_link</child_frame_id>
+      <max_linear_acceleration>1</max_linear_acceleration>
+      <min_linear_acceleration>-1</min_linear_acceleration>
+      <max_angular_acceleration>3</max_angular_acceleration>
+      <min_angular_acceleration>-3</min_angular_acceleration>
+      <max_linear_velocity>0.5</max_linear_velocity>
+      <min_linear_velocity>-0.5</min_linear_velocity>
+      <max_angular_velocity>1.2</max_angular_velocity>
+      <min_angular_velocity>-1.2</min_angular_velocity>
+    </plugin>
+  </model>
+</sdf>
