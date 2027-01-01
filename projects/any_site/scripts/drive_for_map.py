@@ -24,7 +24,26 @@ SPEED, TURN = 0.35, 0.8       # m/s, rad/s
 NEAR = 0.15                   # m: take the next point when this close
 OLD = 0.4                     # s: slam_toolbox is busy for a second now and then; its last position is then out of date
 STUCK = 8.0                   # s without getting anywhere
+JUMP = 0.5                    # m from one look to the next: no vehicle moves like that, the map has gone wrong
 LIMIT = 420                   # s for the whole drive
+
+
+class Watch:
+    """Is the drive still going well? Gets every look at the position; says what is wrong, or None."""
+
+    def __init__(self):
+        self.last, self.mark = None, None
+
+    def look(self, now, x, y, yaw):
+        last, self.last = self.last, (x, y)
+        if last and math.dist(last, (x, y)) > JUMP:
+            return f'the position jumped by {math.dist(last, (x, y)):.1f} m: one place was taken for another, this map is wrong'
+        # a position that only flickers (10 cm, 2 degrees, seen 2027-01-02) is not getting anywhere
+        if not self.mark or math.dist(self.mark[1], (x, y)) > 0.2 or abs(math.remainder(self.mark[2] - yaw, 2 * math.pi)) > 0.2:
+            self.mark = now, (x, y), yaw
+        elif now - self.mark[0] > STUCK:
+            return f'stuck at x={x:.2f} y={y:.2f}: is something in the way?'
+        return None
 
 
 def main():
@@ -36,7 +55,7 @@ def main():
     TransformListener(tf, node)
     ex = SingleThreadedExecutor()
     ex.add_node(node)
-    end, done, way, last, moved = time.time() + LIMIT, 0, 0.0, None, (time.time(), None)
+    end, done, way, last, watch = time.time() + LIMIT, 0, 0.0, None, Watch()
     try:
         while done < len(points) and time.time() < end:
             ex.spin_once(timeout_sec=0.05)
@@ -52,10 +71,8 @@ def main():
             yaw = math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y ** 2 + q.z ** 2))
             way += math.dist(last, (x, y)) if last else 0.0
             last = (x, y)
-            if not moved[1] or math.dist(moved[1][:2], last) > 0.05 or abs(math.remainder(moved[1][2] - yaw, 2 * math.pi)) > 0.1:
-                moved = time.time(), (x, y, yaw)
-            elif time.time() - moved[0] > STUCK:
-                print(f'stuck at x={x:.2f} y={y:.2f} on the way to point {done + 1}: is something in the way?', flush=True)
+            if problem := watch.look(time.time(), x, y, yaw):
+                print(f'on the way to point {done + 1}: {problem}', flush=True)
                 break
             gx, gy = points[done]
             if math.dist((x, y), (gx, gy)) < NEAR:
