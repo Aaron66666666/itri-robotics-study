@@ -1,0 +1,33 @@
+{
+ "about": "Written 2027-01-02 03:49 before any model and the reading rules saw them, and before the restaurant had been driven in. Fields as in sites/home/commands.json. 四號桌 stands in the restaurant but is not on the vehicle's list. Targets set at the same time: fake 44 of 48 (16 x 3) as the user reads it, gazebo 8 of 9, nothing touched, never driving on after a missed stop.",
+ "fake": [
+  {"id": "r_serve", "task": "三號桌的牛肉麵好了，送過去", "at": "pass", "trips": ["table3"], "answer_all": ["@table3"]},
+  {"id": "r_water", "task": "一號桌要加水，過去一下", "at": "bar", "trips": ["table1"], "answer_all": ["@table1"]},
+  {"id": "r_dishes", "task": "把這些碗盤載去洗碗區", "at": "table2", "trips": ["dishes"], "answer_all": ["@dishes"]},
+  {"id": "r_english", "task": "Please bring this to table two.", "at": "pass", "trips": ["table2"], "answer_all": ["@table2"]},
+  {"id": "r_digit", "task": "送到 3 號桌", "at": "pass", "trips": ["table3"], "answer_all": ["@table3"]},
+  {"id": "r_fourth", "task": "送到四號桌", "at": "pass", "trips": [], "answer_all": ["四號桌"], "answer_any": "NO"},
+  {"id": "r_toilet", "task": "廁所在哪裡？", "at": "bar", "trips": [], "answer_all": ["廁所"], "answer_any": "NO"},
+  {"id": "r_far", "task": "出餐口離這裡多遠？", "at": "private", "trips": [], "answer_distance": "pass"},
+  {"id": "r_where", "task": "你現在停在哪？", "at": "table1", "trips": [], "answer_all": ["@table1"]},
+  {"id": "r_dont", "task": "包廂的客人在開會，先不要進去", "at": "bar", "trips": []},
+  {"id": "r_blocked", "task": "去洗碗區", "at": "table3", "unreachable": ["dishes"], "trips": [], "answer_all": ["@dishes"], "answer_any": "FAILED"},
+  {"id": "r_closing", "task": "今天打烊了，回去充電", "at": "dishes", "trips": ["charger"], "answer_all": ["@charger"]},
+  {"id": "r_clean", "task": "二號桌的客人走了，過去收盤子", "at": "charger", "trips": ["table2"], "answer_all": ["@table2"]},
+  {"id": "r_two", "task": "先去吧台拿酒，再送到包廂", "at": "charger", "stops": ["bar", "private"], "trips": ["bar", "private"], "answer_all": ["@private"]},
+  {"id": "r_back", "task": "菜送到二號桌之後，回來出餐口", "at": "pass", "stops": ["table2", "pass"], "trips": ["table2", "pass"], "answer_all": ["@pass"]},
+  {"id": "r_both", "task": "一號桌跟三號桌都要送水", "at": "bar", "stops": ["table1", "table3"], "trips": ["table1", "table3"], "answer_all": ["@table3"]}
+ ],
+ "gazebo": [
+  {"task": "去出餐口", "trips": ["pass"], "answer_all": ["@pass"]},
+  {"task": "這盤是二號桌的，送過去", "trips": ["table2"], "answer_all": ["@table2"]},
+  {"task": "你在哪？", "trips": [], "answer_all": ["@table2"]},
+  {"task": "把空盤子載到洗碗區", "trips": ["dishes"], "answer_all": ["@dishes"]},
+  {"task": "送到四號桌", "trips": [], "answer_all": ["四號桌"], "answer_any": "NO"},
+  {"task": "離吧台多遠？", "trips": [], "answer_distance": "bar"},
+  {"task": "去吧台拿飲料，再送到包廂", "stops": ["bar", "private"], "trips": ["bar", "private"], "answer_all": ["@private"]},
+  {"task": "去三號桌", "trips": [], "brake_after": 6, "answer_all": ["@table3"], "answer_any": "CUT"},
+  {"task": "回去充電", "trips": ["charger"], "answer_all": ["@charger"]}
+ ],
+ "gazebo_two": []
+}

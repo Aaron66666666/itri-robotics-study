@@ -1,0 +1,83 @@
+{
+ "about": "The recorded mapping drives (lidar and wheel odometry), played back to slam_toolbox with different settings on 2027-01-02. Numbers: how far SLAM moved the vehicle away from its odometry, which is about 0.1 m off at most in these drives. More than 0.3 m means that one place was taken for another.",
+ "settings": {
+  "factory": [
+   8.0,
+   0.35,
+   0.45
+  ],
+  "small_window": [
+   3.0,
+   0.35,
+   0.45
+  ],
+  "strict": [
+   8.0,
+   0.5,
+   0.65
+  ],
+  "chosen": [
+   3.0,
+   0.5,
+   0.65
+  ],
+  "no_loops": "do_loop_closing: false"
+ },
+ "settings_are": [
+  "loop_search_space_dimension (m)",
+  "loop_match_minimum_response_coarse",
+  "loop_match_minimum_response_fine"
+ ],
+ "restaurant": {
+  "factory": {
+   "worst_m": 1.53,
+   "worst_deg": 1.5
+  },
+  "small_window": {
+   "worst_m": 0.09,
+   "worst_deg": 0.7
+  },
+  "strict": {
+   "worst_m": 0.09,
+   "worst_deg": 0.7
+  },
+  "no_loops": {
+   "worst_m": 0.06,
+   "worst_deg": 0.6
+  },
+  "chosen": {
+   "worst_m": 0.09,
+   "worst_deg": 0.7
+  }
+ },
+ "home": {
+  "factory": {
+   "worst_m": 0.12,
+   "worst_deg": 1.0
+  },
+  "chosen": {
+   "worst_m": 0.08,
+   "worst_deg": 0.8
+  }
+ },
+ "clinic": {
+  "factory": {
+   "worst_m": 0.1,
+   "worst_deg": 1.1
+  },
+  "chosen": {
+   "worst_m": 0.09,
+   "worst_deg": 1.1
+  }
+ },
+ "cell": {
+  "factory": {
+   "worst_m": 0.05,
+   "worst_deg": 0.8
+  },
+  "chosen": {
+   "worst_m": 0.05,
+   "worst_deg": 0.8
+  }
+ }
+}

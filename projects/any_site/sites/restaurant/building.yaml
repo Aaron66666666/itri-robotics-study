@@ -1,0 +1,53 @@
+# A small restaurant, 13 x 8 m: only for the simulation and for checking results (see sites/home/building.yaml).
+# One big room with narrow ways between tables and chairs instead of many doors. The vehicle is put down by hand near its
+# dock, turned by 160 degrees, so its map is nearly upside down compared with this plan.
+world: restaurant
+robot: courier
+start: [7.9, 6.9, 2.7925]
+wall_height: 1.2
+floor: [-0.5, -0.5, 13.5, 8.5]
+walls:
+  - [-0.12, -0.12, 13.12, 0]        # south, north, east; west with the entrance at y 1.0 .. 2.2
+  - [-0.12, 8.0, 13.12, 8.12]
+  - [13.0, 0, 13.12, 8.0]
+  - [-0.12, 0, 0, 1.0]
+  - [-0.12, 2.2, 0, 8.0]
+  - [9.0, 0, 9.12, 1.3]             # guests / staff, doors to the dishwashing area and to the kitchen
+  - [9.0, 2.25, 9.12, 5.6]
+  - [9.0, 6.55, 9.12, 8.0]
+  - [9.12, 3.6, 13.0, 3.72]
+  - [0, 5.2, 1.1, 5.32]             # private room, one door
+  - [2.05, 5.2, 3.2, 5.32]
+  - [3.2, 5.2, 3.32, 8.0]
+things:
+  dock:          {kind: box, at: [8.94, 7.2], size: [0.12, 0.30], z: [0, 0.20], color: green}
+  bar:           {kind: box, at: [5.6, 7.5], size: [2.60, 0.60], z: [0, 1.10], color: wood}
+  stool_1:       {kind: chair, at: [4.75, 6.9], size: [0.34, 0.34], z: [0.62, 0.66], color: dark}
+  stool_2:       {kind: chair, at: [6.45, 6.9], size: [0.34, 0.34], z: [0.62, 0.66], color: dark}
+  wine_crate:    {kind: box, at: [3.65, 7.7], size: [0.50, 0.40], z: [0, 0.20], color: wood}
+  table_1:       {kind: table, at: [2.0, 3.6], size: [1.20, 0.80], z: [0.71, 0.75], color: wood}
+  chair_1a:      {kind: chair, at: [1.15, 3.6], size: [0.45, 0.45], z: [0.42, 0.46], color: fabric}
+  chair_1b:      {kind: chair, at: [2.85, 3.6], size: [0.45, 0.45], z: [0.42, 0.46], color: fabric}
+  table_2:       {kind: table, at: [5.4, 4.3], size: [0.80, 1.20], z: [0.71, 0.75], color: wood}
+  chair_2a:      {kind: chair, at: [5.4, 5.15], size: [0.45, 0.45], z: [0.42, 0.46], color: fabric}
+  chair_2b:      {kind: chair, at: [5.4, 3.45], size: [0.45, 0.45], z: [0.42, 0.46], color: fabric}
+  table_3:       {kind: table, at: [5.2, 1.0], size: [1.60, 0.70], z: [0.71, 0.75], color: wood}
+  bench_3:       {kind: box, at: [5.2, 0.25], size: [1.80, 0.45], z: [0, 0.45], color: fabric}
+  chair_3a:      {kind: chair, at: [4.8, 1.65], size: [0.45, 0.45], z: [0.42, 0.46], color: fabric}
+  chair_3b:      {kind: chair, at: [5.6, 1.65], size: [0.45, 0.45], z: [0.42, 0.46], color: fabric}
+  table_4:       {kind: table, at: [7.6, 3.6], size: [0.90, 0.90], z: [0.71, 0.75], color: wood}
+  chair_4a:      {kind: chair, at: [7.6, 4.3], size: [0.45, 0.45], z: [0.42, 0.46], color: fabric}
+  chair_4b:      {kind: chair, at: [7.6, 2.9], size: [0.45, 0.45], z: [0.42, 0.46], color: fabric}
+  private_table: {kind: table, at: [1.6, 7.25], size: [1.60, 0.90], z: [0.71, 0.75], color: wood}
+  chair_pa:      {kind: chair, at: [0.5, 7.25], size: [0.45, 0.45], z: [0.42, 0.46], color: fabric}
+  chair_pb:      {kind: chair, at: [2.75, 7.25], size: [0.45, 0.45], z: [0.42, 0.46], color: fabric}
+  cash_desk:     {kind: box, at: [2.9, 0.4], size: [1.20, 0.50], z: [0, 1.05], color: wood}
+  umbrellas:     {kind: box, at: [0.25, 2.6], size: [0.25, 0.25], z: [0, 0.60], color: dark}
+  plant:         {kind: box, at: [8.7, 0.35], size: [0.40, 0.40], z: [0, 1.00], color: green}
+  pass_table:    {kind: table, at: [10.9, 7.45], size: [1.80, 0.70], z: [0.86, 0.90], color: metal}
+  kitchen_table: {kind: table, at: [10.9, 4.9], size: [1.40, 0.70], z: [0.86, 0.90], color: metal}
+  stove:         {kind: box, at: [12.65, 5.9], size: [0.70, 3.60], z: [0, 0.90], color: metal}
+  mop_bucket:    {kind: box, at: [9.5, 4.1], size: [0.35, 0.35], z: [0, 0.22], color: dark}
+  sink:          {kind: box, at: [11.4, 0.35], size: [2.60, 0.70], z: [0, 0.90], color: metal}
+  dish_trolley:  {kind: table, at: [12.5, 2.95], size: [0.80, 0.50], z: [0.80, 0.84], color: metal}
+  beer_crate:    {kind: box, at: [9.5, 3.2], size: [0.50, 0.40], z: [0, 0.20], color: green}

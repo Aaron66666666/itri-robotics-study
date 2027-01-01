@@ -60,4 +60,12 @@ nav2_replace:
 
 # What differs from projects/factory_scene/config/slam_factory.yaml
 slam_change:
-  slam_toolbox: {min_laser_range: 0.12}
+  slam_toolbox:
+    min_laser_range: 0.12
+    # While the map is drawn, SLAM compares what it sees with places it has been to. With the factory's settings (8 m,
+    # 0.35, 0.45) it took one corner of the restaurant's kitchen for another and moved the vehicle by 1.5 m (2027-01-02).
+    # Counting its wheels' turns, this vehicle is about 0.1 m off after 50 m in the simulation: so look at most 1.5 m
+    # away, and take it only if it fits well. A real vehicle slips more: measure it there.
+    loop_search_space_dimension: 3.0
+    loop_match_minimum_response_coarse: 0.5
+    loop_match_minimum_response_fine: 0.65
