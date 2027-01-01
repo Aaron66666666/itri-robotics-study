@@ -51,7 +51,9 @@ class FactCheck:
     def __call__(self, answer: str | None) -> tuple[str, list[str]]:
         """(what the user should read, why the model's reply was replaced; empty when it was not)."""
         wrong = self.untrue(answer or "")
-        return (self.what_happened(), wrong) if wrong else (answer, [])
+        if not wrong:
+            return answer, []
+        return self.what_happened() + ("車子沒有相機，看不到現場的情況。" if "no camera" in " ".join(wrong) else ""), wrong
 
     def _drives(self) -> dict[str, dict]:
         """place id -> the last answer of go_to about it."""

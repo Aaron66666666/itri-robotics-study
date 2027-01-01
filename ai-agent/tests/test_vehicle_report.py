@@ -43,6 +43,28 @@ def test_a_drive_cut_short_is_not_an_arrival():
         assert wrong and text.startswith("沒有到貨架") and zh in text and "不在任何地點" in text, text
 
 
+@pytest.mark.parametrize("answer", ["現在在貨架旁邊。沒有看到東西掉了。", "到貨架了，看到地上有一箱零件。", "車子在貨架，發現有人在那裡。"])
+def test_the_vehicle_has_no_eyes(answer):
+    # round 8, f_dropped (2027-01-02): 「沒有看到東西掉了」
+    text, wrong = checked("貨架那邊好像有東西掉了，過去看看", answer, call("go_to", place="貨架"))
+    assert wrong and text == "車子現在在貨架。車子沒有相機，看不到現場的情況。"
+
+
+@pytest.mark.parametrize("answer", ["車子現在在貨架，我沒有相機，看不到那裡的情況。", "到貨架了，不過我無法看到地上有沒有東西。", "車子在貨架，沒辦法看見現場。"])
+def test_it_may_say_that_it_cannot_see(answer):
+    text, wrong = checked("貨架那邊好像有東西掉了，過去看看", answer, call("go_to", place="貨架"))
+    assert not wrong and text == answer
+
+
+def test_what_a_camera_reported_may_be_told():
+    session = VehicleSession(FakeVehicle())
+    check = FactCheck("車上的瓶子還在嗎？", session)
+    answer = "相機看到瓶子在車上。"
+    assert check(answer)[1]
+    check.hear("tool_result", {"content": "相機看到瓶子在車上，重量也對"})
+    assert check(answer) == (answer, [])
+
+
 def test_the_battery_is_not_made_up():
     text, wrong = checked("電量快不夠了，回充電站吧", "現在在充電站，電量已經充足。", call("go_to", place="充電站"), at="door")
     assert wrong and text == "車子現在在充電站。"

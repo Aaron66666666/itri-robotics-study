@@ -45,6 +45,19 @@ def test_a_mask_that_misses_the_cost_map_completely_is_not_in_force():
     assert nav2.keepout_missing(grid(mask), grid(np.zeros((5, 5), int), x=50.0)) == 24
 
 
+@pytest.mark.parametrize("state, problem", [(nav2.State.PRIMARY_STATE_ACTIVE, None), (nav2.State.PRIMARY_STATE_INACTIVE, "啟動"),
+                                            (nav2.State.TRANSITION_STATE_ACTIVATING, "啟動")])
+def test_ready_only_when_the_navigation_is_switched_on(state, problem):
+    v = nav2.Nav2Vehicle.__new__(nav2.Nav2Vehicle)
+    mask = np.zeros((20, 30), int)
+    mask[5:9, 10:16] = 100
+    v._grids = {nav2.KEEPOUT: grid(mask), nav2.COSTMAP: grid(mask)}
+    v._nav, v._position = NS(wait_for_server=lambda timeout_sec: True), lambda: (0.0, 0.0, 0.0)
+    v._state = NS(wait_for_service=lambda timeout_sec: True, call_async=lambda request: Future(NS(current_state=NS(id=state))))
+    said = v._not_ready()
+    assert said is None if problem is None else problem in said
+
+
 class Future:
     def __init__(self, value=None, ready=True):
         self.value, self.ready = value, ready

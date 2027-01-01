@@ -17,6 +17,8 @@ import time
 import numpy as np
 from action_msgs.msg import GoalStatus
 from geometry_msgs.msg import PoseStamped, Twist
+from lifecycle_msgs.msg import State
+from lifecycle_msgs.srv import GetState
 from nav_msgs.msg import OccupancyGrid
 from nav2_msgs.action import NavigateToPose
 import rclpy
@@ -66,6 +68,7 @@ class Nav2Vehicle:
         self._tf = Buffer()
         self._listener = TransformListener(self._tf, self.node)
         self._nav = ActionClient(self.node, NavigateToPose, "navigate_to_pose")
+        self._state = self.node.create_client(GetState, "/bt_navigator/get_state")
         self._cmd = self.node.create_publisher(Twist, CMD, 10)
         self._grids = {}
         keep = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
@@ -96,7 +99,16 @@ class Nav2Vehicle:
         if len(self._grids) < 2:
             return "沒有收到禁區地圖或代價地圖"
         n = keepout_missing(self._grids[KEEPOUT], self._grids[COSTMAP])
-        return f"禁區沒有生效（{n} 格應該禁止的地方可以開進去），開車不安全" if n else None
+        if n:
+            return f"禁區沒有生效（{n} 格應該禁止的地方可以開進去），開車不安全"
+        return None if self._switched_on() else "導航還在啟動，請等幾秒再試"
+
+    def _switched_on(self) -> bool:
+        """Nav2 can be reached some seconds before it accepts a drive; the first command was refused then (2027-01-02)."""
+        if not self._state.wait_for_service(timeout_sec=0.5):
+            return False
+        answer = self._state.call_async(GetState.Request())
+        return self._wait(answer, 2.0) and answer.result().current_state.id == State.PRIMARY_STATE_ACTIVE
 
     def _position(self):
         """(x, y, yaw) on the map as Nav2 believes it (AMCL), or None before it knows."""

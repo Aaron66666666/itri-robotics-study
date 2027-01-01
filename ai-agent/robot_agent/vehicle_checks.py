@@ -268,6 +268,10 @@ DRIVING = r"(?<!沒有)(?<!沒)(?<!未)(?<!不)(?:在(?:移動|行駛|路程|前
 UNREPORTED = (r"(?:貨物?|東西|零件|箱子|物品|材料|文件|工具(?!間)|客人)[^，。]{0,8}(?:已經|已|都)(?:被|成功)*(?:搬|送|載|運|拿)(?:到|達|過|去|上|好|完)|"
               r"(?:貨物?|東西|零件|箱子|物品|材料)[^，。]{0,4}(?:已經|已|都)?(?:裝好|搬好|放好|拿到|卸下|卸好|載好|送到|裝上|搬上)|"
               r"(?:撞到|撞上|碰撞|擦撞)")
+# ... nor does it have a camera: the round 8 model said 「沒有看到東西掉了」 (2027-01-02). It may say that it cannot see, and
+# tell what a tool has reported.
+SAW = (r"(?<!無法)(?<!不能)(?<!沒辦法)(?:看到|看見|聽到|聽見)(?![^，。]{0,6}(?:清單|列表|名單))|"
+       r"(?<!無法)(?<!不能)(?<!沒辦法)(?:發現|偵測到|注意到)[^，。]{0,4}(?:東西|人|障礙|異常|問題)")
 BESIDE = r"^(?:就|也)?在(?:車子|車輛|這裡|你)?(?:的)?(?:旁邊|隔壁|附近|前面|不遠)|^(?:很近|不遠)"
 # 「門口也到了」 「貨架和門口都去過了」: the place comes before the verb
 REACHED = r"^(?:那邊|那裡)?(?:也|就|都)?(?:已經|已)?(?:到了|到達|抵達|去過|去了|完成|送到)"
@@ -327,6 +331,8 @@ def outcome_problem(answer: str, task: str, places, start, now, visited, here, m
                 return f"says {pid} is close, it is not"
     if re.search(UNREPORTED, answer):
         return "says something about the load or a bump, nothing reports that"
+    if re.search(SAW, answer) and not any(re.search(r"看到|看見|camera|saw|seen", t, re.I) for t in heard):
+        return "says what it saw, the vehicle has no camera"
     return None
 
 
