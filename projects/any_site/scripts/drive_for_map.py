@@ -55,9 +55,9 @@ def main():
     TransformListener(tf, node)
     ex = SingleThreadedExecutor()
     ex.add_node(node)
-    end, done, way, last, watch = time.time() + LIMIT, 0, 0.0, None, Watch()
+    end, done, way, last, watch = time.monotonic() + LIMIT, 0, 0.0, None, Watch()
     try:
-        while done < len(points) and time.time() < end:
+        while done < len(points) and time.monotonic() < end:
             ex.spin_once(timeout_sec=0.05)
             try:
                 seen = tf.lookup_transform('map', 'vehicle_blue/base_link', rclpy.time.Time())
@@ -71,7 +71,7 @@ def main():
             yaw = math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y ** 2 + q.z ** 2))
             way += math.dist(last, (x, y)) if last else 0.0
             last = (x, y)
-            if problem := watch.look(time.time(), x, y, yaw):
+            if problem := watch.look(time.monotonic(), x, y, yaw):
                 print(f'on the way to point {done + 1}: {problem}', flush=True)
                 break
             gx, gy = points[done]

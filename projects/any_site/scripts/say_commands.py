@@ -42,8 +42,8 @@ class After:
 def said(vehicle, moment, seconds, pause=0.0):
     """Say 停 once moment() is true (waits for it in its own thread)"""
     def wait():
-        end = time.time() + seconds
-        while not moment() and time.time() < end:
+        end = time.monotonic() + seconds
+        while not moment() and time.monotonic() < end:
             time.sleep(0.01)
         time.sleep(pause)
         vehicle.halt()
