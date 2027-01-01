@@ -194,9 +194,14 @@ class VehicleSession:
 
 
 CLAUSE = r"[，。,.;；、！!？?\n]|然後|接著|(?<!最後)再|\bbut\b|\bthen\b|\band\b"
-GO = (r"去|到|開|回|前往|移動|走|跑|巡|折返|返回|第[一二三四五]站|換(?!電)|經過|停在|停靠|靠近|過來|該充電|先充電|在.{1,8}等|需要(?:一台|這台|那台)?車|"
+GO = (r"去|到|開(?!著|會|關|放|燈|門(?!口))|回|前往|移動|走|跑|巡|折返|返回|第[一二三四五]站|換(?!電)|經過|停在|停靠|靠近|過來|該充電|先充電|在.{1,8}等|需要(?:一台|這台|那台)?車|"
       r"\bneed (?:the|a|this) (?:car|vehicle|robot|cart)\b|\bround trip\b|\b(?:go|going|run|drive|move|head|return|park|come|get|take|bring|"
-      r"(?:stop|swing|drop) (?:at|by)|pick up|visit|collect|fetch|deliver|finish|end)\b|在.{1,8}停|送(?:進|往)|運往|給.{1,8}")
+      r"(?:stop|swing|drop) (?:at|by)|pick up|visit|collect|fetch|deliver|finish|end)\b|在.{1,8}停|送(?:進|往)|運往|給.{1,8}|"
+      r"繞(?:去|到|一[圈趟下])|在.{1,8}待命|叫車|直奔")
+# ... and with the name of a place right behind the verb: 「把料送貨架」「快來貨架」「停貨架旁邊」, or right before 「一趟」 (2027-01-02).
+# 「我把料送貨架了」 tells what is done already, 「放貨架就好了」 does not.
+GO_NAME = (r"(?:送|載|運|搬|放|拿|帶|推|端|收|往|來|停|衝|奔|改成?|換成|下一?[站個]|下個點|目的地|目標)(?:是|：)?(?:{names})(?!(?:(?![就好]).)*了\s*$)|"
+           r"(?:{names})(?:那邊|這邊)?一趟")
 QUESTION = (r"多遠|比較近的是|多久|多少|幾公尺|距離|在哪|哪[裡些個幾一]|什麼地方|叫(?:做)?什麼|是不是|到.{0,8}了(?:嗎|沒)|在.{1,8}嗎|"
             r"\b(?:how far|how long|where|which|what)\b|^\s*(?:is|are|was|did|has)\b")
 # 「可不可以」「要不要」 ask for something; 「不可以」「不要」 rule it out.
@@ -205,7 +210,19 @@ NOT = (r"(?<!要)不要|不准|(?<!可)不可以|(?<!想)不想|(?<!用)不用|�
 # The place a drive starts from: 「從充電站開到…」「離開充電站」 "from the shelf".
 LEAVE = r"(?:從|離開|\b(?:from|leave)\s+(?:the\s+)?)$"
 # Going to the place named in the clause before: 「充電站有人在等，快點過去」 (2026-12-29).
-THERE = r"過去(?:看|一下|一趟|吧|$)|去看(?:看|一下)|去幫忙|去一[下趟]|\bgo (?:over )?there\b"
+THERE = (r"過去(?:看|一下|一趟|吧|$)|去看(?:看|一下)|去幫忙|去一[下趟]|\bgo (?:over )?there\b|"
+         r"過來(?!的)|去(?:拿|取|領|收|搬|載|接|找|幫|關|修|清|掃|擦|等|處理|整理|檢查|確認)|(?:拿|交|送|帶|遞)(?:過去|去)?給[他她]|\bcome (?:over|here)\b")
+I_AM_AT = r"(?:我們?|人)(?:現在|正)?在|\bI(?:['’]m| am) (?:in|at)\b"       # 「你可以過來嗎？我在書房」
+# 「貨架有一箱料，去載來工作桌」: both places, the one named before comes first.
+FETCH = r"去(?:拿|取|領|收|搬|載|接)(?:過?[來去]|到|回|給)"
+# 「不是貨架，是門口啦」「我說的是門口，不是貨架」: only after or before a place that is ruled out, so that
+# 「車子不是在門口，是在貨架」 stays a remark.
+WRONG = r"不是[^在，,]{{0,4}}(?:{names})|[說講弄搞]錯"
+CORRECTION = r"^\s*(?:不對|我|應該|而|其實|要)*(?:[說講指要]的?)?是"
+PARTICLES = r"[啦喔哦呀啊吧耶嘛才對\s]+$"
+# 「浴室門口」 is the door of a room, not the place called 「門口」.
+DOORS = r"門口|大門|前門|後門|入口|出口|door|entrance|exit"
+OF_A_ROOM = r"(?:[室房間廳館店院樓廠庫梯所校司]|\b(?:\w*room|office|lab|kitchen|hall|warehouse|store|shop|elevator|toilet|garage)\s+)$"
 # 「停在原地」 is a stop, 「停在廁所」 and 「停車場」 are places to go to.
 STOP = (r"(?<!不要)(?<!不用)(?<!別)停(?!靠|到|去|車[場位格點區]|在(?!原地|這|此))|不要再?動|別再?動|煞車|"
         r"(?<!don't )(?<!don’t )(?<!not )\b(?:stop(?! by| at (?!once))|halt|freeze)\b")
@@ -216,6 +233,9 @@ CARGO = (r"(?:搬|載|拿|取|領|運|送|接)(?!車)|\b(?:bring|take|carry|deli
 THE_VEHICLE = r"(?:把|將|讓|叫)?(?:這[台輛])?車[子輛]?$"         # 「把車從…」: the vehicle itself is moved
 # 「退貨口收完貨，直接送去…」 is a stop; 「貨架的東西拿完了」 tells what is done already.
 WORK_THERE = r"(?:收|拿|裝|載|搬|領|取|看|弄|跑|卸|巡)完(?!了)"
+# 「貨架拿一箱料，送去門口」: the same with something taken there, not yet taken 「貨架拿了一箱料」.
+TAKEN_THERE = r"(?:{names})(?:那邊|那裡|這邊)?(?:拿|取|領|搬|載|裝)(?!.*了)"
+BUT_NOT = r"除(?:了|去)?(?={names})"          # 「除了貨架，其他地方都去」, not 「除了貨架，還要去門口」
 BESIDE_NEXT = r"^(?:那邊|那裡)?(?:旁邊|隔壁|對面|附近|後面|前面|左邊|右邊|旁)的(?:那[個張台])?$"     # 「貨架旁邊的工作桌」
 BACK = (r"回來|回(?:到)?(?:這裡|這邊|原[位處地點]|原來|出發|起點)|來回(?!收)|回去(?=$|吧|了)|折返|原路返回|(?:返回|回到?)(?:目前|現在|剛才|剛剛)的(?:位置|地方)|"
         r"\b(?:come|get|drive|head) (?:right |straight )?back\b(?! to)|"
@@ -230,15 +250,23 @@ EITHER = r"或(?!許)|\bor\b"
 
 def _find(text: str, places) -> list[tuple[int, str]]:
     """(position, place id) of every place named in the text; the longest name wins."""
-    names = sorted(((n, p.id, zh) for p in places for zh, ns in ((True, p.zh), (False, p.en)) for n in ns),
-                   key=lambda t: -len(t[0]))
+    return [(i, pid) for i, _, pid in _named(text, places)]
+
+
+def _named(text: str, places) -> list[tuple[int, int, str]]:
+    """The same with the end of the name: (start, end, place id). Of two that overlap, 大門 and 門口 in 「大門口」, the first."""
+    found = []
+    for p in places:
+        for zh, names in ((True, p.zh), (False, p.en)):
+            for name in names:
+                pattern = re.escape(name) if zh else r"\b" + re.escape(name) + r"\b"
+                found += [(m.start() - m.end(), m.start(), m.end(), p.id, name) for m in re.finditer(pattern, text, re.I)]
     taken, out = [False] * len(text), []
-    for name, pid, zh in names:
-        pattern = re.escape(name) if zh else r"\b" + re.escape(name) + r"\b"
-        for m in re.finditer(pattern, text, re.I):
-            if not any(taken[m.start():m.end()]):
-                taken[m.start():m.end()] = [True] * (m.end() - m.start())
-                out.append((m.start(), pid))
+    for _, start, end, pid, name in sorted(found):
+        if not any(taken[start:end]):
+            taken[start:end] = [True] * (end - start)
+            if not (re.fullmatch(DOORS, name, re.I) and re.search(OF_A_ROOM, text[:start], re.I)):
+                out.append((start, end, pid))
     return sorted(out)
 
 
@@ -256,57 +284,68 @@ def _only_names(clause: str, places) -> list[str]:
     for p in places:
         for n in sorted((*p.zh, *p.en), key=len, reverse=True):
             rest = re.sub(re.escape(n), " ", rest, flags=re.I)
-    return [pid for _, pid in named] if re.fullmatch(r"(?:那邊|那裡|\bto\b|\bthe\b|[和跟與\s])*", rest, re.I) else []
+    return [pid for _, pid in named] if re.fullmatch(r"(?:那邊|那裡|[都也]要|\bto\b|\bthe\b|[和跟與都\s])*", rest, re.I) else []
 
 
 def _read(task: str, places, start: str | None = None) -> Reading:
     """What the user asks for. start: where the vehicle stands, for 「去貨架再回來」."""
     any_name = "|".join(sorted((re.escape(n) for p in places for n in (*p.zh, *p.en)), key=len, reverse=True))
     task = re.sub(rf"({any_name})\s*、\s*(?={any_name})", r"\1和", task, flags=re.I)      # a list, not two clauses
+    go = GO + "|" + GO_NAME.format(names=any_name)
     stops: dict[str, list[bool]] = {}      # place id -> [said to be first, said to be last], in the order of the words
-    avoided, drive, named, worked = set(), False, [], []
+    avoided, drive, come, named, worked = set(), False, False, [], []
 
     def add(pid, first=False, last=False):
         old = stops.setdefault(pid, [False, False])
         stops[pid] = [old[0] or first, old[1] or last]
+    but = BUT_NOT.format(names="(?:" + any_name + ")")
+    too = bool(re.search(r"[還也]", task))
+    ruling_out = NOT if too else NOT + "|" + but
     for clause in re.split(CLAUSE, task, flags=re.I):
-        no = re.search(NOT, clause, re.I)
+        no = re.search(ruling_out, clause, re.I)
         before = clause[:no.start()] if no else clause
-        found = _find(before, places)
+        found = _named(before, places)
         if no:
             ruled_out = {pid for _, pid in _find(clause[no.start():], places)}
-            if not ruled_out and not re.search(GO, before, re.I) and re.search(r"(?:去|到|過去|靠近)了?$", clause):
-                ruled_out = {pid for _, pid in found}      # 「貨架不要去」
+            if not ruled_out and not re.search(go, before, re.I) and re.search(r"(?:去|到|過去|靠近)了?$", clause):
+                ruled_out = {pid for _, _, pid in found}      # 「貨架不要去」
             avoided |= ruled_out
         if re.search(QUESTION, clause, re.I):
             continue
-        spans = [(i, i + next(len(m.group(0)) for m in re.finditer(any_name, before, re.I) if m.start() == i), pid)
-                 for i, pid in found]
         here = []
-        for k, (i, end, pid) in enumerate(spans):
+        for k, (i, end, pid) in enumerate(found):
             leaves = re.search(LEAVE, before[:i], re.I)
             if leaves and not (re.search(CARGO, before, re.I) and not re.search(THE_VEHICLE, before[:leaves.start()])
                                and not leaves.group(0).startswith("離開")):
                 continue
-            if k + 1 < len(spans) and re.search(BESIDE_NEXT, before[end:spans[k + 1][0]]):
+            if k + 1 < len(found) and re.search(BESIDE_NEXT, before[end:found[k + 1][0]]):
                 continue
             here.append((i, end, pid))
-        if not re.search(GO, before, re.I):
+        corrected = re.match(CORRECTION, before)
+        if corrected and re.search(WRONG.format(names=any_name), task, re.I):
+            for pid in _only_names(re.sub(PARTICLES, "", before[corrected.end():]), places):
+                add(pid)
+                drive = True
+        if not re.search(go, before, re.I):
             first = re.match(rf"\s*(?:{FIRST})", before, re.I)       # 「先貨架，再門口」
             for pid in _only_names(before[first.end():] if first else before, places) if drive or first else ():
                 add(pid)
                 drive = True
-            if re.search(WORK_THERE, before):
+            if re.search(WORK_THERE + "|" + TAKEN_THERE.format(names=any_name) + ("|" + but if too else ""), before, re.I):
                 worked += [pid for _, _, pid in here]
             named = [pid for _, _, pid in here] or named
+            if come and re.search(I_AM_AT, before, re.I):
+                for _, _, pid in here:
+                    add(pid)
             continue
         drive = True
         for pid in worked:
             add(pid)
         worked = []
-        if not here and not stops and re.search(THERE, before.strip(), re.I):
+        if not stops and re.search(FETCH if here else THERE, before.strip(), re.I):
             for pid in named[-1:]:
                 add(pid)
+            come = not here and not named and bool(re.search(r"過來|\bcome\b", before, re.I))
         for i, end, pid in here:
             so_far = re.sub(any_name, " ", before[:i], flags=re.I)       # "first aid room" says nothing about the order
             add(pid, bool(re.search(FIRST, so_far, re.I) or re.match(r"(?:那邊|那裡)?先|\s*first\b", before[end:], re.I)),
