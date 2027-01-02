@@ -18,6 +18,16 @@ from gz.transport13 import Node as GzNode  # noqa: E402
 MAX_ERROR, MAX_TURN = 0.25, 15.0       # m and degrees, the success criteria of docs/plan_factory.md, stage C
 
 
+def stopping(path, told):
+    """How long and how far the vehicle still moved after it was told to stop at time `told`; None when that drive was over before"""
+    after = [r for r in path if told is not None and r[0] >= told]
+    if not after:
+        return None
+    still = next((r for r, s in zip(after, after[12:]) if math.dist(r[1:3], s[1:3]) < 0.002 and abs(r[3] - s[3]) < 0.002), None)
+    return {'seconds_to_stand_still': round(still[0] - told, 2) if still else None,
+            'metres_after_stop': round(math.dist(after[0][1:3], path[-1][1:3]), 3)}
+
+
 def obstacles(site):
     """What the vehicle can hit: everything that is not higher than it is"""
     return [(b[0], b[1], b[2], b[4], b[5]) for b in solid_boxes(site) if b[3] < site.robot['height']]

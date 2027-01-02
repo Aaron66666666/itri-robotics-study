@@ -30,3 +30,15 @@ def test_bumper_names_both_sides_once():
     bumps._on_contacts(msg)
     assert bumps.take() == ['body: table', 'tray: cup']
     assert bumps.take() == []
+
+
+def test_how_long_it_still_rolls_after_stop():
+    path = [(t / 50, min(t, 75) * 0.01, 0.0, 0.0) for t in range(200)]               # drives until 1.5 s, then stands
+    told = measure.stopping(path, 1.0)
+    assert told['seconds_to_stand_still'] == pytest.approx(0.5, abs=0.05) and told['metres_after_stop'] == pytest.approx(0.25, abs=0.01)
+
+
+def test_the_drive_to_be_stopped_never_began():
+    """The planner found no path, so nobody could say stop on the way: the measuring program crashed and lost the twelve drives before"""
+    assert measure.stopping([(1.0, 0.0, 0.0, 0.0)], None) is None
+    assert measure.stopping([(1.0, 0.0, 0.0, 0.0)], 9.0) is None                     # said after the drive was over

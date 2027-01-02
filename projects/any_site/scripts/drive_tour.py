@@ -15,7 +15,7 @@ import time
 from pathlib import Path
 
 import numpy as np
-from measure import Bumps, MAX_ERROR, MAX_TURN, Truth, closest, obstacles, on_map, parked
+from measure import Bumps, MAX_ERROR, MAX_TURN, Truth, closest, obstacles, on_map, parked, stopping
 from site_data import Site
 from robot_agent.nav2_vehicle import Nav2Vehicle
 
@@ -66,16 +66,13 @@ def main():
     threading.Thread(target=stop_later).start()
     ok, message = v.drive(v.places[pid])
     path = record('stopped', pid, ok, message)
-    after = [r for r in path if r[0] >= asked['t']]
-    still = next((r for r, s in zip(after, after[12:]) if math.dist(r[1:3], s[1:3]) < 0.002 and abs(r[3] - s[3]) < 0.002), None)
     full = [r for r in rows if r['drive'] == 'full']
     good = [r for r in full if r['arrived'] and r['true_error_m'] <= MAX_ERROR and r['true_turn_deg'] <= MAX_TURN]
     summary = {'arrived': f'{len(good)}/{len(full)}', 'touched_something': sum(r['smallest_gap_m'] <= 0 or bool(r['touched']) for r in rows),
                'mean_error_m': round(float(np.mean([r['true_error_m'] for r in full])), 3),
                'worst_error_m': max(r['true_error_m'] for r in full), 'worst_turn_deg': max(r['true_turn_deg'] for r in full),
                'smallest_gap_m': min(r['smallest_gap_m'] for r in rows), 'metres': round(sum(r['metres'] for r in rows)),
-               'stop': {'seconds_to_stand_still': round(still[0] - asked['t'], 2) if still else None,
-                        'metres_after_stop': round(math.dist(after[0][1:3], path[-1][1:3]), 3)}}
+               'stop': stopping(path, asked.get('t'))}
     summary['bumper_works'] = bumps.works(site, path[-1][1:])
     print('SUMMARY', json.dumps(summary), flush=True)
     out.parent.mkdir(parents=True, exist_ok=True)
