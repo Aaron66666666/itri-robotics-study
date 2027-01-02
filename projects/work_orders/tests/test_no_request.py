@@ -107,6 +107,14 @@ def test_asked_for_in_a_roundabout_way(text):
     assert (reading(text) or '-') in MORE['requests'][text]
 
 
+@pytest.mark.parametrize('text', [*MORE['orders'], *MORE['requests'], *MORE['changes']])
+def test_nothing_more_gets_through_than_was_asked_for(through, text):
+    """The reading above is only what the rules expect. The model may understand something else, and the check must not let that pass"""
+    asked = MORE['requests'].get(text) or MORE['changes'].get(text) or [MORE['orders'][text]]
+    got = {re.sub(r'^(?:do_)?(first|cancel)(?:_order)? ', r'\1', c).replace('stopped', 'stop') for c in through(text) if not c.startswith('written')}
+    assert got <= set(' '.join(asked).split())
+
+
 def call(name, **arguments):
     return Message('assistant', '', [ToolCall('1', name, arguments)])
 

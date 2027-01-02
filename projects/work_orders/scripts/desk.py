@@ -321,7 +321,7 @@ def desk_policy(s):
             return f'the {thing} is taken from the table of the arm; it cannot be brought there'
         if early := too_early((thing, pid), w.steps):
             return early
-        if (thing, pid) in w.allowed or (thing in w.unsure and pid in s.named and pid not in w.avoided):
+        if (thing, pid) in w.allowed or (thing in w.unsure and pid in s.named and pid not in w.avoided and '充電' not in s.name(pid)):          # only the vehicle goes to the charger
             return None
         return wanted()
 
@@ -337,7 +337,7 @@ def desk_policy(s):
             return f'the user wants something brought to {s.name(pid)}, but the arm can only handle {THINGS_TEXT}. Do not send the empty vehicle; finish'
         if any(p == pid for _, p in w.allowed):
             return f'go_to only drives. To bring an object to {s.name(pid)} call deliver: {wanted()}'
-        if pid in w.maybe and pid in s.requested and pid not in w.avoided and not w.unsure and not (s.question or s.meant or s.change or s.repeated):
+        if pid in w.maybe and pid in s.requested and pid not in w.avoided and not (w.unsure or w.allowed) and not (s.question or s.meant or s.change or s.repeated):
             return None
         return f'the user did not ask the vehicle to go to {s.name(pid)}. {wanted()}'
 
