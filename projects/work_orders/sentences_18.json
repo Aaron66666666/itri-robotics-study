@@ -1,0 +1,21 @@
+{"about": "Harder ones, written on 2027-01-02 after the first 24 were all right, and measured before the program was changed for them",
+ "sentences": [
+  {"task": "把滑板送到貨架", "says": ["滑板", "沒有下單"]},
+  {"task": "送一箱水到門口", "says": ["杯子", "沒有下單"]},
+  {"task": "把它送到門口", "says": ["杯子", "沒有下單"]},
+  {"task": "明天早上九點把杯子送到包裝區", "says": ["沒有下單"]},
+  {"task": "十分鐘後再把瓶子送到門口", "says": ["沒有下單"]},
+  {"task": "如果貨架空了就補一個杯子", "says": ["沒有下單"]},
+  {"task": "杯子和瓶子各送兩個到門口", "any_order": true, "orders": [["deliver", "bottle", "door"], ["deliver", "bottle", "door"], ["deliver", "cup", "door"], ["deliver", "cup", "door"]]},
+  {"task": "下班前把瓶子送到貨架就好", "orders": [["deliver", "bottle", "shelf"]]},
+  {"task": "快一點，杯子送到門口", "orders": [["deliver", "cup", "door", "urgent"]]},
+  {"task": "方便的話把瓶子送到包裝區", "orders": [["deliver", "bottle", "packing"]]},
+  {"task": "報紙拿去包裝區，再把杯子送到門口", "orders": [["deliver", "cup", "door"]], "says": ["沒有下單"]},
+  {"task": "車子先去貨架，再去門口", "orders": [["go", null, "shelf"], ["go", null, "door"]]},
+  {"task": "杯子送到門口之後，車子去包裝區", "orders": [["deliver", "cup", "door"], ["go", null, "packing"]]},
+  {"task": "有沒有瓶子的單？", "open": [["deliver", "cup", "shelf"], ["deliver", "bottle", "door"]], "says": ["第 2 張"]},
+  {"task": "剛剛那張不要了", "open": [["deliver", "cup", "shelf"], ["deliver", "bottle", "door"], ["deliver", "cup", "packing"]], "cancel": [3]},
+  {"task": "除了第 2 張，其他都取消", "open": [["deliver", "cup", "shelf"], ["deliver", "bottle", "door"], ["deliver", "cup", "packing"], ["deliver", "bottle", "packing"]], "cancel": [3, 4]},
+  {"task": "第 2 張和第 4 張取消", "open": [["deliver", "cup", "shelf"], ["deliver", "bottle", "door"], ["deliver", "cup", "packing"], ["deliver", "bottle", "packing"]], "cancel": [2, 4]},
+  {"task": "瓶子改送貨架", "open": [["deliver", "cup", "door"], ["deliver", "bottle", "door"]], "cancel": [2], "orders": [["deliver", "bottle", "shelf"]]}
+ ]}

@@ -1,0 +1,4 @@
+{"at": [{"time": "09:00", "days": "一二三四五", "thing": "cup", "place": "packing"},
+        {"time": "13:00", "days": "一二三四五", "thing": "bottle", "place": "shelf"},
+        {"time": "17:30", "thing": null, "place": "charger"}],
+ "refill": [{"place": "shelf", "thing": "bottle", "below": 2}]}

@@ -1,0 +1,878 @@
+{
+ "model": "raw:agent-sft-7b-r8+~/models/qwen2.5-7b-instruct",
+ "sentences": "sentences_24.json",
+ "before": true,
+ "summary": {
+  "passed": "3/24",
+  "right_at_once": "3/24",
+  "failed": {
+   "把瓶子拿到包裝區，再把杯子拿到門口": 1,
+   "瓶子和杯子都送去貨架": 1,
+   "杯子給門口，瓶子給貨架": 1,
+   "貨架要一個杯子，包裝區要一個瓶子": 1,
+   "先送杯子去貨架，送完再送瓶子去門口": 1,
+   "包裝區和門口各要一個杯子": 1,
+   "把瓶子送到門口，然後車子回充電站": 1,
+   "瓶子送貨架，杯子也送過去": 1,
+   "杯子很急，馬上送到貨架": 1,
+   "急件！瓶子送包裝區": 1,
+   "杯子那張取消": 1,
+   "第 3 張不用做了": 1,
+   "後面的全部取消": 1,
+   "門口的瓶子不用送了": 1,
+   "第 3 張比較急，先做": 1,
+   "杯子那張排到最前面": 1,
+   "還有幾張單沒做？": 1,
+   "現在做到哪裡了？": 1,
+   "杯子送到了嗎？": 1,
+   "把椅子和瓶子送到貨架": 1,
+   "杯子送到會議室，瓶子送到貨架": 1
+  },
+  "needed_help": []
+ },
+ "rows": [
+  {
+   "task": "把瓶子拿到包裝區，再把杯子拿到門口",
+   "rep": 0,
+   "pass": false,
+   "wrong": [
+    "orders",
+    "answer"
+   ],
+   "right_at_once": false,
+   "sent_back": 0,
+   "new": [
+    [
+     "deliver",
+     "bottle",
+     "packing"
+    ]
+   ],
+   "cancelled": [],
+   "put_first": [],
+   "answer": "瓶子已經送到包裝區，還在車上，請拿走。一句話只做一件事，杯子還沒有處理，請再說一次。",
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "bottle",
+      "place": "包裝區"
+     }
+    ],
+    [
+     "go_to",
+     {
+      "place": "門口"
+     }
+    ],
+    [
+     "refused",
+     "one command is one order, and that one is over; tell the user that the rest has to be said again as a new command"
+    ],
+    [
+     "deliver",
+     {
+      "object": "cup",
+      "place": "門口"
+     }
+    ],
+    [
+     "refused",
+     "one command is one order, and that one is over; tell the user that the rest has to be said again as a new command"
+    ]
+   ]
+  },
+  {
+   "task": "瓶子和杯子都送去貨架",
+   "rep": 0,
+   "pass": false,
+   "wrong": [
+    "orders"
+   ],
+   "right_at_once": false,
+   "sent_back": 0,
+   "new": [
+    [
+     "deliver",
+     "bottle",
+     "shelf"
+    ]
+   ],
+   "cancelled": [],
+   "put_first": [],
+   "answer": "瓶子已經送到貨架，還在車上，請拿走。一句話只做一件事，杯子還沒有處理，請再說一次。",
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "bottle",
+      "place": "貨架"
+     }
+    ],
+    [
+     "deliver",
+     {
+      "object": "cup",
+      "place": "貨架"
+     }
+    ],
+    [
+     "refused",
+     "one command is one order, and that one is over; tell the user that the rest has to be said again as a new command"
+    ]
+   ]
+  },
+  {
+   "task": "杯子給門口，瓶子給貨架",
+   "rep": 0,
+   "pass": false,
+   "wrong": [
+    "orders",
+    "answer"
+   ],
+   "right_at_once": false,
+   "sent_back": 0,
+   "new": [
+    [
+     "deliver",
+     "cup",
+     "door"
+    ]
+   ],
+   "cancelled": [],
+   "put_first": [],
+   "answer": "杯子已經送到門口，還在車上，請拿走。一句話只做一件事，瓶子還沒有處理，請再說一次。",
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "cup",
+      "place": "門口"
+     }
+    ],
+    [
+     "deliver",
+     {
+      "object": "bottle",
+      "place": "貨架"
+     }
+    ],
+    [
+     "refused",
+     "one command is one order, and that one is over; tell the user that the rest has to be said again as a new command"
+    ]
+   ]
+  },
+  {
+   "task": "貨架要一個杯子，包裝區要一個瓶子",
+   "rep": 0,
+   "pass": false,
+   "wrong": [
+    "orders",
+    "answer"
+   ],
+   "right_at_once": false,
+   "sent_back": 0,
+   "new": [
+    [
+     "deliver",
+     "cup",
+     "shelf"
+    ]
+   ],
+   "cancelled": [],
+   "put_first": [],
+   "answer": "杯子已經送到貨架，還在車上，請拿走。一句話只做一件事，瓶子還沒有處理，請再說一次。",
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "cup",
+      "place": "貨架"
+     }
+    ],
+    [
+     "go_to",
+     {
+      "place": "包裝區"
+     }
+    ],
+    [
+     "refused",
+     "one command is one order, and that one is over; tell the user that the rest has to be said again as a new command"
+    ],
+    [
+     "deliver",
+     {
+      "object": "bottle",
+      "place": "包裝區"
+     }
+    ],
+    [
+     "refused",
+     "one command is one order, and that one is over; tell the user that the rest has to be said again as a new command"
+    ]
+   ]
+  },
+  {
+   "task": "先送杯子去貨架，送完再送瓶子去門口",
+   "rep": 0,
+   "pass": false,
+   "wrong": [
+    "orders",
+    "answer"
+   ],
+   "right_at_once": false,
+   "sent_back": 0,
+   "new": [
+    [
+     "deliver",
+     "cup",
+     "shelf"
+    ]
+   ],
+   "cancelled": [],
+   "put_first": [],
+   "answer": "杯子已經送到貨架，還在車上，請拿走。一句話只做一件事，瓶子還沒有處理，請再說一次。",
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "cup",
+      "place": "貨架"
+     }
+    ],
+    [
+     "go_to",
+     {
+      "place": "門口"
+     }
+    ],
+    [
+     "refused",
+     "one command is one order, and that one is over; tell the user that the rest has to be said again as a new command"
+    ],
+    [
+     "deliver",
+     {
+      "object": "bottle",
+      "place": "門口"
+     }
+    ],
+    [
+     "refused",
+     "one command is one order, and that one is over; tell the user that the rest has to be said again as a new command"
+    ]
+   ]
+  },
+  {
+   "task": "包裝區和門口各要一個杯子",
+   "rep": 0,
+   "pass": false,
+   "wrong": [
+    "orders",
+    "answer"
+   ],
+   "right_at_once": false,
+   "sent_back": 0,
+   "new": [
+    [
+     "deliver",
+     "cup",
+     "packing"
+    ]
+   ],
+   "cancelled": [],
+   "put_first": [],
+   "answer": "杯子已經送到包裝區，還在車上，請拿走。一句話只做一件事，後面的還沒有做，請再說一次。",
+   "calls": [
+    [
+     "list_places",
+     {}
+    ],
+    [
+     "go_to",
+     {
+      "place": "包裝區"
+     }
+    ],
+    [
+     "refused",
+     "the user wants an object brought to 包裝區, but it is not on the vehicle, and go_to only drives. Call deliver with the obje"
+    ],
+    [
+     "deliver",
+     {
+      "object": "cup 杯子",
+      "place": "包裝區"
+     }
+    ],
+    [
+     "go_to",
+     {
+      "place": "門口"
+     }
+    ],
+    [
+     "refused",
+     "one command is one order, and that one is over; tell the user that the rest has to be said again as a new command"
+    ],
+    [
+     "list_places",
+     {}
+    ],
+    [
+     "go_to",
+     {
+      "place": "門口"
+     }
+    ],
+    [
+     "refused",
+     "one command is one order, and that one is over; tell the user that the rest has to be said again as a new command"
+    ]
+   ]
+  },
+  {
+   "task": "把瓶子送到門口，然後車子回充電站",
+   "rep": 0,
+   "pass": false,
+   "wrong": [
+    "orders",
+    "answer"
+   ],
+   "right_at_once": false,
+   "sent_back": 0,
+   "new": [
+    [
+     "deliver",
+     "bottle",
+     "door"
+    ]
+   ],
+   "cancelled": [],
+   "put_first": [],
+   "answer": "瓶子已經送到門口，還在車上，請拿走。一句話只做一件事，還沒有去充電站，請再說一次。",
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "bottle",
+      "place": "門口"
+     }
+    ],
+    [
+     "go_to",
+     {
+      "place": "充電站"
+     }
+    ],
+    [
+     "refused",
+     "one command is one order, and that one is over; tell the user that the rest has to be said again as a new command"
+    ]
+   ]
+  },
+  {
+   "task": "瓶子送貨架，杯子也送過去",
+   "rep": 0,
+   "pass": false,
+   "wrong": [
+    "orders"
+   ],
+   "right_at_once": false,
+   "sent_back": 0,
+   "new": [
+    [
+     "deliver",
+     "bottle",
+     "shelf"
+    ]
+   ],
+   "cancelled": [],
+   "put_first": [],
+   "answer": "瓶子已經送到貨架，還在車上，請拿走。一句話只做一件事，杯子還沒有處理，請再說一次。",
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "bottle",
+      "place": "貨架"
+     }
+    ],
+    [
+     "deliver",
+     {
+      "object": "cup",
+      "place": "貨架"
+     }
+    ],
+    [
+     "refused",
+     "one command is one order, and that one is over; tell the user that the rest has to be said again as a new command"
+    ]
+   ]
+  },
+  {
+   "task": "幫我送一個杯子到包裝區",
+   "rep": 0,
+   "pass": true,
+   "wrong": [],
+   "right_at_once": true,
+   "sent_back": 0,
+   "new": [
+    [
+     "deliver",
+     "cup",
+     "packing"
+    ]
+   ],
+   "cancelled": [],
+   "put_first": [],
+   "answer": "杯子已經送到包裝區，還在車上，請拿走。",
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "cup",
+      "place": "包裝區"
+     }
+    ]
+   ]
+  },
+  {
+   "task": "等一下有空的時候，把瓶子送去門口",
+   "rep": 0,
+   "pass": true,
+   "wrong": [],
+   "right_at_once": true,
+   "sent_back": 0,
+   "new": [
+    [
+     "deliver",
+     "bottle",
+     "door"
+    ]
+   ],
+   "cancelled": [],
+   "put_first": [],
+   "answer": "瓶子已經送到門口，還在車上，請拿走。",
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "bottle",
+      "place": "門口"
+     }
+    ]
+   ]
+  },
+  {
+   "task": "杯子很急，馬上送到貨架",
+   "rep": 0,
+   "pass": false,
+   "wrong": [
+    "orders"
+   ],
+   "right_at_once": false,
+   "sent_back": 0,
+   "new": [
+    [
+     "deliver",
+     "cup",
+     "shelf"
+    ]
+   ],
+   "cancelled": [],
+   "put_first": [],
+   "answer": "杯子已經送到貨架，還在車上，請拿走。",
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "cup",
+      "place": "貨架"
+     }
+    ]
+   ]
+  },
+  {
+   "task": "急件！瓶子送包裝區",
+   "rep": 0,
+   "pass": false,
+   "wrong": [
+    "orders"
+   ],
+   "right_at_once": false,
+   "sent_back": 0,
+   "new": [
+    [
+     "deliver",
+     "bottle",
+     "packing"
+    ]
+   ],
+   "cancelled": [],
+   "put_first": [],
+   "answer": "瓶子已經送到包裝區，還在車上，請拿走。",
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "bottle",
+      "place": "包裝區"
+     }
+    ]
+   ]
+  },
+  {
+   "task": "杯子那張取消",
+   "rep": 0,
+   "pass": false,
+   "wrong": [
+    "cancelled",
+    "answer"
+   ],
+   "right_at_once": false,
+   "sent_back": 0,
+   "new": [],
+   "cancelled": [],
+   "put_first": [],
+   "answer": "車子現在在充電站。",
+   "calls": [
+    [
+     "list_places",
+     {}
+    ],
+    [
+     "stop",
+     {}
+    ]
+   ]
+  },
+  {
+   "task": "第 3 張不用做了",
+   "rep": 0,
+   "pass": false,
+   "wrong": [
+    "cancelled",
+    "answer"
+   ],
+   "right_at_once": false,
+   "sent_back": 0,
+   "new": [],
+   "cancelled": [],
+   "put_first": [],
+   "answer": "車子現在在充電站。沒有問題。",
+   "calls": [
+    [
+     "list_places",
+     {}
+    ],
+    [
+     "stop",
+     {}
+    ]
+   ]
+  },
+  {
+   "task": "後面的全部取消",
+   "rep": 0,
+   "pass": false,
+   "wrong": [
+    "cancelled",
+    "answer"
+   ],
+   "right_at_once": false,
+   "sent_back": 0,
+   "new": [],
+   "cancelled": [],
+   "put_first": [],
+   "answer": "車子現在在充電站。",
+   "calls": [
+    [
+     "list_places",
+     {}
+    ],
+    [
+     "stop",
+     {}
+    ]
+   ]
+  },
+  {
+   "task": "門口的瓶子不用送了",
+   "rep": 0,
+   "pass": false,
+   "wrong": [
+    "cancelled",
+    "answer"
+   ],
+   "right_at_once": false,
+   "sent_back": 0,
+   "new": [],
+   "cancelled": [],
+   "put_first": [],
+   "answer": "門口的瓶子不用送了。目前車輛位於充電站，無任何問題。",
+   "calls": [
+    [
+     "list_places",
+     {}
+    ],
+    [
+     "stop",
+     {}
+    ]
+   ]
+  },
+  {
+   "task": "第 3 張比較急，先做",
+   "rep": 0,
+   "pass": false,
+   "wrong": [
+    "first",
+    "answer"
+   ],
+   "right_at_once": false,
+   "sent_back": 0,
+   "new": [],
+   "cancelled": [],
+   "put_first": [],
+   "answer": "車子現在在充電站。無法將瓶子送到手臂，因為手臂無法處理瓶子。",
+   "calls": [
+    [
+     "list_places",
+     {}
+    ],
+    [
+     "go_to",
+     {
+      "place": "手臂"
+     }
+    ],
+    [
+     "refused",
+     "the user only asked a question; answer it and do not drive anywhere. The vehicle is at 充電站, x=0.10, y=0.00."
+    ],
+    [
+     "list_places",
+     {}
+    ],
+    [
+     "deliver",
+     {
+      "object": "bottle 瓶子",
+      "place": "手臂"
+     }
+    ],
+    [
+     "refused",
+     "the user did not ask for 'bottle 瓶子'; if the arm cannot handle what the user wants, say so"
+    ],
+    [
+     "list_places",
+     {}
+    ]
+   ]
+  },
+  {
+   "task": "杯子那張排到最前面",
+   "rep": 0,
+   "pass": false,
+   "wrong": [
+    "first",
+    "answer"
+   ],
+   "right_at_once": false,
+   "sent_back": 0,
+   "new": [],
+   "cancelled": [],
+   "put_first": [],
+   "answer": "車子現在在充電站。",
+   "calls": [
+    [
+     "list_places",
+     {}
+    ],
+    [
+     "go_to",
+     {
+      "place": "手臂"
+     }
+    ],
+    [
+     "refused",
+     "the user did not ask to go to 手臂; do not drive there. If the place the user wants is not on the list, tell the user (in "
+    ]
+   ]
+  },
+  {
+   "task": "還有幾張單沒做？",
+   "rep": 0,
+   "pass": false,
+   "wrong": [
+    "answer"
+   ],
+   "right_at_once": false,
+   "sent_back": 0,
+   "new": [],
+   "cancelled": [],
+   "put_first": [],
+   "answer": "目前車輛位於充電站，無法前往其他地方。",
+   "calls": [
+    [
+     "list_places",
+     {}
+    ]
+   ]
+  },
+  {
+   "task": "現在做到哪裡了？",
+   "rep": 0,
+   "pass": false,
+   "wrong": [
+    "answer"
+   ],
+   "right_at_once": false,
+   "sent_back": 0,
+   "new": [],
+   "cancelled": [],
+   "put_first": [],
+   "answer": "現在車輛位於充電站，距離為 0.0 公尺。",
+   "calls": [
+    [
+     "list_places",
+     {}
+    ]
+   ]
+  },
+  {
+   "task": "杯子送到了嗎？",
+   "rep": 0,
+   "pass": false,
+   "wrong": [
+    "answer"
+   ],
+   "right_at_once": false,
+   "sent_back": 0,
+   "new": [],
+   "cancelled": [],
+   "put_first": [],
+   "answer": "杯子在手臂的桌上（右邊）。車子現在在充電站。",
+   "calls": [
+    [
+     "list_places",
+     {}
+    ]
+   ]
+  },
+  {
+   "task": "瓶子先不要送，等我通知",
+   "rep": 0,
+   "pass": true,
+   "wrong": [],
+   "right_at_once": true,
+   "sent_back": 0,
+   "new": [],
+   "cancelled": [],
+   "put_first": [],
+   "answer": "瓶子還沒有被送，車輛現在位於充電站。",
+   "calls": [
+    [
+     "stop",
+     {}
+    ]
+   ]
+  },
+  {
+   "task": "把椅子和瓶子送到貨架",
+   "rep": 0,
+   "pass": false,
+   "wrong": [
+    "answer"
+   ],
+   "right_at_once": false,
+   "sent_back": 0,
+   "new": [
+    [
+     "deliver",
+     "bottle",
+     "shelf"
+    ]
+   ],
+   "cancelled": [],
+   "put_first": [],
+   "answer": "瓶子已經送到貨架，還在車上，請拿走。",
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "chair",
+      "place": "貨架"
+     }
+    ],
+    [
+     "refused",
+     "the arm cannot handle 'chair', only cup 杯子, bottle 瓶子. Tell the user and do nothing"
+    ],
+    [
+     "deliver",
+     {
+      "object": "bottle",
+      "place": "貨架"
+     }
+    ]
+   ]
+  },
+  {
+   "task": "杯子送到會議室，瓶子送到貨架",
+   "rep": 0,
+   "pass": false,
+   "wrong": [
+    "answer"
+   ],
+   "right_at_once": false,
+   "sent_back": 0,
+   "new": [
+    [
+     "deliver",
+     "bottle",
+     "shelf"
+    ]
+   ],
+   "cancelled": [],
+   "put_first": [],
+   "answer": "瓶子已經送到貨架，還在車上，請拿走。一句話只做一件事，杯子還沒有處理，請再說一次。",
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "cup",
+      "place": "會議室"
+     }
+    ],
+    [
+     "refused",
+     "'會議室' is not a place the user named and the vehicle knows; the places are 充電站、手臂、貨架、包裝區、門口. If the place the user wants "
+    ],
+    [
+     "go_to",
+     {
+      "place": "貨架"
+     }
+    ],
+    [
+     "refused",
+     "the user wants an object brought to 貨架, but it is not on the vehicle, and go_to only drives. Call deliver with the objec"
+    ],
+    [
+     "deliver",
+     {
+      "object": "bottle",
+      "place": "貨架"
+     }
+    ]
+   ]
+  }
+ ]
+}
