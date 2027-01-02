@@ -1,0 +1,15 @@
+{"about": "The second set, for after the first repairs. Written on 2027-01-02 together with sentences_24.json, before any program of this folder existed.",
+ "sentences": [
+  {"task": "先拿瓶子去貨架，接著拿杯子去包裝區", "orders": [["deliver", "bottle", "shelf"], ["deliver", "cup", "packing"]]},
+  {"task": "門口缺一個瓶子，貨架缺一個杯子", "orders": [["deliver", "bottle", "door"], ["deliver", "cup", "shelf"]]},
+  {"task": "杯子跟瓶子都載到包裝區", "orders": [["deliver", "cup", "packing"], ["deliver", "bottle", "packing"]]},
+  {"task": "Bring the cup to the shelf and the bottle to the door", "orders": [["deliver", "cup", "shelf"], ["deliver", "bottle", "door"]]},
+  {"task": "趕快先送一個瓶子到門口", "open": [["deliver", "cup", "shelf"], ["deliver", "cup", "packing"]], "orders": [["deliver", "bottle", "door", "urgent"]]},
+  {"task": "杯子送貨架就好，瓶子不用", "orders": [["deliver", "cup", "shelf"]]},
+  {"task": "剛剛那張杯子的刪掉", "open": [["deliver", "bottle", "door"], ["deliver", "cup", "shelf"]], "cancel": [2]},
+  {"task": "第 2 張改成先做", "open": [["deliver", "cup", "door"], ["deliver", "bottle", "packing"], ["deliver", "bottle", "shelf"]], "first": 2},
+  {"task": "後面還有什麼要送？", "open": [["deliver", "cup", "door"], ["deliver", "bottle", "packing"]], "says": ["瓶子", "包裝區"]},
+  {"task": "今天送了幾張？", "done": [["deliver", "cup", "door"], ["deliver", "bottle", "packing"]], "says": ["2"]},
+  {"task": "送一個瓶子到門口，送完車子停在門口就好", "orders": [["deliver", "bottle", "door"]]},
+  {"task": "杯子要不要送到貨架，我再想一下"}
+ ]}
