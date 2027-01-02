@@ -24,10 +24,10 @@ POLITE = r'(?:可不可以|能不能|可否|可以|能)(.*?(?:先|插隊|取消|
 # ---- questions
 FAILED = r'失敗|(?<![還尚])沒有?(?:做成|做好|做完|送到|送成|成功|完成)|\bfail'
 NTH = rf'第\s*{NUMBER}\s*[張號]?'
-ASK = (rf'幾張|多少(?:張|單)|第幾|做到(?!一半)|進行到|做完[了沒嗎]|進度|還有(?:什麼|甚麼|哪些|哪幾|誰|幾|多少)|(?:接下來|再來|下一[張個]|後面|等等).{{0,6}}(?:什麼|甚麼|哪|誰)|'
-       rf'了\s*(?:嗎|沒)|誰(?:把|取消|刪)|{NTH}.{{0,8}}?(?:誰|什麼|甚麼|內容|狀況|情況|怎麼)|看一?[下看]?\s*{NTH}|還沒有?[到送來好]|多久|什麼時候|是不是|[{CARRY}做成](?:到|完|好|過)?了?\s*(?:嗎|沒(?!有?[{CARRY}做成]))|(?:{FAILED}).{{0,3}}(?:是|有)?哪|(?:完成|[{CARRY}做])了(?:什麼|甚麼|哪|幾|多少)|哪[些幾]?[張單]|{NTH}(?:\s*呢|.*還是|.{{0,2}}(?:怎麼?樣|如何|[在到]哪|好了))|'
+ASK = (rf'幾張|幾點(?!心)|何時|多少(?:張|單)|第幾|做到(?!一半)|進行到|做完[了沒嗎]|進度|還有(?:什麼|甚麼|哪些|哪幾|誰|幾|多少)|(?:接下來|再來|下一[張個]|後面|等等).{{0,6}}(?:什麼|甚麼|哪|誰)|'
+       rf'了\s*(?:嗎|沒)|誰(?:把|取消|刪)|{NTH}.{{0,8}}?(?:誰|什麼|甚麼|內容|狀況|情況|怎麼)|看一?[下看]?\s*{NTH}|還沒有?[到送來好]|多久|什麼時候|是不是|[{CARRY}做成](?:到|完|好|過)?了?\s*(?:嗎|沒(?!有?[{CARRY}做成]))|(?:{FAILED}).{{0,3}}(?:是|有)?哪|(?:完成|[{CARRY}做])了(?:什麼|甚麼|哪|幾|多少)|哪[些幾一]?[張單]|{NTH}(?:\s*呢|.*還是|.{{0,2}}(?:怎麼?樣|如何|[在到]哪|好了))|'
        r'\bhow many\b|\bwhat.{0,4}next\b|\b(?:done|finished|progress|arrived)\b.*\?|\borders?\b.*\?')
-WHY = rf'(?:為什麼|為何|怎麼(?:會|沒|不|停)|原因|\bwhy\b).*(?:[張單{CARRY}做停]|失敗|不動|\border|\bstop)|(?:[張單{CARRY}做停]|失敗|不動).*(?:為什麼|為何|原因)'
+WHY = rf'(?:為什麼|為何|怎麼(?:會|沒|不|停)|原因|\bwhy\b).*(?:[張單{CARRY}做停]|失敗|不會?動|沒[有在]?動|\border|\bstop)|(?:[張單{CARRY}做停]|失敗|不動).*(?:為什麼|為何|原因)'
 # ---- which ones
 ITEM = (rf'(?:第|#|單號|訂單|\b(?:orders?|number|no\.?)\s)?\s*{NUMBER}(?!\s*(?:[{MEASURE}樓點分秒]|{THING}))\s*[張號單筆]?')
 BETWEEN = r'\s*(?:、|,|和|跟|與|及|還有|\band\b|&)\s*'
@@ -206,6 +206,8 @@ def meant(task, orders, places, by=''):
         found = which(words[:ahead.start()] if anchor else words, orders, places, [o for _, m in out for o in m.orders], by)
         if kind == 'cancel' and found.clear and len(found.orders) > 1 and not numbers(words)[0] and _not_understood(words, orders, places):
             found = Meant(found.orders, False)                   # it speaks of some of them only, in words nobody here knows
+        elif kind == 'first' and len(found.orders) > 1 and not numbers(words)[0] and not re.search(ALL, words, re.I) and re.search(BEHIND, words):
+            found = Meant(found.orders, False)                   # 「先做後面的」: all of them before the next one?
         elif kind == 'first' and len(found.orders) > 1 and not found.clear and says_which(words, orders, places) and not re.search(rf'一張|[那這]張|{NTH}', words):
             found = Meant(found.orders, True)                    # 「瓶子的先做」: all of them
         if anchor and found.clear and [o for o in orders if o not in found.orders][:1] != anchor[:1]:
@@ -275,7 +277,7 @@ def again(task, past, places, by=''):
         return None
     if re.search(LONG_AGO, task):
         return []                                      # the person has to say what it was
-    if back:
+    if back or re.search(WAS_CANCELLED, task):
         past = [o for o in past if o.state == 'cancelled']
     elif re.search(FAILED, task, re.I):
         past = [o for o in past if o.state == 'failed']

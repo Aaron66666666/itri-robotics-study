@@ -31,7 +31,7 @@ from robot_agent.vehicle_tools import CLAUSE, GO, QUESTION, STOP, _named, one_is
 MOST = 10                     # of one thing at one place in one sentence
 # ---- what is ruled out, asked, or not for now
 NOT = r'(?<!要)不要|(?<![分特各個])別(?!人|的)|(?<!用)不用|不必|(?<!需)不需要|先不|暫時不|不准|(?<!可)不可以|(?<!是)不是|免了|沒有?人[要需]|(?:放|留)著(?!的)|\b(?:not|don.?t|never|no need)\b'
-ASKS = QUESTION + r'|了\s*(?:嗎|沒)|幾[個張件]|誰|有沒有|要不要|該不該|需不需要'
+ASKS = QUESTION + r'|了\s*(?:嗎|沒)|幾[個張件]|誰|有沒有|要不要|該不該|需不需要|[什甚]麼時候|何時|幾點(?!心)|會(?![議不])[^，。；]*嗎'          # 「它會去門口嗎」
 UNDECIDED = r'再想|想想|考慮|[還尚]沒(?:決定|想好|確定)|[還尚]未(?:決定|確定)|不確定|再說(?!一)|再看看|\b(?:not sure|think about it|undecided)\b'
 SAME = r'也|一樣|同樣|\b(?:too|also|as well)\b'
 AND = r'和|跟|與|及|、|還有|\band\b'
@@ -50,9 +50,10 @@ OF_IT = r'^(?:上面|上|裡面|裡|那邊|這邊|那裡)?的(?!.{0,2}[人話])'
 # ---- a name behind 到, 去 ... that is on no list, and words that only look like one
 AN_OLD_ONE = rf'[那這](?:一|{NUMBER})?[張筆單](?!桌|椅|床)|第\s*{NUMBER}\s*[張號單筆]|的單|的\s*都\s*(?:不|別|取消|刪|撤)|{STRUCK_OUT}'          # 「瓶子去包裝區那張」 speaks about an order that exists
 GOAL = r'(?:送到|送去|拿到|拿去|載到|載去|帶到|帶去|搬到|搬去|放到|去到|到|去|給|往)\s*([^，。；;！!？?、\s到去給往的了](?:[^，。；;！!？?、到去給往的了]{0,8}[^，。；;！!？?、\s到去給往的了])?)$'
-NOT_A_PLACE = r'哪|[過回出上下進]?[去來]|這[裡邊]|那[裡邊]|[他她你我它]們?|一下|一趟|吧|好|謝謝|麻煩|[那這]?一?[台輛]?車[子上]?|車上|桌|人'
+NOT_A_PLACE = r'哪|就[好行]|[過回出上下進]?[去來]|這[裡邊]|那[裡邊]|[他她你我它]們?|一下|一趟|吧|好|謝謝|麻煩|[那這]?一?[台輛]?車[子上]?|車上|桌|人'
 EN_GOAL = r'\bto (?:the |a )?([a-z][a-z ]{2,20})$'
 ITSELF = r'車|[帶載](?:我|他|她|你|人|客|路|大家)'           # the vehicle is what goes: 「車子送去充電站」
+A_PERSON = rf'(?<![幫叫讓給帶載請])(?:我們?|他們?|她們?|老闆|主管|經理|同事|客人)(?:(?!你|車|請|麻煩|叫|讓|派|好了|[{CARRY}]|{THING})[^，。；]){{0,6}}?(?:過去|前往|[去到回])'          # 「我先去門口等」
 COUNTED = r'(?:這|那|哪|幾|各|每|[一兩二三四五六七八九十]|\d)+\s*[個些樣件台臺張箱包盒支袋份組罐條本輛碗盤雙杯瓶把塊片捲批]?'
 FILLER = (rf'[{CARRY}做弄]完|回[來去]|' r'不過|但是?|可是|隨便|隨意|任意|任何|(?:慢慢|小心|輕輕|好好|穩穩|安全|仔細|平穩)(?:一點|點|的|地)?|桌[子]?上|[改換](?:成|為)?|其他|其餘|剩下|別的|再來?|然後|接著|接下來|最後|之後|以後|完|也|都|一起|一樣|同樣|先|後|請|幫忙?|麻煩|順便|另外|還有|還要|要|想|可以|能|該|應該|就|把|將|[我你他她它]們?|'
           r'這|那|些|個|東西|貨(?!架)|全部|所有|馬上|立刻|立即|趕快|趕緊|[盡儘]快|快?一?點|一下|等|待會兒?|有空|時候?|的|了|好|現在|剛剛|今天|急件?|過[去來]|直接|繼續|不|\s')
@@ -122,11 +123,11 @@ def _stranger(clause):
 def _unknown_things(clause, any_name):
     """椅子 in 「把椅子和瓶子送到貨架」, 報紙 in 「報紙送貨架」, 零件 in 「送一箱零件到貨架」"""
     clause = re.sub(IN_TIME, '', clause)
-    found = (re.search(f'(?:把|將)([^，。；{CARRY}放裝開]{{1,16}})[{CARRY}放裝]', clause) or re.search(f'^([^，。；]{{1,16}}?)[{CARRY}]', clause),
+    found = (re.search(f'(?:把|將)([^，。；{CARRY}放裝開]{{1,16}})[{CARRY}放裝]', clause) or re.search(rf'^([^，。；]{{1,16}}?)[{CARRY}](?!.*{THING})', clause, re.I),          # 「主管要送杯子到門口」
              re.search(f'[{CARRY}](?![到去往給過])([^，。；{CARRY}]{{1,12}}?)(?:到|去|給|往|過)', clause))
     parts = [p for f in found if f for p in re.split(AND, f.group(1))]
     cleaned = [re.sub(rf'^{COUNTED}', '', re.sub(rf'^(?:{FILLER})+', '', p.strip())) for p in parts if not re.search(THING, p, re.I)]
-    return {p for p in cleaned if re.sub(rf'{FILLER}|{any_name}', '', p, flags=re.I) and not re.search(ITSELF, p)}
+    return {p for p in cleaned if re.sub(rf'{FILLER}|{any_name}|系統|機器人?|還|會', '', p, flags=re.I) and not re.search(ITSELF, p)}
 
 
 def read(task, places):
@@ -265,7 +266,7 @@ def read(task, places):
                 nothing_for.update(goals)
             else:
                 alone = [g for g in goals if '充電' not in by_id[g].zh[0]]          # 「去門口，帶一個瓶子」 is for the door, 「先去充電站，瓶子…」 not for the charger
-                if re.search(GO, clause, re.I) or re.search(go_name, clause, re.I):
+                if (re.search(GO, clause, re.I) or re.search(go_name, clause, re.I)) and not re.search(A_PERSON, clause):
                     in_line([(None, g) for g in goals])
         elif each or number_alone:                             # 「瓶子送貨架，要三個」, 「要瓶子，兩個，送貨架」
             words = each or number_alone
@@ -389,7 +390,8 @@ OTHER_WORK = (rf'(?:休息(?![站區室間])|[裝倒加]滿?[水茶油]|[裝倒�
 def other_work(task):
     """Words for work that neither arm nor vehicle can do, or None: 「裝滿水」"""
     m = re.search(OTHER_WORK, task)
-    return None if m and m.group(0) == '休息' and '充電' in task else m and m.group(0)
+    only_asks = m and re.match('告訴|通知|提醒|跟', m.group(0)) and re.search(r'[嗎?？]|哪|什麼|多少|幾|誰', task)          # 「還有哪些，可以告訴我嗎」
+    return None if only_asks or m and m.group(0) == '休息' and '充電' in task else m and m.group(0)
 
 
 EVERYDAY = (r'準備|休息|[照按依]順序|依序|各\s*[一1]|\b(?:first|next|front|top)\b|不好意思|拜託|麻煩|請問?|[多感]謝|謝啦|哈囉|你好|[早午晚]安|好嗎|可以|方便|有空|等等|有人|人家|老闆|客人|先生|小姐|同事|主管|經理|朋友|大家|自己|[這那]裡|[這那]邊|[這那]裏|現在|今天|目前|順便|另外|還有|'
@@ -411,7 +413,8 @@ def unused(task, places):
 
 # ---------- stop ----------
 NOT_TO_MOVE = r'危險|(?:^|車子?|手臂|機器人?|你們?|先)不[用必准許]動'
-WEAK = r'等一下|等等|小心|\bwait\b|別開|不要開|先別|慢點'
+WHAT_NEXT = r'\s*(?:會|要|換|輪到?|再|就)*(?:先|接著)?(?:做|送|處理|跑|去|是)?\s*(?:哪|[什甚]麼|誰|幾)'
+WEAK = rf'(?:等一下|等等)(?!{WHAT_NEXT})|小心|\bwait\b|別開|不要開|先別|慢點'          # 「等一下會先做哪一張」 asks
 
 
 def brake(task, places):

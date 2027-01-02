@@ -68,6 +68,40 @@ def test_drives_without_a_thing(task, pairs, drives):
     assert (w.needed, w.drives) == (pairs, drives)
 
 
+@pytest.mark.parametrize('task', ['它什麼時候會到門口？', '它等一下會去包裝區嗎？', '車子幾點到門口', '機器人會送瓶子到門口嗎', '杯子何時會送到貨架', '車子會先去哪裡？', '杯子會送到門口嗎'])
+def test_a_question_about_what_will_be(task):
+    w = read(task)
+    assert (w.needed, w.loose, w.drives) == ([], [], [])
+
+
+@pytest.mark.parametrize('task, pairs, drives', [('可以送一個杯子到門口嗎？', [(C, 'door')], []), ('能不能去門口？', [], ['door']), ('我會在門口等，可以送一個杯子過來嗎', [(C, 'door')], []),
+                                                 ('下午會議要一個杯子，送到包裝區', [(C, 'packing')], [])])
+def test_a_polite_wish_is_still_one(task, pairs, drives):
+    w = read(task)
+    assert (w.needed, w.drives) == (pairs, drives)
+
+
+@pytest.mark.parametrize('task, stops', [('等一下會先做哪一張？', False), ('機器人等等要做什麼', False), ('等一下換誰的', False), ('等一下會撞到！', True), ('等一下那是什麼', True), ('等一下！', True), ('等等，要撞到了', True)])
+def test_wait_is_no_stop_when_it_asks_what_comes_next(task, stops):
+    assert wishes.brake(task, PLACES) == stops
+
+
+@pytest.mark.parametrize('task', ['我要先去包裝區補貨', '我先去門口等', '我去貨架看一下', '我們現在過去門口', '我等一下會到包裝區', '老闆去貨架了', '取消今天的任務，我要先去包裝區'])
+def test_a_person_goes_there_and_not_the_vehicle(task):
+    assert read(task).drives == []
+
+
+@pytest.mark.parametrize('task, place', [('你去門口', 'door'), ('我要車子去門口', 'door'), ('我要你去門口', 'door'), ('幫我去門口', 'door'), ('我好了，去門口', 'door'), ('我想讓車子去貨架', 'shelf'), ('帶我去門口', 'door')])
+def test_the_vehicle_goes_there(task, place):
+    assert read(task).drives == [place]
+
+
+@pytest.mark.parametrize('task', ['我在門口，送一個杯子過來', '我要去門口，送一個杯子過來'])
+def test_where_the_person_is_or_will_be(task):
+    w = read(task)
+    assert (w.needed, w.drives) == ([(C, 'door')], [])
+
+
 @pytest.mark.parametrize('task, steps', [
     ('瓶子先去貨架再去門口', [(B, 'shelf'), (None, 'door')]), ('先去充電站，再把杯子送到門口', [(None, 'charger'), (C, 'door')]), ('杯子送門口，車子先去充電站', [(None, 'charger'), (C, 'door')]),
     ('瓶子送貨架，杯子先送門口，最後車子回充電站', [(C, 'door'), (B, 'shelf'), (None, 'charger')]),

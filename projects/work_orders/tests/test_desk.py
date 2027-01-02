@@ -141,13 +141,62 @@ def test_a_drive_and_a_delivery_in_the_order_of_the_sentence(shop, say, text, fi
     assert [o[0] for o in orders(shop)] == (['deliver', 'go'] if '瓶子' in text else ['go', 'deliver'])
 
 
-@pytest.mark.parametrize('text', ['好了可以繼續', '可以了，繼續吧', '沒事了，繼續', 'OK 繼續', '好，繼續做', '繼續動吧', '繼續！'])
+@pytest.mark.parametrize('text', [
+    '好了可以繼續', '可以了，繼續吧', '沒事了，繼續', 'OK 繼續', '好，繼續做', '繼續動吧', '繼續！', '繼續做剩下的單子。', '繼續做後面的單子', '繼續之前的工作！', '繼續做接下來的命令', '繼續執行接下來的任務',
+    '要把今天的單子繼續做下去', '繼續做吧，順著單子來', '接著做剩下的', '請繼續執行', '恢復工作', '把剩下的做完', '繼續！快一點', '我看過了，繼續', '今天的單子繼續做', '剩下的繼續'])
 def test_going_on_in_other_words(shop, say, text):
     shop.foreman.stop('林')
     assert '繼續做' in say(text) and not shop.cell.halted
 
 
-@pytest.mark.parametrize('text', ['不要繼續', '等一下再繼續', '可以繼續了嗎', '先不要繼續', '繼續送杯子到門口', '什麼時候繼續'])
+@pytest.mark.parametrize('text', ['繼續，但第 2 張不要做', '繼續，第 2 張先做', '繼續做下去，杯子還不足', '繼續，等我走開', '明天再繼續', '可以繼續了嗎', '先不要繼續', '繼續送瓶子', '繼續，但別再等了', '為什麼不繼續'])
+def test_going_on_was_not_all_they_said(three, say, text):
+    """Nothing moves as long as it is not clear, and they read that everything still stands"""
+    three.foreman.stop('林')
+    answer = say(text, *[final('好')] * 5)
+    assert three.cell.halted and '停住的' in answer and '「繼續」' in answer
+
+
+@pytest.mark.parametrize('text', ['繼續剛剛的', '好，沒事了，繼續送貨', '繼續下去就好', '都撿起來了，繼續', '人走了，繼續', '繼續喔，謝謝', '檢查好了，可以繼續動了', '沒問題，請你們接著做'])
+def test_all_is_clear(shop, say, text):
+    shop.foreman.stop('林')
+    assert '繼續做' in say(text) and not shop.cell.halted
+
+
+@pytest.mark.parametrize('text', ['我的手還在裡面，繼續', '有人在裡面，繼續', '還沒好，繼續', '卡住了，繼續', '撞到了，繼續', '繼續，走開', '繼續，小心', '手臂壞了，繼續'])
+def test_not_while_something_is_wrong(three, say, text):
+    """Moving is the one thing that must never come from a guess"""
+    three.foreman.stop('林')
+    assert three.cell.halted and '「繼續」' in say(text, *[final('好')] * 5) and three.cell.halted
+
+
+@pytest.mark.parametrize('text', ['重新開始', '動起來', '車子可以走了', '好，走吧', '沒事，可以動了', '現在怎麼樣了', '第 3 張取消'])
+def test_every_answer_says_that_it_has_stopped(three, say, text):
+    three.foreman.stop('林')
+    answer = say(text, *[final('好')] * 5)
+    assert three.cell.halted and '停住' in answer and '說「繼續」' in answer and '好現在' not in answer
+
+
+@pytest.mark.parametrize('unit', ['好', '謝', '謝謝', '剩下的', '繼續', '了', '，', '可以', '你們', '把', '看過了，'])
+def test_no_odd_sentence_keeps_it_busy(shop, unit):
+    """Somebody leans on the keyboard. While Python compares words it does nothing else, so 停 would wait as well"""
+    start = time.monotonic()
+    for end in ('', 'x', '，繼續', 'x，繼續'):
+        desk_module.goes_on((unit * 300)[:300] + end, shop.cell.site.places)
+    assert time.monotonic() - start < 2
+
+
+def test_too_long_a_sentence(shop, say):
+    answer = say('杯子送門口，' * 60)
+    assert '太長' in answer and '分開說' in answer and not shop.book.orders and not say.model.calls
+    assert '全部停下了' in say('啊' * 400 + '，停！') and shop.cell.halted
+
+
+def test_going_on_when_nothing_has_stopped(shop, say):
+    assert '沒有停住' in say('繼續做剩下的單子') and not shop.cell.halted
+
+
+@pytest.mark.parametrize('text', ['不要繼續', '等一下再繼續', '可以繼續了嗎', '可以繼續？', '先不要繼續', '繼續送杯子到門口', '什麼時候繼續'])
 def test_not_going_on(shop, say, text):
     shop.foreman.stop('林')
     say(text, final('好'), final('好'), final('好'), final('好'))
@@ -162,6 +211,25 @@ def test_who_wants_to_be_called(shop, say):
 def test_an_order_that_goes_to_the_door_is_not_taken_from_there(three, say):
     answer = say('去門口的杯子改去貨架', call('deliver', object='cup', place='貨架'), final())
     assert three.states() == [RUNNING, CANCELLED, WAITING, WAITING, WAITING] and '沒有手臂' not in answer and '換成這張' in answer
+
+
+@pytest.mark.parametrize('text', ['我再確認一次要送杯子到門口', '我們主管要送杯子到門口', '麻煩機器人送一個杯子到門口'])
+def test_who_brings_it_is_not_what_is_brought(shop, say, text):
+    assert '不會拿' not in say(text, call('deliver', object='cup', place='門口'), final()) and orders(shop) == [('deliver', 'cup', 'door')]
+
+
+def test_once_more_what_was_cancelled(three, say):
+    answer = say('再做一次之前取消的單', call('deliver', object='cup', place='貨架'), final())
+    assert len(orders(three)) == 4 and '沒有' in answer
+    three.foreman.cancel(3)
+    say('再做一次之前取消的單', call('deliver', object='bottle', place='包裝區'), final())
+    assert orders(three)[4:] == [('deliver', 'bottle', 'packing')]
+
+
+def test_the_later_ones_first(three, say):
+    """All of them before the next one? That is hardly meant"""
+    answer = say('這張單子先做後面的吧', *[call('do_first', number=n) for n in (4, 3)], final())
+    assert '要先做哪一張' in answer and not any(o.front for o in three.book.orders.values())
 
 
 def test_the_name_of_a_person_is_understood(shop, say):
@@ -271,6 +339,43 @@ def test_the_one_being_done_cannot_just_be_cancelled(three, say):
 
 def test_nothing_to_cancel(shop, say):
     assert '沒有' in say('第 7 張取消', call('cancel_order', number=7), final())
+
+
+@pytest.mark.parametrize('text', ['這系統能送杯子和瓶子嗎？', '這系統還可以送進包裝區嗎？', '機器人會送瓶子嗎', '手臂能拿杯子嗎？'])
+def test_what_it_can_do(three, say, text):
+    answer = say(text, call('list_orders'), final())
+    assert '車子可以去' in answer and '杯子或瓶子' in answer and '還沒開始' not in answer and '不會拿' not in answer and len(orders(three)) == 4
+
+
+@pytest.mark.parametrize('text', ['機器人幾點會到？', '手臂為什麼不會動？', '它今天可以做完嗎？', '機器人可以快一點嗎？', '它什麼時候會到門口？', '機器人接下來會做哪一張？'])
+def test_when_and_why_are_about_the_orders(three, say, text):
+    answer = say(text, call('list_orders'), final())
+    assert '張（' in answer and '車子可以去' not in answer and len(orders(three)) == 4 and not three.cell.halted
+
+
+@pytest.mark.parametrize('text', ['杯子裡有水嗎？', '瓶子是誰的', '這些東西很重嗎'])
+def test_a_question_about_something_else(three, say, text):
+    assert say(text, call('list_orders'), final()).startswith('我只知道單子的狀況')
+
+
+@pytest.mark.parametrize('text', ['機器人等一下會先做哪一張？', '先做哪一張比較好？'])
+def test_which_one_comes_first(three, say, text):
+    answer = say(text, call('list_orders'), final())
+    assert '正在做第 1 張' in answer and '要先做哪一張' not in answer and not any(o.front for o in three.book.orders.values())
+
+
+def test_a_question_nobody_can_answer(three, say):
+    answer = say('系統會記錄是誰下的單嗎？', final('會'))
+    assert answer.startswith('這個我不知道') and '不會做' not in answer
+
+
+def test_it_is_asked_where_when_the_model_has_done_nothing(shop, say):
+    assert '瓶子要送到哪裡' in say('我去貨架的時候順便送一個瓶子過去', final('好')) and not shop.book.orders
+    assert '杯子要送到哪裡' in say('客人到門口了，送一個杯子', final('好')) and not shop.book.orders
+
+
+def test_it_is_asked_for_an_answer_and_not_for_a_call(three, say):
+    assert '告訴我' not in say('還有哪些沒做，可以告訴我嗎？', call('list_orders'), final())
 
 
 def test_not_now(shop, say):

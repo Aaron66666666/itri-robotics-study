@@ -26,7 +26,7 @@ from robot_agent.vehicle_tools import _find, _named, requested_places
 import followup
 import mentions
 import wishes
-from words import CARRY, things_in, tidy
+from words import CARRY, NUMBER, THING, URGENT, things_in, tidy
 
 RULES = ('- deliver, unload and go_to only write an order into a book. The machines do the orders later, one after the other: do not wait '
          'for them and do not say that something has arrived.\n'
@@ -40,7 +40,15 @@ NOT_NEEDED = r'不[用必]再?[回過]?[來去]'            # 「車子不用回
 CANNOT = r'交換|對調|互換|調換|倒過來|往後|延後|合併|暫緩|[換改調排].{0,4}順序'          # with orders: nobody here can do that, so the list of orders is no answer
 BUTTONS = {'go_on': ('繼續', '接著做', '可以繼續了', '繼續做'), 'let_go': ('放開', '鬆開', '打開夾爪'), 'looked_at': ('看過了', '好了', '可以了'),
            'at_charger': ('放回充電站了', '推回充電站了')}
-GO_ON = (r'(?:(?:好|可以|行|沒事|沒問題|嗯|那|ok|okay)[了啦的吧]?[\s，,。.！!]*)*(?:請|麻煩|你們?|大家|就|可以)*(?:繼續|接著)(?:做|動|工作|跑|開|送)?(?:下去)?[了吧囉啦喔]*')          # 「好了可以繼續」, nothing else
+THE_REST = (r'(?:(?:剩下|剩餘|後面|接下來|之前|先前|剛剛|剛才|原[本來]|其[他餘]|今天|手上|所有|全部|還?沒做完|[那這]些)的?\s*)*(?:單子?|訂單|工作|事情?|任務|指令|命令|動作)?')
+GO_ON = (r'(?:(?:好|可以|行|沒事|沒問題|嗯|那|ok|okay)[了啦的吧]?[\s，,。.！!]*)*(?:請|麻煩|你們?|大家|就|可以|要)*'          # 「好了可以繼續」, 「把剩下的做完」, nothing else
+         rf'(?:[把將]?\s*{THE_REST}\s*(?:繼續|接著|恢復(?=工作|運作|作業|執行))(?:做|動|工作|跑|開|送(?:貨|東西)?|執行|進行|處理|運作|作業)?(?:下去|完)?(?:就[好行])?[了吧囉啦喔]*\s*{THE_REST}'
+         rf'|把\s*{THE_REST}\s*(?:都|全部)?[做送跑弄]完)[了吧囉啦喔]*')
+ALL_CLEAR = (r'(?:(?:(?!沒(?!事|問題)|[還尚不別等先但再在裡壞掉卡撞倒破漏痛夾]|危險|小心).){1,10}了'                       # besides 繼續: 「我看過了」, 「人走了」,
+             r'|(?:好|可以|行|沒事|沒問題|沒關係|[多感謝]|麻煩|拜託|辛苦|請|你們?|大家|慢慢來|[順照按依]著?(?:單子?|順序)(?:來|做|送)?)*)[了啦吧囉喔啊\s]*')          # 「順著單子來」
+LONGEST = 300                 # characters of one sentence. While Python compares words it does nothing else, and the time grows much faster than the length
+OF_GOING_ON = r'繼續|接著[做動跑]|恢復(?:工作|運作|作業|執行)|開始[做動]|開始工作'
+ABLE = (r'(?:系統|機器人?|手臂|這台|它)(?![^，。；]*(?:時候|幾點|為什麼|為何|怎麼|先|哪|誰|完|快|現在|單))[^，。；]{0,4}(?:能|會|可以)(?!議)[^，。；]*[嗎?？]')          # 「這系統能送瓶子嗎」
 SAID = {'go_on': '好，繼續做。', 'let_go': '夾爪打開了。東西拿走之後說「看過了」。', 'looked_at': '手臂回到等待的位置了。要接著做請說「繼續」。',
         'at_charger': '位置對了。要接著做請說「繼續」。'}
 
@@ -61,6 +69,7 @@ class DeskSession(CellSession):
         self.heard = []                      # what the model wanted to do and was not allowed to, as a sentence that says it clearly
         self.questions, self.place_list, self.correction = [], places, correction          # what the answer asks back (followup.py)
         self.asks, self.change, self.repeated, self.extra = asks_about(task), None, None, wishes.other_work(task)
+        self.guessed = False                 # only the model takes it for a question about orders
         self.replaced = {}                   # {(thing, place id): [the orders that a new one with this thing and this place takes the place of]}
         self.fixed = []                      # was to be changed, but is being done or needs a person
         if mentions.replaces(correction, [kind for kind, _ in self.meant], self.wish.needed) and len(self.meant[0][1].orders) == 1:
@@ -170,7 +179,8 @@ class DeskSession(CellSession):
         return {'done': True, 'order': int(number)}
 
     def list_orders(self):
-        self.question = self.question or not self.meant and not re.search(CANNOT, self.task)
+        if not self.question and not self.meant and not re.search(CANNOT, self.task):
+            self.question = self.guessed = True
         return {'orders': [{'number': o.id, 'what': self.foreman.what(o), 'state': o.state, 'urgent': o.urgent} for o in self.open()],
                 'done_today': len(self.today(DONE)), 'failed_today': len(self.today(FAILED))}
 
@@ -438,6 +448,19 @@ def not_changed(s, kind, m):
     return out + (overview(s) if gone and not m.orders and not runs and len(s.meant) == 1 else '')
 
 
+def what_it_can_do(s):
+    return (f'車子可以去{s.names()}。手臂可以把桌上的杯子或瓶子放到車上，送過去給人拿。一句話可以說好幾件事，'
+            '也可以問「還有幾張沒做」，或說「第 3 張取消」「第 3 張先做」。')
+
+
+def goes_on(text, places):
+    """「繼續吧，順著單子來」. Not 「繼續，但第 2 張不要做」 and not 「我的手還在裡面，繼續」: when it is not clear that all is well, nothing moves"""
+    clauses = mentions.clauses(text)
+    left = [re.sub(URGENT, '', c) for c in clauses if not re.fullmatch(GO_ON, c, re.I)]
+    return bool(re.fullmatch(GO_ON, text, re.I)) or len(left) < len(clauses) and not re.search('[嗎呢?？]', text) and all(
+        re.fullmatch(ALL_CLEAR, c, re.I) and not _named(c, places) and not re.search(rf'{THING}|{NUMBER}', c, re.I) for c in left)
+
+
 def answer(s, said, raw=''):
     """What the user reads. said: the model's own words after the check of facts, used only when the sentence was not about orders; raw: before it"""
     f, w, lines = s.foreman, s.wish, []
@@ -485,7 +508,7 @@ def answer(s, said, raw=''):
         lines.append(f'「{s.extra}」我不會做，只會把東西送過去。' + ('做到哪裡，網頁上看得到。' if re.search('通知|告訴|提醒|叫|[說講]$', s.extra) else ''))
     else:
         unsure = sorted(w.unsure - {o.thing for o in s.new}, key=[*things_in(s.task), *sorted(OBJECTS)].index)
-        if unsure and not nowhere and (s.new or not s.named) and not (s.meant or s.question or s.change or s.repeated) and re.search(f'[{CARRY}要]', s.task):
+        if unsure and not nowhere and (s.new or not s.named or not s.heard) and not (s.meant or s.question or s.change or s.repeated) and re.search(f'[{CARRY}要]', s.task):
             lines.append(f'{"和".join(s.cell.zh(t) for t in unsure)}要送到哪裡？' + ('這個還沒有下單。' if s.new else f'還沒有下單。可以去的地方：{s.names()}。'))
             many = [(w.count.get((t, None), 1), s.cell.zh(t)) for t in unsure]
             s.questions.append(followup.where('和'.join(f'{n} 個{zh}' if n > 1 else zh for n, zh in many), s.place_list, w.urgent))
@@ -496,18 +519,17 @@ def answer(s, said, raw=''):
     if missing := s.missing():
         lines.append('還沒有下單的：' + '、'.join(re.sub('^請(?:把)?', '', m).replace('送到', ' → ').replace('開到', ' → ') for m in missing) + '。請再說一次。')
     if s.question and not s.new:
-        lines.append(how_it_stands(s))
+        lines.append(('我只知道單子的狀況：' if s.guessed else '') + how_it_stands(s))
     text = ''.join(lines)
     if text:
         return text
     if s.asks == {'able'}:
-        return (f'車子可以去{s.names()}。手臂可以把桌上的杯子或瓶子放到車上，送過去給人拿。一句話可以說好幾件事，'
-                '也可以問「還有幾張沒做」，或說「第 3 張取消」「第 3 張先做」。')
+        return what_it_can_do(s)
     if 0 < len(s.heard) < 4 and not s.asks:
         s.questions += [followup.offered(s.heard[0])] if len(s.heard) == 1 else []
         return f'這句話我不確定，所以什麼都沒有做。如果是要「{"」或「".join(s.heard)}」，請{"回答「對」，或" if s.questions else ""}照這樣再說一次。'
     if mentions.numbers(s.task)[0] or re.search(mentions.AN_ORDER, s.task, re.I):
-        return '這個我還不會做，單子沒有改。' + CAN_DO
+        return ('這個我不知道' if re.search('[嗎?？]', s.task) else '這個我還不會做') + '，單子沒有改。' + CAN_DO
     if re.search(CLAIMS, raw or said, re.I) and not s.asks and not re.search(f'[嗎?？]|{wishes.ASKS}', s.task, re.I):
         return '這句話我沒有照做任何事，單子也沒有改。' + CAN_DO
     return report(s, said, 0)
@@ -552,7 +574,7 @@ class Desk:
         bare = re.sub(r'[\s。！!，,.]+$', '', text.strip())
         if wishes.brake(text, self.foreman.cell.site.places):
             return 'stop'
-        return next((b for b, words in BUTTONS.items() if bare in words), 'go_on' if re.fullmatch(GO_ON, bare, re.I) else None)
+        return next((b for b, words in BUTTONS.items() if bare in words), 'go_on' if len(bare) <= LONGEST and goes_on(bare, self.foreman.cell.site.places) else None)
 
     def _besides_the_stop(self, text):
         """「停！第 3 張取消」: stopping comes first and needs no model. What else was asked for must not get lost without a word"""
@@ -576,8 +598,13 @@ class Desk:
             return '沒有聽到內容。'
         if button == 'stop':
             self.foreman.stop(by)
-            left = self._besides_the_stop(text)
+            left = self._besides_the_stop(text) if len(text) <= LONGEST else ''
             return '全部停下了。要接著做請說「繼續」。' + (f'「{left}」還沒有處理，請再說一次。' if left else '')
+        if len(text) > LONGEST:
+            return f'這句話太長了（{len(text)} 個字，最多 {LONGEST} 個），沒有處理。請分開說。'
+        cell = self.foreman.cell
+        if button == 'go_on' and not (self.foreman.book.paused or cell.halted or cell.hand_full):
+            return '現在沒有停住，照常在做。'
         if button:
             try:
                 getattr(self.foreman, button)(by=by)
@@ -587,7 +614,12 @@ class Desk:
         if self.model is None:
             return self.why_not
         with self.one_at_a_time:
-            return self._understand(text, by, via)
+            answer = self._understand(text, by, via)
+        paused = self.foreman.book.paused
+        if paused and '說「繼續」' not in answer:                       # nobody shall wait for machines that wait for them
+            answer += ('' if re.search('[。！？!?]$', answer) else '。') + ('' if '停住的' in answer else f'現在是停住的：{paused}。')
+            answer += f'要接著做請{"只" if re.search(OF_GOING_ON, text) else ""}說「繼續」。'          # said in words that were not taken for it, or not alone
+        return answer
 
     def _understand(self, text, by, via):
         """What only means something after the last answer of the desk, 「第 2 張」 or 「不對，是貨架」, becomes a whole sentence first"""
@@ -624,6 +656,8 @@ class Desk:
             return '一句話只能改一張單，也不能同時做別的，所以這句沒有照做。請分開說，例如「第 2 張改送貨架」。', []
         s = self.session = DeskSession(self.foreman, text, by, via, said)
         w = s.wish
+        if re.search(ABLE, text) and not (s.meant or s.change or w.drives or any(p != ARM for _, p in w.allowed)):
+            return what_it_can_do(s), []
         if w.unclear:
             return f'「{w.unclear}」是幾個？請說清楚每個地方要幾個，一次最多 {wishes.MOST} 個。這句話還沒有下單。', [followup.how_many(text, w.unclear)]
         if not s.meant and not s.question and (w.needed or w.loose or w.drives or w.unsure or w.nothing_for or w.nowhere) and (word := wishes.not_now(text)):
