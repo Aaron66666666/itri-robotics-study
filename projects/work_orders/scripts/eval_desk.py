@@ -45,6 +45,9 @@ def with_desk(case, model, folder):
     calls, sent_back = [], [0]
     with Book(folder) as book:
         foreman = Foreman(book, cell(), say=lambda s: None)
+        for what, thing, place, why in case.get('failed', []):
+            o = book.order(what, thing, place, by='早班')
+            book.start(o.id), book.fail(o.id, why)
         for what, thing, place in case.get('done', []):
             o = book.order(what, thing, place, by='早班')
             book.start(o.id), book.arrived(o.id), book.done(o.id, '有人拿走了')

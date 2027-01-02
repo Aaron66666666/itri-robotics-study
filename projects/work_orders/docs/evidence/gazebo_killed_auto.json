@@ -1,0 +1,225 @@
+{
+ "killed": {
+  "passed": true,
+  "book_is_true": true,
+  "slowest_after_kill_real_s": 0.62,
+  "after_hanging_real_s": 6.61,
+  "arm": {
+   "arm": {
+    "s": 0.07,
+    "real_s": 0.09
+   },
+   "vehicle": {
+    "s": 0.0,
+    "real_s": 0.0
+   },
+   "vehicle_moved_cm": 0.0,
+   "back_after_s": 14.8,
+   "says": [
+    "手臂停在半路，可能夾著東西。扶好它，按「放開」打開夾爪；拿走東西之後按「看過了」，手臂會回到等待的位置。",
+    "第 1 張（瓶子 → 貨架）做到一半停了：程式中斷過，不知道做到哪裡"
+   ],
+   "waits_for_a_person": true,
+   "held": true,
+   "first_a_look": true
+  },
+  "driving": {
+   "arm": {
+    "s": 0.0,
+    "real_s": 0.0
+   },
+   "vehicle": {
+    "s": 0.45,
+    "real_s": 0.62
+   },
+   "vehicle_moved_cm": 12.6,
+   "back_after_s": 15.4,
+   "says": [
+    "第 2 張（杯子 → 門口）做到一半停了：程式中斷過，不知道做到哪裡"
+   ],
+   "waits_for_a_person": true,
+   "still_on_the_tray": true
+  },
+  "waiting": {
+   "arm": {
+    "s": 0.0,
+    "real_s": 0.0
+   },
+   "vehicle": {
+    "s": 0.0,
+    "real_s": 0.0
+   },
+   "vehicle_moved_cm": 0.1,
+   "back_after_s": 15.1,
+   "says": [
+    "第 3 張（瓶子 → 包裝區）做到一半停了：程式中斷過，不知道做到哪裡"
+   ],
+   "waits_for_a_person": true
+  },
+  "hangs": {
+   "arm": {
+    "s": 0.0,
+    "real_s": 0.0
+   },
+   "vehicle": {
+    "s": 5.42,
+    "real_s": 6.61
+   },
+   "vehicle_moved_cm": 211.5,
+   "back_after_s": 16.4,
+   "says": [
+    "第 4 張（杯子 → 貨架）做到一半停了：程式中斷過，不知道做到哪裡"
+   ],
+   "waits_for_a_person": true
+  },
+  "collision": false,
+  "gap_m": 0.203,
+  "gap_to": "robot_pedestal",
+  "touched": [],
+  "arm_and_vehicle_moved_together_s": 0.0,
+  "took": [
+   [
+    "bottle",
+    "shelf"
+   ],
+   [
+    "cup",
+    "door"
+   ],
+   [
+    "bottle",
+    "packing"
+   ],
+   [
+    "cup",
+    "shelf"
+   ]
+  ],
+  "orders": [
+   [
+    1,
+    "瓶子 → 貨架",
+    "done",
+    "有人拿走了",
+    "11:38:09",
+    "11:38:11",
+    "11:40:49",
+    "11:40:55"
+   ],
+   [
+    2,
+    "杯子 → 門口",
+    "done",
+    "有人拿走了",
+    "11:38:09",
+    "11:40:59",
+    "11:43:34",
+    "11:43:40"
+   ],
+   [
+    3,
+    "瓶子 → 包裝區",
+    "done",
+    "有人拿走了",
+    "11:38:09",
+    "11:43:44",
+    "11:45:14",
+    "11:45:41"
+   ],
+   [
+    4,
+    "杯子 → 貨架",
+    "done",
+    "有人拿走了",
+    "11:38:09",
+    "11:45:46",
+    "11:47:57",
+    "11:48:06"
+   ]
+  ],
+  "needs": [
+   "手臂停在半路，可能夾著東西。扶好它，按「放開」打開夾爪；拿走東西之後按「看過了」，手臂會回到等待的位置。",
+   "第 1 張（瓶子 → 貨架）做到一半停了：程式中斷過，不知道做到哪裡",
+   "第 2 張（杯子 → 門口）做到一半停了：程式中斷過，不知道做到哪裡",
+   "第 3 張（瓶子 → 包裝區）做到一半停了：程式中斷過，不知道做到哪裡",
+   "第 4 張（杯子 → 貨架）做到一半停了：程式中斷過，不知道做到哪裡"
+  ],
+  "slowest_answer_s": 0.03,
+  "ended_with": 0,
+  "minutes": 9.6
+ },
+ "auto": {
+  "passed": true,
+  "book_is_true": true,
+  "one_refill_for_five_messages": true,
+  "late_s": 0.0,
+  "no_order_twice": true,
+  "noticed": [
+   "車子不在它以為的地方：雷射掃到的只有 5% 和地圖對得上。請把它推回充電站，再按「放回充電站了」"
+  ],
+  "stayed_where_it_was": true,
+  "go_on_refused": "車子不在它以為的地方：雷射掃到的只有 5% 和地圖對得上。請把它推回充電站，再按「放回充電站了」",
+  "button_refused_elsewhere": "雷射看到的還是和地圖對不起來。請確認車子停在充電站、方向也對",
+  "charger": "charger",
+  "button": {
+   "doing": "停住了"
+  },
+  "collision": false,
+  "gap_m": 0.226,
+  "gap_to": "robot_pedestal",
+  "touched": [],
+  "arm_and_vehicle_moved_together_s": 0.0,
+  "took": [
+   [
+    "bottle",
+    "shelf"
+   ],
+   [
+    "cup",
+    "packing"
+   ],
+   [
+    "cup",
+    "door"
+   ]
+  ],
+  "orders": [
+   [
+    1,
+    "瓶子 → 貨架",
+    "done",
+    "有人拿走了",
+    "11:48:23",
+    "11:48:24",
+    "11:49:53",
+    "11:49:59"
+   ],
+   [
+    2,
+    "杯子 → 包裝區",
+    "done",
+    "有人拿走了",
+    "11:49:00",
+    "11:50:03",
+    "11:51:34",
+    "11:51:40"
+   ],
+   [
+    3,
+    "杯子 → 門口",
+    "done",
+    "有人拿走了",
+    "11:51:57",
+    "11:52:16",
+    "11:53:34",
+    "11:53:39"
+   ]
+  ],
+  "needs": [
+   "車子不在它以為的地方：雷射掃到的只有 5% 和地圖對得上。請把它推回充電站，再按「放回充電站了」"
+  ],
+  "slowest_answer_s": 0.02,
+  "ended_with": 0,
+  "minutes": 5.2
+ }
+}

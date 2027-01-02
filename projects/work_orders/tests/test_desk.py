@@ -133,6 +133,58 @@ def test_cancel_all_the_others(three, say):
     assert '第 1 張' in answer and '「停」' in answer          # this one is being done, and goes on
 
 
+@pytest.mark.parametrize('text, cancelled, new', [
+    ('第 3 張取消，杯子送貨架', 3, ('deliver', 'cup', 'shelf')), ('瓶子那張取消，杯子送貨架', 3, ('deliver', 'cup', 'shelf')), ('杯子送貨架，包裝區那張瓶子不要了', 3, ('deliver', 'cup', 'shelf')),
+    ('杯子不要送門口，送貨架', 2, ('deliver', 'cup', 'shelf'))])
+def test_cancel_one_and_give_another(three, say, text, cancelled, new):
+    """Whatever the model forgets, it is told"""
+    answer = say(text, final('好'), call('cancel_order', number=cancelled), final('好'), call('deliver', object='杯子', place='貨架'), final('好'))
+    assert three.book[cancelled].state == CANCELLED and orders(three)[4:] == [new] and len([o for o in three.states() if o == CANCELLED]) == 1
+    assert f'第 {cancelled} 張' in answer and '杯子 → 貨架' in answer
+
+
+def test_not_there_but_here_is_an_order(shop, say):
+    answer = say('杯子不要送門口，送貨架', final('杯子不送門口'), call('deliver', object='杯子', place='貨架'), final('好'))
+    assert orders(shop) == [('deliver', 'cup', 'shelf')] and '杯子 → 貨架' in answer and '沒有' not in answer
+
+
+def test_one_is_written_down_and_the_other_is_asked_about(three, say):
+    answer = say('杯子那張取消，瓶子送門口', call('cancel_order', number=2), call('deliver', object='瓶子', place='門口'), final())
+    assert orders(three)[4:] == [('deliver', 'bottle', 'door')] and CANCELLED not in three.states() and '哪一張' in answer and '瓶子 → 門口' in answer
+
+
+def test_cancel_one_and_put_another_first(three, say):
+    answer = say('第 3 張取消，第 4 張先做', call('cancel_order', number=3), final(), call('do_first', number=4), final())
+    assert three.states() == [RUNNING, WAITING, CANCELLED, WAITING] and [o.id for o in three.book.waiting()] == [4, 2]
+    assert '取消了 1 張：第 3 張' in answer and '第 4 張' in answer and '最前面' in answer
+
+
+def test_the_first_one_named_is_the_first_one_done(three, say):
+    say('第 4 張和第 2 張先做', call('do_first', number=4), call('do_first', number=2), final())
+    assert [o.id for o in three.book.waiting()] == [4, 2, 3]
+
+
+def test_a_range(three, say):
+    answer = say('第二到第四張取消', call('cancel_order', number=2), call('cancel_order', number=4), final('取消了'), call('cancel_order', number=3), final())
+    assert three.states() == [RUNNING] + [CANCELLED] * 3 and '3 張' in answer
+
+
+def test_one_of_the_numbers_is_not_there(three, say):
+    answer = say('第 3 張和第 9 張取消', call('cancel_order', number=3), call('cancel_order', number=9), final())
+    assert three.states()[2] == CANCELLED and '沒有第 9 張單在等' in answer and answer.count('第 9 張') == 1
+
+
+def test_only_to_the_very_front(three, say):
+    answer = say('把第 4 張排到第 3 張前面', call('do_first', number=4), final())
+    assert [o.id for o in three.book.waiting()] == [2, 3, 4] and '只能排到最前面' in answer
+
+
+def test_was_it_cancelled(three, say):
+    """A question, not a wish"""
+    answer = say('第 3 張取消了嗎？', call('cancel_order', number=3), final('取消了'))
+    assert CANCELLED not in three.states() and '第 3 張' in answer and '還沒開始' in answer
+
+
 def test_cancel_but_not_which(three, say):
     answer = say('取消', call('cancel_order', number=2), final())
     assert three.states() == [RUNNING] + [WAITING] * 3 and '哪一張' in answer
@@ -174,6 +226,11 @@ def test_only_now(shop, say, text, word):
     """Doing it at once would be wrong, so nothing is written down, and the user is told"""
     answer = say(text)
     assert not shop.book.orders and word in answer and '沒有下單' in answer and not say.model.calls
+
+
+def test_the_model_is_not_pushed_when_the_user_has_not_decided(shop, say):
+    answer = say('瓶子要不要送去門口，我考慮一下', call('list_places'), final('瓶子在桌上。'))
+    assert not shop.book.orders and '沒有下單' in answer and len(say.model.calls) == 2
 
 
 def test_a_time_in_a_question_or_about_an_order(three, say):
@@ -223,10 +280,185 @@ def test_what_was_done_today(shop, say):
     assert '拿走' in say('杯子送到了嗎？', final('沒有'))
 
 
+def test_about_one_order(three, say):
+    answer = say('第 3 張做到哪了？', final('不知道'))
+    assert answer.startswith('第 3 張（瓶子 → 包裝區）還沒開始，前面還有 2 張') and '第 2 張' not in answer
+    assert '沒有第 12 張單' in say('第 12 張呢？', final('快了'))
+
+
+def test_why_it_did_not_work(shop, say):
+    shop.order(('bottle', 'door'), ('cup', 'shelf'))
+    shop.book.start(1), shop.book.fail(1, '等了 60 秒沒有人拿')
+    for text in ('第 1 張為什麼失敗了？', '哪幾張沒有做成？', '瓶子為什麼沒有送到？'):
+        assert '等了 60 秒沒有人拿' in say(text, final('因為太重')), text
+    shop.foreman.stop(by='林')
+    assert '有人喊停' in say('為什麼停住了？', final('不知道'))
+
+
+# ---- once more, and corrections
+@pytest.fixture
+def done(shop):
+    shop.order(('bottle', 'shelf'), ('cup', 'door'), ('cup', 'packing'))
+    shop.book.start(1), shop.book.arrived(1), shop.book.done(1, '有人拿走了'), shop.book.start(2), shop.book.fail(2, '車子沒有開到門口'), shop.book.cancel(3)
+    return shop
+
+
+@pytest.mark.parametrize('text, thing, place, n', [
+    ('第 1 張再做一次', '瓶子', '貨架', 1), ('失敗的那張重做', '杯子', '門口', 1), ('瓶子再送一次', '瓶子', '貨架', 1), ('再送兩個瓶子', '瓶子', '貨架', 2), ('再送一個瓶子到門口', '瓶子', '門口', 1)])
+def test_once_more(done, say, text, thing, place, n):
+    """The model does not know what the old order was; code tells it"""
+    answer = say(text, final('好'), call('deliver', object=thing, place=place), final())
+    assert [(done.cell.zh(t), done.cell.place[p]) for _, t, p in orders(done)[3:]] == [(thing, place)] * n and f'{thing} → {place}' in answer
+
+
+def test_nothing_to_do_once_more(shop, say):
+    assert '沒有' in say('第 7 張再做一次', call('deliver', object='杯子', place='門口'), final('好')) and not shop.book.orders
+
+
+def test_i_meant_another_place(three, say):
+    answer = say('說錯了，是貨架不是包裝區', final('好'), call('deliver', object='杯子', place='貨架'), final())
+    assert three.states()[:4] == [RUNNING, WAITING, WAITING, CANCELLED] and orders(three)[4:] == [('deliver', 'cup', 'shelf')] and '第 4 張' in answer
+
+
+def test_i_meant_another_thing(three, say):
+    answer = say('第 3 張改成杯子', final(), call('deliver', object='杯子', place='包裝區'), final())
+    assert three.states()[2] == CANCELLED and orders(three)[4:] == [('deliver', 'cup', 'packing')] and '第 3 張' in answer
+    assert '正在做' in say('不是瓶子，是杯子', final('好')) and len(three.book.orders) == 5          # the only bottle left is the first one
+
+
+def test_nothing_to_correct(shop, say):
+    assert '沒有' in say('說錯了，是貨架不是門口', final('已經改了')) and not shop.book.orders
+
+
+# ---- how many
+@pytest.mark.parametrize('text, word', [('送十二個杯子到門口', '十二個'), ('送幾個杯子去門口', '幾個'), ('杯子和瓶子送貨架，要三個', '三個')])
+def test_how_many_is_asked_not_guessed(shop, say, text, word):
+    answer = say(text)
+    assert not shop.book.orders and word in answer and '沒有下單' in answer and not say.model.calls
+
+
+def test_two_here_and_one_there(shop, say):
+    say('杯子兩個送門口，一個送貨架', call('deliver', object='杯子', place='門口'), call('deliver', object='杯子', place='貨架'), final())
+    assert orders(shop) == [('deliver', 'cup', 'door')] * 2 + [('deliver', 'cup', 'shelf')]
+
+
+def test_what_stands_elsewhere_cannot_be_fetched(shop, say):
+    answer = say('把貨架上的杯子拿到門口', call('deliver', object='杯子', place='門口'), final('好，馬上送'))
+    assert not shop.book.orders and '貨架' in answer and '沒有手臂' in answer and '沒有下單' in answer
+
+
+@pytest.mark.parametrize('text, claim', [
+    ('第 2 張改成兩個', '好的，第 2 張已經改成兩個了。'), ('第 3 張晚點再做', '第 3 張會晚點再做。'), ('第 2 張和第 4 張對調', '已對調。'), ('不用管第 3 張', '好，第 3 張取消了。'),
+    ('剛才說的不算', '好的，已經取消剛才的單子。'), ('當我沒說', '好，已刪除。'), ('把順序倒過來', '順序已經倒過來了。'), ('幫我安排一下', '我會安排杯子送到門口。')])
+def test_it_never_says_done_when_nothing_was_done(three, say, text, claim):
+    """The model says so; the book says otherwise"""
+    before = three.states()
+    answer = say(text, final(claim))
+    assert three.states() == before and claim not in answer and '沒有' in answer, answer
+
+
+@pytest.mark.parametrize('text, reply', [('你好', '你好！需要我幫忙嗎？'), ('謝謝', '不客氣！'), ('你是誰', '我是工頭。')])
+def test_small_talk_stays(three, say, text, reply):
+    assert say(text, final(reply)) == reply
+
+
+def test_a_question_is_no_order(three, say):
+    assert '充電站' in say('車子在哪裡？', final('車子已經在充電站了。'))
+
+
+def test_the_one_being_done_by_other_words(three, say):
+    answer = say('正在做的那張取消', call('cancel_order', number=1), final())
+    assert CANCELLED not in three.states() and '第 1 張' in answer and '「停」' in answer and '第 2 張' not in answer
+
+
+def test_taken_back_in_the_same_sentence(shop, say):
+    answer = say('杯子送到門口，不對，是貨架', call('deliver', object='杯子', place='貨架'), final())
+    assert orders(shop) == [('deliver', 'cup', 'shelf')] and '貨架' in answer and '門口' not in answer
+    assert shop.book[1].said == '杯子送到門口，不對，是貨架'                        # the records keep what was really said
+    answer = say('瓶子送到門口，不對，等我想想')
+    assert len(shop.book.orders) == 1 and '沒有照做' in answer and not say.model.calls
+
+
+def test_cancel_this_one_no_that_one(three, say):
+    say('第 3 張取消，不對，第 4 張', call('cancel_order', number=3), call('cancel_order', number=4), final())
+    assert three.states() == [RUNNING, WAITING, WAITING, CANCELLED]
+
+
+def test_a_choice_is_left_to_the_person(shop, say):
+    answer = say('杯子送到門口還是貨架好呢')
+    assert not shop.book.orders and '門口還是貨架' in answer and '沒有下單' in answer and not say.model.calls
+
+
+def test_one_of_two_is_enough(shop, say):
+    answer = say('杯子或瓶子送一個到門口', call('deliver', object='瓶子', place='門口'), call('deliver', object='杯子', place='門口'), final())
+    assert orders(shop) == [('deliver', 'bottle', 'door')] and '1 張' in answer and '杯子' not in answer
+
+
+def test_what_it_cannot_do_is_said(shop, say):
+    answer = say('把瓶子裝滿水再送到門口', call('deliver', object='瓶子', place='門口'), final())
+    assert orders(shop) == [('deliver', 'bottle', 'door')] and '裝滿水' in answer and '不會' in answer
+    answer = say('把瓶子丟掉', final('好的，已經丟掉了。'))
+    assert len(shop.book.orders) == 1 and '丟掉' in answer and '不會' in answer and '已經' not in answer
+
+
+def test_in_the_order_in_which_it_was_said(shop, say):
+    """The model takes them as they come; the person has said what comes first"""
+    say('瓶子送貨架，杯子先送門口', call('deliver', object='瓶子', place='貨架'), call('deliver', object='杯子', place='門口'), call('deliver', object='瓶子', place='貨架'), final())
+    assert orders(shop) == [('deliver', 'cup', 'door'), ('deliver', 'bottle', 'shelf')]
+
+
+def test_words_that_were_not_understood_are_named(three, say):
+    assert '「橫著放」' in say('把瓶子橫著放送到門口', call('deliver', object='瓶子', place='門口'), final())
+    assert '「' not in say('把瓶子送到門口，謝謝', call('deliver', object='瓶子', place='門口'), final())
+
+
+def test_who_ordered_it(three, say):
+    answer = say('第 3 張是誰下的？', call('list_orders'), final())
+    assert '林' in answer and '第 3 張' in answer
+
+
+def test_cancelled_and_replaced(three, say):
+    answer = say('第 3 張取消改送瓶子到門口', call('cancel_order', number=3), call('deliver', object='瓶子', place='門口'), final())
+    assert three.states()[:4] == [RUNNING, WAITING, CANCELLED, WAITING] and orders(three)[4:] == [('deliver', 'bottle', 'door')] and '第 3 張' in answer
+
+
+def test_changing_one_and_cancelling_another(three, say):
+    """Half of it would be worse than nothing"""
+    answer = say('第 2 張改成送到包裝區，第 3 張取消')
+    assert three.states() == [RUNNING, WAITING, WAITING, WAITING] and '分開說' in answer and not say.model.calls
+
+
+def test_once_more_but_to_another_place(done, say):
+    answer = say('第 1 張再做一次，不過改送門口', call('deliver', object='瓶子', place='門口'), final())
+    assert orders(done)[3:] == [('deliver', 'bottle', 'door')] and '我沒有照做' not in answer and '不會拿' not in answer
+
+
+def test_one_is_clear_and_the_other_is_asked_about(shop, say):
+    answer = say('瓶子可以晚點，杯子先送門口', call('deliver', object='杯子', place='門口'), final())
+    assert orders(shop) == [('deliver', 'cup', 'door')] and '瓶子要送到哪裡？' in answer and '杯子要送到哪裡' not in answer
+
+
+def test_just_now(shop, say):
+    shop.foreman.order('cup', 'door', '林'), shop.foreman.order('bottle', 'shelf', '補貨')
+    say('剛剛那張取消', call('cancel_order', number=2), call('cancel_order', number=1), final())
+    assert shop.states() == [CANCELLED, WAITING]
+
+
+def test_where_to(shop, say):
+    answer = say('幫我送一個杯子', final('已經送到了'))
+    assert '哪裡' in answer and '貨架' in answer and not shop.book.orders
+
+
 # ---- stop and the other words that need no model
 def test_stop_needs_no_model(three, say):
     answer = say('停！瓶子要掉了')
     assert three.cell.halted and three.book.paused and '停' in answer and not say.model.calls
+
+
+def test_stop_and_something_else(three, say):
+    """Stopping comes first, and what was not done is said"""
+    answer = say('停！第 3 張取消')
+    assert three.cell.halted and CANCELLED not in three.states() and '「第 3 張取消」還沒有處理' in answer
 
 
 def test_words_for_the_buttons(three, say):

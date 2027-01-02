@@ -111,6 +111,8 @@ def test_after_a_stop_nothing_moves_until_a_person_says_so(shop, when):
         assert shop.states() == [ASK, WAITING, WAITING]
         shop.foreman.let_go(by='林')
         shop.foreman.looked_at(by='林')
+    if when == 'waiting':
+        shop.clock.after(shop.takes_after, lambda: shop.take('shelf'))
     shop.foreman.go_on(by='林')
     shop.work()
     assert shop.states() == [DONE] * 3 and [t for t, _ in shop.taken] == ['bottle', 'cup', 'cup']
@@ -177,6 +179,11 @@ def carried_away(shop):
     return back
 
 
+def laser_dies(shop):
+    shop.where.blind = True
+    return lambda: setattr(shop.where, 'blind', False)
+
+
 def arm_hangs(shop):
     shop.cell.arm.out_of_the_way = lambda: False
 
@@ -186,7 +193,7 @@ def arm_hangs(shop):
     return repaired
 
 
-BROKEN = pytest.mark.parametrize('breaks, word', [(scale_dies, '重量'), (camera_dies, '相機'), (carried_away, '雷射'), (arm_hangs, '手臂')])
+BROKEN = pytest.mark.parametrize('breaks, word', [(scale_dies, '重量'), (camera_dies, '相機'), (carried_away, '雷射'), (laser_dies, '雷射沒有回應'), (arm_hangs, '手臂')])
 
 
 @BROKEN
@@ -230,6 +237,14 @@ def test_carried_away_while_it_waited_for_a_person(shop):
     shop.clock.after(3.0, lambda: setattr(shop.where, 'lost', True))
     shop.work()
     assert shop.states() == [DONE, WAITING] and '雷射' in shop.book.paused and shop.cell.vehicle.trips == ['arm', 'door']
+
+
+def test_go_on_says_at_once_why_it_cannot(shop):
+    shop.foreman.stop(by='林')
+    shop.where.lost = True
+    with pytest.raises(Trouble, match='充電站'):
+        shop.foreman.go_on(by='林')
+    assert shop.book.paused and shop.cell.halted
 
 
 def test_something_fell_off_on_the_way(shop):
@@ -309,6 +324,46 @@ def test_after_a_restart_nothing_moves_by_itself(shop):
     assert len(shop.cell.arm.moves) == 2                              # the bottle was not loaded a second time
 
 
+def interrupted_at_the_shelf(shop, how):
+    """The bottle has arrived and waits for a person; then somebody says stop, or the program dies"""
+    shop.order(('bottle', 'shelf'), ('cup', 'door'))
+    if how == 'stop':
+        stop_during(shop, 'waiting')
+        shop.work()
+    else:
+        def dies():
+            raise KeyboardInterrupt
+        shop.nobody_at = {'shelf'}
+        shop.clock.after(10.0, dies)
+        with pytest.raises(KeyboardInterrupt):
+            shop.work()
+        shop.book.close()
+        shop.open()
+        shop.cell.cargo = None
+    assert shop.states() == [ASK, WAITING] and shop.cell.vehicle.trips == ['arm', 'shelf']
+
+
+@pytest.mark.parametrize('how', ['stop', 'restart'])
+def test_taken_while_the_line_stood_still(shop, how):
+    """Nobody may get a second bottle because the first one was taken during the break"""
+    interrupted_at_the_shelf(shop, how)
+    shop.take('shelf')
+    shop.foreman.go_on(by='林')
+    shop.work()
+    assert shop.states() == [DONE, DONE] and shop.taken == [('bottle', 'shelf'), ('cup', 'door')] and len(shop.cell.arm.moves) == 2
+
+
+@pytest.mark.parametrize('how', ['stop', 'restart'])
+def test_after_the_break_it_goes_on_waiting_where_it_stands(shop, how):
+    interrupted_at_the_shelf(shop, how)
+    shop.nobody_at = set()
+    shop.clock.after(shop.takes_after, lambda: shop.take('shelf'))
+    shop.foreman.go_on(by='林')
+    shop.work()
+    assert shop.states() == [DONE, DONE] and shop.taken == [('bottle', 'shelf'), ('cup', 'door')]
+    assert shop.cell.vehicle.trips == ['arm', 'shelf', 'arm', 'door'], 'the bottle was driven around for nothing'
+
+
 def test_after_a_restart_the_arm_is_looked_at(shop):
     shop.cell.arm.out_of_the_way = lambda: False                      # it was killed in the middle of a move
     shop.book.close()
@@ -329,6 +384,13 @@ def test_without_the_watcher_nothing_goes_on(shop):
     with pytest.raises(Trouble, match='看守'):
         shop.foreman.go_on(by='林')
     assert '看守' in shop.foreman.doing()
+
+
+def test_when_the_foreman_is_broken_it_begins_nothing(shop):
+    """Even when nobody could write into the book that the line is stopped"""
+    shop.order(('cup', 'door'))
+    shop.foreman.broken = '單子寫不進去'
+    assert not shop.foreman.step() and shop.states() == [WAITING] and not shop.book.paused
 
 
 def test_the_user_is_told_what_to_do(shop):

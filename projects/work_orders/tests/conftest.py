@@ -42,10 +42,16 @@ class Where:
     """The check whether the vehicle stands where it believes to be"""
 
     def __init__(self):
-        self.lost, self.told = False, []
+        self.lost, self.blind, self.told = False, False, []
 
     def problem(self):
         return '雷射看到的和地圖對不起來' if self.lost else None
+
+    def silent(self):
+        return self.blind
+
+    def wait(self):
+        pass
 
     def is_at(self, place):
         self.told.append(place.id)

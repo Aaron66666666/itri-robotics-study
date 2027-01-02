@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The foreman's program: connects everything, serves the page and reads the keyboard. scripts/work.sh starts it under the watcher.
 
-  work.py [--name 林] [--port 8090] [--records FOLDER] [--rules rules.json] [--patience 60] [--model MODEL | --no-model]
+  work.py [--name 林] [--port 8090] [--records FOLDER] [--rules rules.json] [--patience 60] [--model MODEL | --no-model] [--scan TOPIC]
 """
 import argparse
 import getpass
@@ -73,6 +73,7 @@ def main():
     p.add_argument('--patience', type=float, default=PATIENCE, help='seconds the vehicle waits for somebody to take the thing')
     p.add_argument('--model', help='the language model, as in ai-agent/run_vehicle.py')
     p.add_argument('--no-model', action='store_true', help='only buttons and the interface, no sentences')
+    p.add_argument('--scan', default='/vehicle_blue/scan', help="the topic of the vehicle's laser")
     a = p.parse_args()
 
     def say(text):
@@ -83,10 +84,11 @@ def main():
         book = Book(a.records)
         say('[工頭] 等手臂、車子和相機準備好…')
         cell = Cell(say)
+        where = Where(cell, a.scan).ready()
     except RuntimeError as e:
         print('不能開始：' + re.sub('projects/factory_scene/', 'projects/work_orders/', str(e)), file=sys.stderr, flush=True)
         return CANNOT_START
-    foreman = Foreman(book, cell, say, a.patience, Where(cell))
+    foreman = Foreman(book, cell, say, a.patience, where)
     try:
         triggers = Triggers(foreman, json.loads(Path(a.rules).read_text(encoding='utf-8')))
     except (OSError, ValueError) as e:
@@ -98,8 +100,8 @@ def main():
         book.pause(f'程式{after}，重新打開了')
     alive = Alive((cell.node, cell.vehicle.node), Beat(), foreman.alone)
     desk = Desk(foreman, None if a.no_model else partial(get_model, a.model), say)
-    png, where = map_picture(cell.site)
-    server = Server(foreman, desk, a.port, triggers, {'/map.png': png, 'map': {'url': '/map.png', **where}}, address_for_windows()).begin()
+    png, size = map_picture(cell.site)
+    server = Server(foreman, desk, a.port, triggers, {'/map.png': png, 'map': {'url': '/map.png', **size}}, address_for_windows()).begin()
     foreman.begin()
     triggers.begin()
     say(f'[工頭] 準備好了。網頁：{server.urls[-1]}　這裡也可以直接打字，離開請打 q')

@@ -94,22 +94,24 @@ function beep() {
 const at = text => text ? text.slice(11, 16) : '';
 const picture = o => o.what === 'go' ? 'vehicle' : o.what === 'return' ? 'return' : o.thing;
 
-function order(o) {
-  const waiting = o.state === 'waiting', from = [o.by, at(o.ordered)].filter(Boolean).join(' ');
+function order(o, redone) {
+  const waiting = o.state === 'waiting', ref = 'again-' + o.id, from = [o.by, at(o.ordered)].filter(Boolean).join(' ');
   return el('li', {}, el('span', {class: 'number'}, '#' + o.id), icon(picture(o)), el('span', {class: 'what'}, o.text),
     el('span', {class: 'chip ' + o.state}, CHIP[o.state]), o.urgent && o.what !== 'return' ? el('span', {class: 'chip urgent'}, '急件') : null,
     el('small', {}, o.ended ? `${from} → ${at(o.ended)}` : from),
     waiting ? el('span', {class: 'acts'}, act('up', '先做', 'First', change(o.id, 'first', `第 ${o.id} 張排到最前面了`)),
       act('no', '取消', 'Cancel', change(o.id, 'cancel', `第 ${o.id} 張取消了`))) : null,
+    ['failed', 'cancelled'].includes(o.state) && o.what !== 'return' && !redone.has(ref) ? el('span', {class: 'acts'}, act('return', '再做一次', 'Again',
+      () => send('/orders', {thing: o.thing, place: o.place, urgent: o.urgent, ref}, d => `第 ${d.id} 張：${o.text}`))) : null,         // the same ref twice is one order
     o.why && o.state !== 'waiting' ? el('span', {class: 'why'}, o.why) : null);
 }
 
 function showOrders(s) {
-  const by = Object.fromEntries(s.orders.map(o => [o.id, o]));
+  const by = Object.fromEntries(s.orders.map(o => [o.id, o])), redone = new Set(s.orders.map(o => o.ref));
   const open = [...s.orders.filter(o => o.state === 'running' || o.state === 'ask'), ...s.waiting.map(i => by[i])];
   const closed = s.orders.filter(o => o.ended).sort((a, b) => a.ended < b.ended ? 1 : a.ended > b.ended ? -1 : b.id - a.id).slice(0, 12);
-  $('open').replaceChildren(...open.length ? open.map(order) : [el('li', {class: 'none'}, '沒有還沒做的單')]);
-  $('closed').replaceChildren(...closed.length ? closed.map(order) : [el('li', {class: 'none'}, '還沒有')]);
+  $('open').replaceChildren(...open.length ? open.map(o => order(o, redone)) : [el('li', {class: 'none'}, '現在沒有單子要做')]);
+  $('closed').replaceChildren(...closed.length ? closed.map(o => order(o, redone)) : [el('li', {class: 'none'}, '還沒有')]);
 }
 
 // ---------- the map, drawn in centimetres ----------

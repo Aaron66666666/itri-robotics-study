@@ -1,0 +1,91 @@
+// Presses the buttons of the page like a person and writes what happened into <pre id="result">. Only test_page.py puts it into the page.
+'use strict';
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const until = async (what, say) => { for (let i = 0; i < 100; i++) { if (what()) return; await wait(50); } throw new Error('waited in vain: ' + say); };
+const byText = (where, text) => [...document.querySelectorAll(where + ' button')].find(b => b.textContent.includes(text));
+const orders = async () => (await (await fetch('/orders')).json()).map(o => [o.thing, o.place, o.urgent, o.by, o.state]);
+const rows = where => [...document.querySelectorAll(where + ' li')].map(li => li.textContent);
+const results = {};
+
+const tests = {
+  async two_presses_are_one_order() {
+    await until(() => byText('#things', '杯子') && byText('#places', '貨架'), 'the buttons');
+    byText('#things', '杯子').click();
+    const pressed = byText('#things', '杯子').getAttribute('aria-pressed'), arm = byText('#places', '手臂').hidden;
+    byText('#places', '貨架').click();
+    byText('#places', '貨架').click();                     // pressed twice by mistake
+    await until(() => rows('#open').some(t => t.includes('杯子 → 貨架')), 'the order in the list');
+    return {orders: await orders(), pressed, arm};
+  },
+  async urgent_and_only_a_drive() {
+    document.getElementById('name').value = '林';
+    document.getElementById('urgent').click();
+    byText('#things', '瓶子').click();
+    byText('#places', '門口').click();
+    await until(() => rows('#open').some(t => t.includes('瓶子 → 門口')), 'the urgent one');
+    byText('#things', '只開車').click();
+    const arm = byText('#places', '手臂').hidden;
+    byText('#places', '手臂').click();
+    await until(() => rows('#open').some(t => t.includes('車子 → 手臂')), 'the drive');
+    return {orders: await orders(), arm, first: rows('#open')[0], ticked: document.getElementById('urgent').checked};
+  },
+  async first_and_cancel() {
+    byText('#open li:nth-child(3)', '先做').click();
+    await until(() => rows('#open')[0].includes('車子 → 手臂'), 'put first');
+    byText('#open li:nth-child(1)', '取消').click();
+    await until(() => !rows('#open').some(t => t.includes('車子 → 手臂')), 'cancelled');
+    const closed = rows('#closed')[0];
+    byText('#closed', '再做一次').click();                 // the wrong one was cancelled
+    await until(() => rows('#open').some(t => t.includes('車子 → 手臂')), 'back again');
+    return {orders: await orders(), closed};
+  },
+  async stop_and_go_on() {
+    document.getElementById('stop').click();
+    await until(() => byText('#needs', '繼續'), 'somebody is needed');
+    const title = document.title, needs = document.getElementById('needs').textContent, doing = document.getElementById('doing').textContent;
+    byText('#needs', '繼續').click();
+    await until(() => !document.getElementById('needs').textContent, 'goes on');
+    return {title, needs, doing, after: document.title};
+  },
+  async a_failed_one_again() {
+    await fetch('/test/fail');
+    await until(() => byText('#closed', '再做一次'), 'the button');
+    byText('#closed', '再做一次').click();
+    byText('#closed', '再做一次').click();                 // pressed twice by mistake
+    await until(() => rows('#open').some(t => t.includes('瓶子 → 包裝區')), 'the new order');
+    await until(() => !byText('#closed', '再做一次'), 'no button any more');
+    return {orders: await orders()};
+  },
+  async a_sentence() {
+    document.getElementById('text').value = '杯子送門口';
+    document.querySelector('#say button').click();
+    await until(() => document.getElementById('answer').textContent.includes('聽到'), 'the answer');
+    return {answer: document.getElementById('answer').textContent, left: document.getElementById('text').value};
+  },
+  async a_name_is_only_text() {
+    await fetch('/orders', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({thing: 'cup', place: 'door', by: '<img src=x onerror=alert(1)>'})});
+    await until(() => rows('#open').some(t => t.includes('<img')), 'the order');
+    return {pictures: document.querySelectorAll('#open img, #log img').length};
+  },
+  async the_map_shows_the_vehicle() {
+    return {car: document.getElementById('car').getAttribute('transform'), image: document.querySelector('#map image').getAttribute('href')};
+  },
+  async nobody_answers() {
+    await fetch('/test/end');
+    await until(() => document.getElementById('link').textContent.includes('連不上'), 'the page notices');
+    document.getElementById('stop').click();
+    await until(() => document.getElementById('toast').textContent.includes('沒有送到'), 'the stop did not arrive');
+    return {link: document.getElementById('link').textContent, toast: document.getElementById('toast').textContent};
+  }
+};
+
+(async () => {
+  for (const [name, test] of Object.entries(tests)) {
+    try { results[name] = await test(); } catch (e) { results[name] = {error: String(e)}; }
+  }
+  for (let i = 1; i < 10000; i++) { clearInterval(i); clearTimeout(i); }          // nothing more to ask: the browser can end
+  const pre = document.createElement('pre');
+  pre.id = 'result';
+  pre.textContent = JSON.stringify(results);
+  document.body.append(pre);
+})();

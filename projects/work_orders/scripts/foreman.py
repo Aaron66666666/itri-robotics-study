@@ -122,6 +122,11 @@ class Foreman:
         return True
 
     def _deliver(self, o):
+        if o.arrived and self._stands_at(o.place):          # the line was stopped while the thing waited here for somebody
+            if not self.cell.feels_cargo():
+                return self._taken(o)                       # who came during the break must not get a second one
+            self.cell.cargo = o.thing
+            return self._wait_for_a_person(o)
         if not self._has_on_tray(o.thing):
             self._wait_for_stock(o)
         self.cell.deliver(o.thing, o.place)
@@ -199,7 +204,14 @@ class Foreman:
                 raise Trouble(f'等了 {self.patience:.0f} 秒沒有人拿')
             time.sleep(0.2)
             gone = 0 if cell.feels_cargo() else gone + 1
-        cell.cargo = None
+        self._taken(o)
+
+    def _stands_at(self, place):
+        p, (x, y, _) = self.cell.vehicle.places[place], self.cell.vehicle.pose()
+        return self._distance((x, y), (p.x, p.y)) < 0.25
+
+    def _taken(self, o):
+        self.cell.cargo = None
         self.book.done(o.id, '有人拿走了')
         self.say(f'[工頭] {self.name(o)}做完了，東西有人拿走了')
         time.sleep(2.0)                      # the hands must be away before the vehicle drives off
@@ -246,6 +258,10 @@ class Foreman:
             cell.see('table'), cell.see('tray')
         except Trouble as e:
             return str(e)
+        if self.where and self.where.silent():
+            return '車上的雷射沒有回應'
+        if self.where:
+            self.where.wait()
         return self._lost()
 
     def _arm_ready(self, seconds=10):

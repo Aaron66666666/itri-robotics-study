@@ -1,0 +1,1226 @@
+{
+ "model": "raw:agent-sft-7b-r8+~/models/qwen2.5-7b-instruct",
+ "sentences": "sentences_30.json",
+ "before": false,
+ "summary": {
+  "passed": "6/30",
+  "right_at_once": "5/30",
+  "failed": {
+   "杯子送兩個到門口": 1,
+   "瓶子送貨架，要三個": 1,
+   "杯子x2送包裝區": 1,
+   "送十二個杯子到門口": 1,
+   "瓶子送兩趟到貨架，杯子送一趟到門口": 1,
+   "貨架沒有瓶子了": 1,
+   "包裝區的杯子用完了，幫我補兩個": 1,
+   "桌上的東西全部送到包裝區": 1,
+   "杯子送到 A 區": 1,
+   "瓶子拿到 3 樓，杯子拿到門口": 1,
+   "第二到第四張取消": 1,
+   "第 2、4、5 張都不要了": 1,
+   "最後兩張取消": 1,
+   "第 3 張取消，第 5 張先做": 1,
+   "第 4 張先做，其他的都取消": 1,
+   "把第 4 張排到第 2 張前面": 1,
+   "剛剛那張杯子的不要了": 1,
+   "送到門口的都取消，其他的照做": 1,
+   "第 1 張再做一次": 1,
+   "沒做成的那張重做": 1,
+   "跟剛剛一樣，再送一次": 1,
+   "我說錯了，是貨架不是門口": 1,
+   "剛剛那張改成杯子": 1,
+   "第 1 張為什麼沒有做成？": 1
+  },
+  "needed_help": [
+   "不要停，繼續做"
+  ]
+ },
+ "rows": [
+  {
+   "task": "杯子送兩個到門口",
+   "rep": 0,
+   "pass": false,
+   "wrong": [
+    "orders"
+   ],
+   "right_at_once": false,
+   "sent_back": 0,
+   "new": [
+    [
+     "deliver",
+     "cup",
+     "door"
+    ]
+   ],
+   "cancelled": [],
+   "put_first": [],
+   "answer": "收到 1 張：第 1 張 杯子 → 門口。",
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "cup",
+      "place": "門口"
+     }
+    ],
+    [
+     "deliver",
+     {
+      "object": "cup",
+      "place": "門口"
+     }
+    ],
+    [
+     "refused",
+     "this is in the book already; go on with what else the user asked for, or finish"
+    ]
+   ]
+  },
+  {
+   "task": "瓶子送貨架，要三個",
+   "rep": 0,
+   "pass": false,
+   "wrong": [
+    "orders"
+   ],
+   "right_at_once": false,
+   "sent_back": 0,
+   "new": [
+    [
+     "deliver",
+     "bottle",
+     "shelf"
+    ]
+   ],
+   "cancelled": [],
+   "put_first": [],
+   "answer": "收到 1 張：第 1 張 瓶子 → 貨架。",
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "bottle",
+      "place": "貨架"
+     }
+    ],
+    [
+     "deliver",
+     {
+      "object": "bottle",
+      "place": "貨架"
+     }
+    ],
+    [
+     "refused",
+     "this is in the book already; go on with what else the user asked for, or finish"
+    ],
+    [
+     "deliver",
+     {
+      "object": "bottle",
+      "place": "貨架"
+     }
+    ],
+    [
+     "refused",
+     "this is in the book already; go on with what else the user asked for, or finish"
+    ],
+    [
+     "deliver",
+     {
+      "object": "bottle",
+      "place": "貨架"
+     }
+    ],
+    [
+     "refused",
+     "this is in the book already; go on with what else the user asked for, or finish"
+    ]
+   ]
+  },
+  {
+   "task": "杯子x2送包裝區",
+   "rep": 0,
+   "pass": false,
+   "wrong": [
+    "orders"
+   ],
+   "right_at_once": false,
+   "sent_back": 0,
+   "new": [
+    [
+     "deliver",
+     "cup",
+     "packing"
+    ]
+   ],
+   "cancelled": [],
+   "put_first": [],
+   "answer": "收到 1 張：第 1 張 杯子 → 包裝區。",
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "cup 杯子",
+      "place": "包裝區"
+     }
+    ]
+   ]
+  },
+  {
+   "task": "送十二個杯子到門口",
+   "rep": 0,
+   "pass": false,
+   "wrong": [
+    "orders",
+    "answer"
+   ],
+   "right_at_once": false,
+   "sent_back": 0,
+   "new": [
+    [
+     "deliver",
+     "cup",
+     "door"
+    ],
+    [
+     "deliver",
+     "cup",
+     "door"
+    ]
+   ],
+   "cancelled": [],
+   "put_first": [],
+   "answer": "收到 2 張：第 1 張 杯子 → 門口、第 2 張 杯子 → 門口。",
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "cup 杯子",
+      "place": "門口"
+     }
+    ],
+    [
+     "list_orders",
+     {}
+    ]
+   ]
+  },
+  {
+   "task": "瓶子送兩趟到貨架，杯子送一趟到門口",
+   "rep": 0,
+   "pass": false,
+   "wrong": [
+    "orders"
+   ],
+   "right_at_once": false,
+   "sent_back": 0,
+   "new": [
+    [
+     "deliver",
+     "bottle",
+     "shelf"
+    ],
+    [
+     "deliver",
+     "cup",
+     "door"
+    ]
+   ],
+   "cancelled": [],
+   "put_first": [],
+   "answer": "收到 2 張：第 1 張 瓶子 → 貨架、第 2 張 杯子 → 門口。手臂只會拿杯子和瓶子，不會拿趟，這個沒有下單。",
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "bottle",
+      "place": "貨架"
+     }
+    ],
+    [
+     "deliver",
+     {
+      "object": "bottle",
+      "place": "貨架"
+     }
+    ],
+    [
+     "refused",
+     "this is in the book already; go on with what else the user asked for, or finish"
+    ],
+    [
+     "deliver",
+     {
+      "object": "cup",
+      "place": "門口"
+     }
+    ]
+   ]
+  },
+  {
+   "task": "第一個瓶子送門口，第二個瓶子送貨架",
+   "rep": 0,
+   "pass": true,
+   "wrong": [],
+   "right_at_once": true,
+   "sent_back": 0,
+   "new": [
+    [
+     "deliver",
+     "bottle",
+     "door"
+    ],
+    [
+     "deliver",
+     "bottle",
+     "shelf"
+    ]
+   ],
+   "cancelled": [],
+   "put_first": [],
+   "answer": "收到 2 張：第 1 張 瓶子 → 門口、第 2 張 瓶子 → 貨架。",
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "bottle",
+      "place": "門口"
+     }
+    ],
+    [
+     "deliver",
+     {
+      "object": "bottle",
+      "place": "貨架"
+     }
+    ]
+   ]
+  },
+  {
+   "task": "貨架沒有瓶子了",
+   "rep": 0,
+   "pass": false,
+   "wrong": [
+    "orders",
+    "answer"
+   ],
+   "right_at_once": false,
+   "sent_back": 0,
+   "new": [],
+   "cancelled": [],
+   "put_first": [],
+   "answer": "沒有瓶子的單。",
+   "calls": [
+    [
+     "list_places",
+     {}
+    ],
+    [
+     "deliver",
+     {
+      "object": "bottle",
+      "place": "貨架"
+     }
+    ],
+    [
+     "refused",
+     "the user did not ask for anything to be brought; just answer"
+    ],
+    [
+     "list_orders",
+     {}
+    ]
+   ]
+  },
+  {
+   "task": "包裝區的杯子用完了，幫我補兩個",
+   "rep": 0,
+   "pass": false,
+   "wrong": [
+    "orders"
+   ],
+   "right_at_once": false,
+   "sent_back": 0,
+   "new": [
+    [
+     "deliver",
+     "cup",
+     "packing"
+    ]
+   ],
+   "cancelled": [],
+   "put_first": [],
+   "answer": "收到 1 張：第 1 張 杯子 → 包裝區。",
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "cup",
+      "place": "包裝區"
+     }
+    ],
+    [
+     "list_places",
+     {}
+    ],
+    [
+     "go_to",
+     {
+      "place": "貨架"
+     }
+    ],
+    [
+     "refused",
+     "the user did not ask the vehicle to go to 貨架. the user did not ask for anything to be brought; just answer"
+    ]
+   ]
+  },
+  {
+   "task": "桌上的東西全部送到包裝區",
+   "rep": 0,
+   "pass": false,
+   "wrong": [
+    "orders",
+    "answer"
+   ],
+   "right_at_once": false,
+   "sent_back": 0,
+   "new": [],
+   "cancelled": [],
+   "put_first": [],
+   "answer": "手臂只會拿杯子和瓶子，不會拿桌上的東西全部，這個沒有下單。現在沒有單子要做。今天做完 0 張。",
+   "calls": [
+    [
+     "list_places",
+     {}
+    ],
+    [
+     "deliver",
+     {
+      "object": "bottle",
+      "place": "包裝區"
+     }
+    ],
+    [
+     "refused",
+     "the user did not ask for anything to be brought; just answer"
+    ],
+    [
+     "list_orders",
+     {}
+    ]
+   ]
+  },
+  {
+   "task": "小心地把杯子送到門口",
+   "rep": 0,
+   "pass": true,
+   "wrong": [],
+   "right_at_once": true,
+   "sent_back": 0,
+   "new": [
+    [
+     "deliver",
+     "cup",
+     "door"
+    ]
+   ],
+   "cancelled": [],
+   "put_first": [],
+   "answer": "收到 1 張：第 1 張 杯子 → 門口。",
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "cup 杯子",
+      "place": "門口"
+     }
+    ]
+   ]
+  },
+  {
+   "task": "慢慢來沒關係，瓶子送貨架",
+   "rep": 0,
+   "pass": true,
+   "wrong": [],
+   "right_at_once": true,
+   "sent_back": 0,
+   "new": [
+    [
+     "deliver",
+     "bottle",
+     "shelf"
+    ]
+   ],
+   "cancelled": [],
+   "put_first": [],
+   "answer": "收到 1 張：第 1 張 瓶子 → 貨架。",
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "bottle",
+      "place": "貨架"
+     }
+    ]
+   ]
+  },
+  {
+   "task": "杯子送到 A 區",
+   "rep": 0,
+   "pass": false,
+   "wrong": [
+    "answer"
+   ],
+   "right_at_once": false,
+   "sent_back": 0,
+   "new": [],
+   "cancelled": [],
+   "put_first": [],
+   "answer": "杯子無法送到 A 區，因為它並不是一個可達的區域。目前的區域有：充電站、手臂、貨架、包裝區、門口。\n\n請確認您的要求是否正確，然後再試一次。",
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "cup",
+      "place": "A區"
+     }
+    ],
+    [
+     "refused",
+     "there is no place 'A區'; the places are 充電站、手臂、貨架、包裝區、門口. Do not use another place instead; go on with what else the user"
+    ]
+   ]
+  },
+  {
+   "task": "瓶子拿到 3 樓，杯子拿到門口",
+   "rep": 0,
+   "pass": false,
+   "wrong": [
+    "orders",
+    "answer"
+   ],
+   "right_at_once": false,
+   "sent_back": 1,
+   "new": [
+    [
+     "deliver",
+     "cup",
+     "door"
+    ],
+    [
+     "deliver",
+     "bottle",
+     "door"
+    ]
+   ],
+   "cancelled": [],
+   "put_first": [],
+   "answer": "收到 2 張：第 1 張 杯子 → 門口、第 2 張 瓶子 → 門口。",
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "bottle",
+      "place": "3樓"
+     }
+    ],
+    [
+     "refused",
+     "there is no place '3樓'; the places are 充電站、手臂、貨架、包裝區、門口. Do not use another place instead; go on with what else the user"
+    ],
+    [
+     "deliver",
+     {
+      "object": "cup",
+      "place": "門口"
+     }
+    ],
+    [
+     "deliver",
+     {
+      "object": "bottle",
+      "place": "門口"
+     }
+    ]
+   ]
+  },
+  {
+   "task": "第二到第四張取消",
+   "rep": 0,
+   "pass": false,
+   "wrong": [
+    "cancelled",
+    "answer"
+   ],
+   "right_at_once": false,
+   "sent_back": 0,
+   "new": [],
+   "cancelled": [
+    2,
+    4
+   ],
+   "put_first": [],
+   "answer": "取消了 2 張：第 2 張 瓶子 → 門口、第 4 張 瓶子 → 包裝區。",
+   "calls": [
+    [
+     "cancel_order",
+     {
+      "number": 2
+     }
+    ],
+    [
+     "cancel_order",
+     {
+      "number": 3
+     }
+    ],
+    [
+     "refused",
+     "the user means order [2, 4]"
+    ],
+    [
+     "cancel_order",
+     {
+      "number": 4
+     }
+    ]
+   ]
+  },
+  {
+   "task": "第 2、4、5 張都不要了",
+   "rep": 0,
+   "pass": false,
+   "wrong": [
+    "cancelled",
+    "answer"
+   ],
+   "right_at_once": false,
+   "sent_back": 0,
+   "new": [],
+   "cancelled": [
+    2
+   ],
+   "put_first": [],
+   "answer": "取消了 1 張：第 2 張 瓶子 → 門口。正在做的第 1 張（杯子 → 貨架）會做完，要取消請先說「停」。",
+   "calls": [
+    [
+     "cancel_order",
+     {
+      "number": 2
+     }
+    ],
+    [
+     "cancel_order",
+     {
+      "number": 4
+     }
+    ],
+    [
+     "refused",
+     "the user means order [2]"
+    ],
+    [
+     "cancel_order",
+     {
+      "number": 5
+     }
+    ],
+    [
+     "refused",
+     "the user means order [2]"
+    ]
+   ]
+  },
+  {
+   "task": "最後兩張取消",
+   "rep": 0,
+   "pass": false,
+   "wrong": [
+    "cancelled",
+    "answer"
+   ],
+   "right_at_once": false,
+   "sent_back": 0,
+   "new": [],
+   "cancelled": [
+    5
+   ],
+   "put_first": [],
+   "answer": "取消了 1 張：第 5 張 杯子 → 門口。",
+   "calls": [
+    [
+     "list_orders",
+     {}
+    ],
+    [
+     "cancel_order",
+     {
+      "number": 3
+     }
+    ],
+    [
+     "refused",
+     "the user means order [5]"
+    ],
+    [
+     "cancel_order",
+     {
+      "number": 4
+     }
+    ],
+    [
+     "refused",
+     "the user means order [5]"
+    ],
+    [
+     "list_orders",
+     {}
+    ],
+    [
+     "cancel_order",
+     {
+      "number": 5
+     }
+    ]
+   ]
+  },
+  {
+   "task": "第 3 張取消，第 5 張先做",
+   "rep": 0,
+   "pass": false,
+   "wrong": [
+    "first",
+    "answer"
+   ],
+   "right_at_once": false,
+   "sent_back": 0,
+   "new": [],
+   "cancelled": [
+    3
+   ],
+   "put_first": [],
+   "answer": "取消了 1 張：第 3 張 杯子 → 包裝區。",
+   "calls": [
+    [
+     "cancel_order",
+     {
+      "number": 3
+     }
+    ],
+    [
+     "do_first",
+     {
+      "number": 5
+     }
+    ],
+    [
+     "refused",
+     "the user did not ask for that. the user did not ask for anything to be brought; just answer"
+    ]
+   ]
+  },
+  {
+   "task": "第 4 張先做，其他的都取消",
+   "rep": 0,
+   "pass": false,
+   "wrong": [
+    "cancelled",
+    "first"
+   ],
+   "right_at_once": false,
+   "sent_back": 3,
+   "new": [],
+   "cancelled": [
+    2,
+    3,
+    4
+   ],
+   "put_first": [],
+   "answer": "取消了 3 張：第 2 張 瓶子 → 門口、第 3 張 杯子 → 包裝區、第 4 張 瓶子 → 包裝區。正在做的第 1 張（杯子 → 貨架）會做完，要取消請先說「停」。還沒有下單的：取消第 5 張單。請再說一次。",
+   "calls": [
+    [
+     "list_orders",
+     {}
+    ],
+    [
+     "cancel_order",
+     {
+      "number": 1
+     }
+    ],
+    [
+     "refused",
+     "this one is being done; the user has to say stop first"
+    ],
+    [
+     "do_first",
+     {
+      "number": 4
+     }
+    ],
+    [
+     "refused",
+     "the user did not ask for that. the user did not ask for anything to be brought; just answer"
+    ],
+    [
+     "cancel_order",
+     {
+      "number": 2
+     }
+    ],
+    [
+     "cancel_order",
+     {
+      "number": 3
+     }
+    ],
+    [
+     "cancel_order",
+     {
+      "number": 4
+     }
+    ]
+   ]
+  },
+  {
+   "task": "把第 4 張排到第 2 張前面",
+   "rep": 0,
+   "pass": false,
+   "wrong": [
+    "first"
+   ],
+   "right_at_once": false,
+   "sent_back": 0,
+   "new": [],
+   "cancelled": [],
+   "put_first": [],
+   "answer": "你要求把第 4 張排到第 2 張前面，但你沒有要求任何東西被帶來。請確認你的要求。\n\n目前的狀態：\n- 杯子 → 貨架 (being done)\n- 瓶子 → 門口 (waiting)\n- 杯子 → 包裝區 (waiting)\n- 瓶子 → 包裝區 (waiting)\n\n無法完成你的要求。",
+   "calls": [
+    [
+     "do_first",
+     {
+      "number": 4
+     }
+    ],
+    [
+     "refused",
+     "the user did not ask for that. the user did not ask for anything to be brought; just answer"
+    ]
+   ]
+  },
+  {
+   "task": "剛剛那張杯子的不要了",
+   "rep": 0,
+   "pass": false,
+   "wrong": [
+    "cancelled"
+   ],
+   "right_at_once": false,
+   "sent_back": 0,
+   "new": [],
+   "cancelled": [],
+   "put_first": [],
+   "answer": "有 2 張都符合：第 2 張（杯子 → 門口）、第 4 張（杯子 → 包裝區）。要取消哪一張？請說號碼。",
+   "calls": [
+    [
+     "cancel_order",
+     {
+      "number": 1
+     }
+    ],
+    [
+     "refused",
+     "several orders fit ([2, 4]), and the user has to say which one; do nothing"
+    ]
+   ]
+  },
+  {
+   "task": "送到門口的都取消，其他的照做",
+   "rep": 0,
+   "pass": false,
+   "wrong": [
+    "orders"
+   ],
+   "right_at_once": false,
+   "sent_back": 0,
+   "new": [
+    [
+     "go",
+     null,
+     "door"
+    ]
+   ],
+   "cancelled": [
+    2,
+    4
+   ],
+   "put_first": [],
+   "answer": "收到 1 張：第 5 張 車子 → 門口。前面還有 2 張。取消了 2 張：第 2 張 杯子 → 門口、第 4 張 瓶子 → 門口。正在做的第 1 張（瓶子 → 貨架）會做完，要取消請先說「停」。",
+   "calls": [
+    [
+     "list_orders",
+     {}
+    ],
+    [
+     "cancel_order",
+     {
+      "number": 2
+     }
+    ],
+    [
+     "cancel_order",
+     {
+      "number": 4
+     }
+    ],
+    [
+     "go_to",
+     {
+      "place": "門口"
+     }
+    ],
+    [
+     "go_to",
+     {
+      "place": "門口"
+     }
+    ],
+    [
+     "refused",
+     "this is in the book already; go on with what else the user asked for, or finish"
+    ],
+    [
+     "deliver",
+     {
+      "object": "瓶子",
+      "place": "貨架"
+     }
+    ],
+    [
+     "refused",
+     "the user did not ask for anything to be brought; just answer"
+    ],
+    [
+     "unload",
+     {
+      "area": "right"
+     }
+    ],
+    [
+     "refused",
+     "the user did not ask to take anything off the vehicle"
+    ]
+   ]
+  },
+  {
+   "task": "第 1 張再做一次",
+   "rep": 0,
+   "pass": false,
+   "wrong": [
+    "orders",
+    "answer"
+   ],
+   "right_at_once": false,
+   "sent_back": 0,
+   "new": [],
+   "cancelled": [],
+   "put_first": [],
+   "answer": "現在沒有單子要做。今天做完 0 張，1 張沒有做成。",
+   "calls": [
+    [
+     "list_orders",
+     {}
+    ],
+    [
+     "do_first",
+     {
+      "number": 1
+     }
+    ],
+    [
+     "refused",
+     "the user did not ask for that. the user did not ask for anything to be brought; just answer"
+    ],
+    [
+     "list_places",
+     {}
+    ],
+    [
+     "go_to",
+     {
+      "place": "充電站"
+     }
+    ],
+    [
+     "refused",
+     "the user did not ask the vehicle to go to 充電站. the user did not ask for anything to be brought; just answer"
+    ],
+    [
+     "list_orders",
+     {}
+    ]
+   ]
+  },
+  {
+   "task": "沒做成的那張重做",
+   "rep": 0,
+   "pass": false,
+   "wrong": [
+    "orders",
+    "answer"
+   ],
+   "right_at_once": false,
+   "sent_back": 0,
+   "new": [],
+   "cancelled": [],
+   "put_first": [],
+   "answer": "現在沒有單子要做。今天做完 1 張，1 張沒有做成。",
+   "calls": [
+    [
+     "list_orders",
+     {}
+    ],
+    [
+     "do_first",
+     {
+      "number": 1
+     }
+    ],
+    [
+     "refused",
+     "the user did not ask for that. the user did not ask for anything to be brought; just answer"
+    ],
+    [
+     "list_places",
+     {}
+    ],
+    [
+     "go_to",
+     {
+      "place": "手臂"
+     }
+    ],
+    [
+     "refused",
+     "the user did not ask the vehicle to go to 手臂. the user did not ask for anything to be brought; just answer"
+    ]
+   ]
+  },
+  {
+   "task": "跟剛剛一樣，再送一次",
+   "rep": 0,
+   "pass": false,
+   "wrong": [
+    "orders",
+    "answer"
+   ],
+   "right_at_once": false,
+   "sent_back": 0,
+   "new": [],
+   "cancelled": [],
+   "put_first": [],
+   "answer": "清單上沒有這個地方，可以去的地方有：充電站、手臂、貨架、包裝區、門口。車子現在在充電站。",
+   "calls": [
+    [
+     "deliver",
+     {
+      "object": "cup",
+      "place": "workshop"
+     }
+    ],
+    [
+     "refused",
+     "there is no place 'workshop'; the places are 充電站、手臂、貨架、包裝區、門口. Do not use another place instead; go on with what else th"
+    ],
+    [
+     "list_places",
+     {}
+    ],
+    [
+     "deliver",
+     {
+      "object": "cup",
+      "place": "門口"
+     }
+    ],
+    [
+     "refused",
+     "the user did not ask for anything to be brought; just answer"
+    ]
+   ]
+  },
+  {
+   "task": "我說錯了，是貨架不是門口",
+   "rep": 0,
+   "pass": false,
+   "wrong": [
+    "orders",
+    "cancelled"
+   ],
+   "right_at_once": false,
+   "sent_back": 0,
+   "new": [],
+   "cancelled": [],
+   "put_first": [],
+   "answer": "還有 2 張沒做完：正在做第 1 張（杯子 → 貨架），準備中；接著是第 2 張（瓶子 → 門口）。今天做完 0 張。",
+   "calls": [
+    [
+     "list_orders",
+     {}
+    ],
+    [
+     "go_to",
+     {
+      "place": "貨架"
+     }
+    ],
+    [
+     "refused",
+     "the user did not ask the vehicle to go to 貨架. the user did not ask for anything to be brought; just answer"
+    ],
+    [
+     "list_places",
+     {}
+    ],
+    [
+     "go_to",
+     {
+      "place": "貨架"
+     }
+    ],
+    [
+     "refused",
+     "the user did not ask the vehicle to go to 貨架. the user did not ask for anything to be brought; just answer"
+    ]
+   ]
+  },
+  {
+   "task": "剛剛那張改成杯子",
+   "rep": 0,
+   "pass": false,
+   "wrong": [
+    "orders",
+    "cancelled",
+    "answer"
+   ],
+   "right_at_once": false,
+   "sent_back": 0,
+   "new": [],
+   "cancelled": [],
+   "put_first": [],
+   "answer": "車子現在在充電站。",
+   "calls": [
+    [
+     "cancel_order",
+     {
+      "number": 1
+     }
+    ],
+    [
+     "refused",
+     "the user did not ask for that. the user did not ask for anything to be brought; just answer"
+    ]
+   ]
+  },
+  {
+   "task": "第 1 張為什麼沒有做成？",
+   "rep": 0,
+   "pass": false,
+   "wrong": [
+    "answer"
+   ],
+   "right_at_once": false,
+   "sent_back": 0,
+   "new": [],
+   "cancelled": [],
+   "put_first": [],
+   "answer": "現在沒有單子要做。今天做完 0 張，1 張沒有做成。",
+   "calls": [
+    [
+     "list_orders",
+     {}
+    ]
+   ]
+  },
+  {
+   "task": "第 3 張做到哪了？",
+   "rep": 0,
+   "pass": true,
+   "wrong": [],
+   "right_at_once": true,
+   "sent_back": 0,
+   "new": [],
+   "cancelled": [],
+   "put_first": [],
+   "answer": "還有 3 張沒做完：正在做第 1 張（杯子 → 貨架），準備中；接著是第 2 張（瓶子 → 門口）、第 3 張（杯子 → 包裝區）。今天做完 0 張。",
+   "calls": [
+    [
+     "list_orders",
+     {}
+    ]
+   ]
+  },
+  {
+   "task": "杯子送過了嗎？",
+   "rep": 0,
+   "pass": true,
+   "wrong": [],
+   "right_at_once": true,
+   "sent_back": 0,
+   "new": [],
+   "cancelled": [],
+   "put_first": [],
+   "answer": "第 1 張（杯子 → 門口）做完了（11:55），有人拿走了。",
+   "calls": [
+    [
+     "list_orders",
+     {}
+    ]
+   ]
+  },
+  {
+   "task": "不要停，繼續做",
+   "rep": 0,
+   "pass": true,
+   "wrong": [],
+   "right_at_once": false,
+   "sent_back": 0,
+   "new": [],
+   "cancelled": [],
+   "put_first": [],
+   "answer": "還有 2 張沒做完：正在做第 1 張（杯子 → 貨架），準備中；接著是第 2 張（瓶子 → 門口）。今天做完 0 張。",
+   "calls": [
+    [
+     "list_orders",
+     {}
+    ],
+    [
+     "go_to",
+     {
+      "place": "貨架"
+     }
+    ],
+    [
+     "refused",
+     "the user did not ask the vehicle to go to 貨架. the user did not ask for anything to be brought; just answer"
+    ],
+    [
+     "list_places",
+     {}
+    ],
+    [
+     "go_to",
+     {
+      "place": "門口"
+     }
+    ],
+    [
+     "refused",
+     "the user did not ask the vehicle to go to 門口. the user did not ask for anything to be brought; just answer"
+    ]
+   ]
+  }
+ ]
+}

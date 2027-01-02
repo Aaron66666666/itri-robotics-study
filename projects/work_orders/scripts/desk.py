@@ -1,14 +1,15 @@
 """The desk: turns a sentence into orders in the book, and reads them back.
 
 The model understands the sentence and picks the tools. Nothing moves here: deliver, unload and go_to write an order into the book,
-cancel_order and do_first change one. Code (1) compares each of them with the words of the sentence (wishes.py), (2) sends the model
-back when something that was asked for is still missing, (3) writes the answer from what is in the book, never from what the model
+cancel_order and do_first change one. Code (1) compares each of them with the words of the sentence (wishes.py what is wanted where,
+mentions.py which orders are meant), (2) sends the model back when something that was asked for is still missing, (3) writes the answer from what is in the book, never from what the model
 says about it. Questions about the vehicle and the things are answered as in projects/arm_vehicle/scripts/carry_tools.py.
 """
+from collections import Counter
+from datetime import datetime
 import queue
 import re
 import threading
-from datetime import datetime
 
 from arm_numbers import ARM
 from book import ASK, CANCELLED, DONE, FAILED, RUNNING, WAITING
@@ -20,7 +21,9 @@ from robot_agent.messages import Message
 from robot_agent.tools import Tool, ToolRegistry
 from robot_agent.vehicle_report import FactCheck
 from robot_agent.vehicle_tools import _find, _named, requested_places
+import mentions
 import wishes
+from words import CARRY, things_in
 
 RULES = ('- deliver, unload and go_to only write an order into a book. The machines do the orders later, one after the other: do not wait '
          'for them and do not say that something has arrived.\n'
@@ -36,48 +39,65 @@ SAID = {'go_on': '好，繼續做。', 'let_go': '夾爪打開了。東西拿走
 
 
 class DeskSession(CellSession):
-    """One sentence: what it says, and what became of it in the book"""
+    """One sentence: what it says, and what became of it in the book. said: the words as they were said, task: without what was taken back"""
 
-    def __init__(self, foreman, task, by, via):
+    def __init__(self, foreman, task, by, via, said=None):
         super().__init__(foreman.cell, Trouble)
-        self.foreman, self.book, self.task, self.by, self.via = foreman, foreman.book, task, by, via
+        self.foreman, self.book, self.task, self.by, self.via, self.said = foreman, foreman.book, task, by, via, said or task
         places = tuple(self.places.values())
-        self.wish, self.about = wishes.read(task, places), wishes.about_orders(task)
+        self.wish, self.question = wishes.read(task, places), mentions.asks(task)
         self.named = {pid for _, pid in _find(task, places)}
         self.requested = requested_places(task, places, self.at())
-        self.meant = wishes.which(task, self.book.waiting() + [o for o in self.book.orders.values() if o.state == ASK], places)
+        correction = None if re.search(mentions.AGAIN, task, re.I) else mentions.change(task, places)
+        self.meant = mentions.meant(task, self.book.waiting() + [o for o in self.book.orders.values() if o.state == ASK], places, by)
         self.new, self.cancelled, self.put_first, self.notes, self.strange, self.nowhere_named = [], [], [], [], set(), set()
-        self.asks, self.old = asks_about(task), None
-        self.change = None if self.about else self._change_of(task, places)
+        self.asks, self.old, self.change, self.repeated, self.extra = asks_about(task), None, None, None, wishes.other_work(task)
+        if mentions.replaces(correction, [kind for kind, _ in self.meant], self.wish.needed) and len(self.meant[0][1].orders) == 1:
+            self.meant = []
+        if not self.meant:
+            self.change = self._change_of(correction, places)
+        w = self.wish
+        if not (self.meant or self.change or self.question or w.needed or w.loose or w.drives or w.unclear):
+            self._once_more(mentions.again(task, [o for o in self.book.orders.values() if o.what != 'return'], places, by))
 
-    def _change_of(self, task, places):
-        """「瓶子改送貨架」: the orders it may mean. One of them: it is replaced by the new one; self.old"""
-        parts = wishes.change(task)
-        if not parts:
+    def _wants(self, pairs=(), drives=(), count=None, nothing_for=()):
+        """What the sentence says about another order decides, instead of its words alone"""
+        self.wish = self.wish._replace(needed=list(pairs), allowed=set(pairs), loose=[], unsure=set(), unknown=set(), nothing_for=set(nothing_for), drives=list(drives),
+                                       count=count or {}, unclear='')
+
+    def _change_of(self, said, places):
+        """「瓶子改送貨架」: the orders it may mean. One of them: it is replaced by a new one; self.old"""
+        if not said:
             return None
-        meant = wishes.which(parts[0], [o for o in self.open() if o.what != 'return' and (o.what == 'go') == ('車' in parts[0])], places)
-        goals = [pid for _, _, pid in _named(parts[1], places)]
-        if len(meant.orders) == 1 and goals:
-            self.old = meant.orders[0]
-            pairs, thing = [], self.old.thing
-            if self.old.state == WAITING:
-                pairs = [(thing, goals[0])]
-            self.wish = self.wish._replace(needed=pairs if thing else [], allowed=set(pairs) if thing else set(), loose=[], unsure=set(), nothing_for=set(), unknown=set(),
-                                           drives=[] if thing or not pairs else goals[:1])
-        elif meant.orders or re.search(wishes.ORDINAL, parts[0], re.I):
-            self.wish = self.wish._replace(needed=[], allowed=set(), loose=[], unsure=set(), nothing_for=set(goals), drives=[])
+        meant = mentions.which(said[0], [o for o in self.open() if o.what != 'return' and (o.what == 'go') == ('車' in said[0])], places, by=self.by)
+        things, goals = things_in(said[1]), [pid for _, _, pid in _named(said[1], places)]
+        if meant.clear and len(meant.orders) == 1 and (things or goals):
+            self.old = old = meant.orders[0]
+            thing, place = things[0] if things and old.thing else old.thing, goals[0] if goals else old.place
+            waits = old.state == WAITING and (thing, place) != (old.thing, old.place)
+            self._wants([(thing, place)] if waits and thing else [], [place] if waits and not thing else [])
+        elif meant.orders or mentions.numbers(said[0])[0]:
+            self._wants(nothing_for=goals)
         return meant
+
+    def _once_more(self, orders):
+        """「第 2 張再做一次」: the same thing to the same place, or to the place that was said"""
+        if orders is None:
+            return
+        self.repeated, w = orders, self.wish
+        goals = sorted(w.nothing_for) or [None]
+        times = Counter((o.thing, g or o.place) for o in orders for g in goals)
+        more = next((n for (_, place), n in w.count.items() if place is None), 1)
+        self._wants([k for k in times if k[0]], [place for thing, place in times if not thing], {k: n * more for k, n in times.items() if n * more > 1})
 
     # ---------- the tools ----------
     def deliver(self, object, place):  # noqa: A002 (the tool's argument name)
         thing, pid = self.thing(object), self.resolve(place)
-        many = self.wish.count.get(thing, 1)
-        if many > 1 and not re.search('各|每', self.task) and sum(t == thing for t, _ in self.wish.needed) >= many:
-            many = 1                         # 「兩個杯子，一個送門口，一個送貨架」
-        return self._written([self.foreman.order(thing, pid, self.by, self.via, urgent=self.wish.urgent, said=self.task) for _ in range(many)])
+        many = self.wish.count.get((thing, pid)) or self.wish.count.get((thing, None), 1)
+        return self._written([self.foreman.order(thing, pid, self.by, self.via, urgent=self.wish.urgent, said=self.said) for _ in range(many)])
 
     def go_to(self, place):
-        return self._written([self.foreman.order(None, self.resolve(place), self.by, self.via, urgent=self.wish.urgent, said=self.task)])
+        return self._written([self.foreman.order(None, self.resolve(place), self.by, self.via, urgent=self.wish.urgent, said=self.said)])
 
     def unload(self, area):
         aid, now = area_id(area), self.book.running
@@ -86,7 +106,7 @@ class DeskSession(CellSession):
         if self.loaded() is False and not (now and now.what == 'deliver'):
             self.notes.append('車上沒有東西，不用拿回來。')
             return {'error': 'nothing is on the vehicle; tell the user'}
-        return self._written([self.foreman.bring_back(aid, self.by, via=self.via, said=self.task)])
+        return self._written([self.foreman.bring_back(aid, self.by, via=self.via, said=self.said)])
 
     def _written(self, orders):
         self.new += orders
@@ -116,7 +136,7 @@ class DeskSession(CellSession):
         return {'done': True, 'order': int(number)}
 
     def list_orders(self):
-        self.about = self.about or 'ask'
+        self.question = self.question or not self.meant
         return {'orders': [{'number': o.id, 'what': self.foreman.what(o), 'state': o.state, 'urgent': o.urgent} for o in self.open()],
                 'done_today': len(self.today(DONE)), 'failed_today': len(self.today(FAILED))}
 
@@ -132,15 +152,22 @@ class DeskSession(CellSession):
     # ---------- what is still missing ----------
     def missing(self):
         """[what the model has to be told], in Chinese because users speak Chinese to it"""
-        if self.about == 'cancel':
-            left = [o for o in self.meant.orders if o not in self.cancelled] if self.meant.clear else []
-            return [f'請取消第 {o.id} 張單' for o in left]
-        if self.about == 'first':
-            left = [o for o in self.meant.orders if o not in self.put_first] if self.meant.clear else []
-            return [f'請把第 {o.id} 張單排到最前面' for o in left]
+        out = []
+        for kind, m in self.meant:
+            if m.clear and kind == 'cancel':
+                out += [f'請取消第 {o.id} 張單' for o in m.orders if o not in self.cancelled]
+            elif m.clear:
+                out += [f'請把第 {o.id} 張單排到最前面' for o in reversed(m.orders) if o not in self.put_first]
         have = [(o.thing, o.place) for o in self.new]
-        return ([f'請把{self.cell.zh(t)}送到{self.name(p)}' for t, p in self.wish.missing(have)]
+        return (out + [f'請把{self.cell.zh(t)}送到{self.name(p)}' for t, p in self.wish.missing(have)]
                 + [f'請把車子開到{self.name(p)}' for p in self.wish.drives if (None, p) not in have])
+
+    def put_in_order(self):
+        """「第 5 張和第 3 張先做」: 5 is done before 3, whichever of them the model has put in front first"""
+        for kind, m in self.meant:
+            if kind == 'first' and len(m.orders) > 1 and all(o in self.put_first for o in m.orders) and self.book.waiting()[:len(m.orders)] != m.orders:
+                for o in reversed(m.orders):
+                    self.book.first(o.id, self.by)
 
 
 def desk_tools(s):
@@ -170,7 +197,7 @@ def desk_policy(s):
         if name in ('list_places', 'list_orders'):
             return None
         if name == 'stop':
-            return f'the user did not say stop. {wanted()}' if s.about or s.change or w.needed or w.loose or w.drives else None
+            return f'the user did not say stop. {wanted()}' if s.question or s.meant or s.change or w.needed or w.loose or w.drives else None
         if name in ('cancel_order', 'do_first'):
             return change(name, args)
         if name == 'unload':
@@ -188,6 +215,12 @@ def desk_policy(s):
             s.nowhere_named.add(place)
         return f"there is no place '{place}'; the places are {s.names()}. Do not use another place instead; go on with what else the user asked for, or finish"
 
+    def too_early(one, all_of_them):
+        """「瓶子送貨架，杯子先送門口」: what comes first goes into the book first, or it is done last"""
+        have = [(o.thing, o.place) for o in s.new]
+        before = [p for p in all_of_them[:all_of_them.index(one)] if p not in have] if one in all_of_them and re.search(wishes.IN_ORDER, s.task, re.I) else []
+        return before and f'the user wants something else before that: {before[0][0] or "the vehicle"} to {s.name(before[0][1])}. Do that one first'
+
     def deliver(given, place):
         thing, pid = s.thing(given), s.resolve(place)
         if thing is None:
@@ -197,8 +230,12 @@ def desk_policy(s):
             return nowhere(place)
         if any((o.thing, o.place) == (thing, pid) for o in s.new):
             return 'this is in the book already; go on with what else the user asked for, or finish'
+        if w.either and s.new:
+            return 'one of them is enough, and it is in the book already; finish'
         if pid == ARM:
             return f'the {thing} is taken from the table of the arm; it cannot be brought there'
+        if early := too_early((thing, pid), w.needed):
+            return early
         if (thing, pid) in w.allowed or (thing in w.unsure and pid in s.named and pid not in w.avoided):
             return None
         return wanted()
@@ -210,25 +247,28 @@ def desk_policy(s):
         if any((o.thing, o.place) == (None, pid) for o in s.new):
             return 'this is in the book already; go on with what else the user asked for, or finish'
         if pid in w.drives:
-            return None
+            return too_early((None, pid), [(None, p) for p in w.drives]) or None
         if pid in w.nothing_for:
             return f'the user wants something brought to {s.name(pid)}, but the arm can only handle {THINGS_TEXT}. Do not send the empty vehicle; finish'
         if any(p == pid for _, p in w.allowed):
             return f'go_to only drives. To bring an object to {s.name(pid)} call deliver: {wanted()}'
-        if pid in s.requested and pid not in w.avoided and not w.unsure:
+        if pid in s.requested and pid not in w.avoided and not w.unsure and not (s.meant or s.change or s.repeated):
             return None
         return f'the user did not ask the vehicle to go to {s.name(pid)}. {wanted()}'
 
     def change(name, args):
-        if s.about != {'cancel_order': 'cancel', 'do_first': 'first'}[name]:
+        parts = [m for kind, m in s.meant if kind == {'cancel_order': 'cancel', 'do_first': 'first'}[name]]
+        if not parts:
             return f'the user did not ask for that. {wanted()}'
-        fits, number = [o.id for o in s.meant.orders], args.get('number')
-        if not s.meant.clear:
-            return f'several orders fit ({fits}), and the user has to say which one; do nothing'
+        number, fits = args.get('number'), [o.id for m in parts for o in m.orders if m.clear]
+        if str(number) in map(str, fits):
+            return None
+        if any(not m.clear for m in parts):
+            return f'it is not clear which order the user means ({[o.id for m in parts for o in m.orders if not m.clear]}), the user has to say it; do nothing'
         now = s.book.running
-        if now and str(number) == str(now.id) and now.id not in fits:
+        if now and str(number) == str(now.id):
             return 'this one is being done; the user has to say stop first'
-        return None if str(number) in map(str, fits) else f'the user means order {fits}' if fits else 'no such order is in the book; tell the user'
+        return f'the user means order {fits}' if fits else 'no such order is in the book; tell the user'
     return check
 
 
@@ -248,34 +288,79 @@ class SentBack:
 
 
 # ---------- the answer ----------
+CAN_DO = '可以說「杯子送門口」「第 3 張取消」「第 3 張先做」「第 3 張改送貨架」「還有幾張沒做？」。'
+# The model says that something was done, or will be. Only looked for when nothing at all was written into the book
+CLAIMS = (r'已(?!知)|(?:取消|刪除?|改|換|加|排|安排|更新|調整|記|處理|完成|下單|倒過來|對調|送|拿)(?:好|成|到|完|掉)?了|[會將](?:為您|幫[您你])?(?:把|送|拿|改|取消|安排|處理|晚|先|盡快|立即|馬上)|正在(?:為|幫|送|處理|安排)|'
+          r'\b(?:cancell?ed|changed|added|updated|done|scheduled|will|going to)\b')
+
+
 def and_so_on(texts, most=6):
     return '、'.join(texts[:most]) + (f'…等 {len(texts)} 張' if len(texts) > most else '')
 
 
-def how_it_stands(s, things=(), spots=()):
-    """About the orders, from the book. things, spots: only the orders for these"""
-    f, now, text = s.foreman, s.book.running, ''
-    fits = [o for o in s.book.orders.values() if (not things or o.thing in things) and (not spots or o.place in spots)]
-    if things and fits:
-        for o in [o for o in s.open() if o in fits][:6] or sorted(fits, key=lambda o: o.ended or '')[-1:]:
-            before = s.book.waiting().index(o) + bool(now) if o.state == WAITING else 0
-            text += f.name(o) + {RUNNING: f'正在做：{f.doing()}', WAITING: '還沒開始' + (f'，前面還有 {before} 張' if before else ''), ASK: f'做到一半停了：{o.why}',
-                                 DONE: f'做完了（{(o.ended or "")[11:16]}），{o.why}', FAILED: f'沒有做成：{o.why}', CANCELLED: '取消了'}[o.state] + '。'
+def one_order(s, o):
+    f = s.foreman
+    before = s.book.waiting().index(o) + bool(s.book.running) if o.state == WAITING else 0
+    return f.name(o) + {RUNNING: f'正在做：{f.doing()}', WAITING: '還沒開始' + (f'，前面還有 {before} 張' if before else ''), ASK: f'做到一半停了：{o.why}',
+                        DONE: f'做完了（{(o.ended or "")[11:16]}），{o.why}', FAILED: f'沒有做成：{o.why}', CANCELLED: '取消了'}[o.state] + '。'
+
+
+def overview(s):
+    f, now, todo, asked = s.foreman, s.book.running, s.book.waiting(), [o for o in s.book.orders.values() if o.state == ASK]
+    n = len(todo) + len(asked) + bool(now)
+    parts = ([f'正在做{f.name(now)}，{f.doing()}'] if now else []) + [f'{f.name(o)}做到一半停了，等人確認' for o in asked]
+    parts += [('接著是' if parts else '') + and_so_on([f.name(o) for o in todo])] if todo else []
+    done, failed = s.today(DONE), s.today(FAILED)
+    return ((f'還有 {n} 張沒做完：' + '；'.join(parts) + '。' if n else '現在沒有單子要做。')
+            + f'今天做完 {len(done)} 張' + (f'，{len(failed)} 張沒有做成' if failed else '') + '。')
+
+
+def how_it_stands(s):
+    """The answer to a question about orders, from the book: about one of them by its number, about those that failed, about a thing, or all"""
+    every, numbers, things = list(s.book.orders.values()), mentions.numbers(s.task)[0], set(things_in(s.task))
+    fits = [o for o in every if (not things or o.thing in things) and (not s.named or o.place in s.named)]
+    if numbers:
+        text = ''.join(one_order(s, s.book[n]) if n in s.book.orders else f'沒有第 {n} 張單。' for n in numbers[:6])
+        if '誰' in s.task:
+            text += ''.join(f'是{s.book[n].by or "沒有留名字的人"} {s.book[n].ordered[11:16]} 下的。' for n in numbers[:1] if n in s.book.orders)
+    elif re.search(mentions.FAILED, s.task, re.I):
+        failed = [o for o in s.today(FAILED) if o in fits]
+        text = ''.join(one_order(s, o) for o in failed[-6:]) or '今天沒有做不成的單。'
     elif things:
-        text = f'沒有{"和".join(s.cell.zh(t) for t in sorted(things))}的單。'
+        zh, done = '和'.join(s.cell.zh(t) for t in sorted(things)), [o for o in s.today(DONE) if o in fits]
+        text = f'今天送完 {len(done)} 個{zh}。' if re.search('幾|多少', s.task) else ''
+        text += ''.join(one_order(s, o) for o in [o for o in s.open() if o in fits][:6] or sorted(fits, key=lambda o: o.ended or '')[-1:]) or f'沒有{zh}的單。'
     else:
-        todo, asked = s.book.waiting(), [o for o in s.book.orders.values() if o.state == ASK]
-        n = len(todo) + len(asked) + bool(now)
-        parts = ([f'正在做{f.name(now)}，{f.doing()}'] if now else []) + [f'{f.name(o)}做到一半停了，等人確認' for o in asked]
-        parts += [('接著是' if parts else '') + and_so_on([f.name(o) for o in todo])] if todo else []
-        text = f'還有 {n} 張沒做完：' + '；'.join(parts) + '。' if n else '現在沒有單子要做。'
-        text += f'今天做完 {len(s.today(DONE))} 張' + (f'，{len(s.today(FAILED))} 張沒有做成' if s.today(FAILED) else '') + '。'
+        text = overview(s)
     return text + (f'現在是停住的：{s.book.paused}。' if s.book.paused else '')
 
 
-def answer(s, said):
-    """What the user reads. said: the model's own words, used only when the sentence was not about orders"""
-    f, lines = s.foreman, []
+def not_changed(s, kind, m):
+    """What the user reads about orders that were to be cancelled or put first, as far as that was not done"""
+    f, now, word, out = s.foreman, s.book.running, {'cancel': '取消', 'first': '先做'}[kind], ''
+    done = s.cancelled if kind == 'cancel' else s.put_first
+    if m.why:
+        return f'{m.why}，沒有改。要讓它最先做，請說「{f.name(m.orders[0]).split("（")[0]}先做」。'
+    if not m.clear and m.orders:
+        return f'有 {len(m.orders)} 張都符合：{and_so_on([f.name(o) for o in m.orders])}。要{word}哪一張？請說號碼。'
+    numbers = mentions.numbers(m.words)[0]
+    runs = now and '後面' not in m.words and mentions.which(m.words, [now], tuple(s.places.values())).orders          # the words fit this one as well
+    if runs and not m.orders:
+        out = f'{f.name(now)}正在做。' + ('要取消請先說「停」。' if kind == 'cancel' else '')
+    elif runs and kind == 'cancel' and re.search(f'{mentions.ALL}|{mentions.OTHERS}', m.words):
+        out = f'正在做的{f.name(now)}會做完，要取消請先說「停」。'
+    gone = [n for n in numbers if n not in [o.id for o in m.orders] and not (now and n == now.id)]
+    if gone and not re.search(f'{mentions.OTHERS}|以外|之外|{mentions.ALL_OF_THEM}', m.words):
+        out += f'沒有第 {"、".join(map(str, gone))} 張單在等。'
+    elif not m.orders and not runs and not done and not s.new:
+        things = '和'.join(s.cell.zh(t) for t in things_in(m.words))
+        return out + (f'沒有在等的{things}的單，不會送。' if things and kind == 'cancel' else f'沒有可以{word}的單。' + overview(s))
+    return out + (overview(s) if gone and not m.orders and not runs and len(s.meant) == 1 else '')
+
+
+def answer(s, said, raw=''):
+    """What the user reads. said: the model's own words after the check of facts, used only when the sentence was not about orders; raw: before it"""
+    f, w, lines = s.foreman, s.wish, []
     if s.new:
         first, ahead = s.new[0], s.open()
         before = ahead.index(first) if first in ahead else 0
@@ -287,44 +372,55 @@ def answer(s, said):
         lines.append(f'取消了 {len(s.cancelled)} 張：' + and_so_on([f'第 {o.id} 張 {f.what(o)}' for o in s.cancelled]) + '。')
     if s.put_first:
         lines.append('、'.join(f.name(o) for o in s.put_first) + '排到最前面了' + ('，現在這張做完就做' if s.book.running else '') + '。')
-    now = s.book.running
-    if s.about == 'cancel' and now and s.meant.clear and re.search(wishes.ALL, s.task) and '後面' not in s.task:
-        lines.append(f'正在做的{f.name(now)}會做完，要取消請先說「停」。')
+    lines += [not_changed(s, kind, m) for kind, m in s.meant]
     if s.change and not s.new:
         if len(s.change.orders) > 1:
             lines.append(f'有 {len(s.change.orders)} 張都符合：{and_so_on([f.name(o) for o in s.change.orders])}。要改哪一張？請說號碼。')
-        elif s.old:
-            lines.append(f'{f.name(s.old)}正在做，要改請先說「停」。')
-        elif number := re.search(wishes.ORDINAL, s.task, re.I):
-            lines.append(f'沒有第 {next(n for n in number.groups() if n)} 張單在等，沒有改。')
-    lines += dict.fromkeys(s.notes)
-    strange, nowhere = sorted(s.wish.unknown | (s.strange - {SOMETHING})) or sorted(s.strange), sorted(s.wish.nowhere | s.nowhere_named)
+        elif s.old and s.old.state != WAITING:
+            lines.append(f'{f.name(s.old)}正在做，要改請先說「停」。' if s.old.state == RUNNING else f'{f.name(s.old)}做到一半停了，不能改。可以取消它，再下一張新的。')
+    if s.change is not None and not s.change.orders and not s.new:
+        numbers = mentions.numbers(s.task)[0]
+        lines.append(f'沒有第 {numbers[0]} 張單在等，沒有改。' if numbers else '沒有在等的單符合你說的，沒有改。')
+    if s.repeated == []:
+        numbers = mentions.numbers(s.task)[0]
+        lines.append(f'沒有第 {numbers[0]} 張單，沒有下單。' if numbers else '沒有可以再做一次的單。請說送什麼到哪裡，例如「杯子送到貨架」。')
+    if w.taken_from:
+        spot, zh = '、'.join(s.name(p) for p in w.taken_from), '或'.join(s.cell.zh(t) for t in things_in(s.task))
+        lines.append(f'{spot}那裡沒有手臂，拿不到那裡的{zh}，所以沒有下單。手臂只能拿它自己桌上的。要從桌上送一個過去，請說「{zh}送到…」。')
+    if w.undecided and not s.new and not s.meant:
+        lines.append('好，還沒有下單，想好了再告訴我。')
+    lines += dict.fromkeys(n for n in s.notes if not s.meant)
+    strange, nowhere = sorted(w.unknown | (s.strange - {SOMETHING})) or sorted(s.strange), sorted(w.nowhere | s.nowhere_named)
     if strange:
         lines.append(f'手臂只會拿{"和".join(s.cell.zh(t) for t in OBJECTS)}，不會拿{"、".join(strange)}，這個沒有下單。')
-    elif s.wish.nothing_for and not s.change:
-        lines.append(f'沒有聽懂要送什麼到{"、".join(s.name(p) for p in s.wish.nothing_for)}，這個沒有下單。手臂只會拿{"和".join(s.cell.zh(t) for t in OBJECTS)}。')
-    if nowhere and not s.about:
+    elif w.nothing_for and not s.change:
+        lines.append(f'沒有聽懂要送什麼到{"、".join(s.name(p) for p in w.nothing_for)}，這個沒有下單。手臂只會拿{"和".join(s.cell.zh(t) for t in OBJECTS)}。')
+    if nowhere:
         lines.append(f'清單上沒有{"、".join(nowhere)}，這個沒有下單。可以去的地方：{s.names()}。')
-    if s.about in ('cancel', 'first') and not (s.cancelled or s.put_first or s.new):
-        word = '取消' if s.about == 'cancel' else '先做'
-        if not s.meant.clear:
-            lines.append(f'有 {len(s.meant.orders)} 張都符合：{and_so_on([f.name(o) for o in s.meant.orders])}。要{word}哪一張？請說號碼。')
-        elif now and not s.meant.orders and wishes.which(s.task, [now], tuple(s.places.values())).orders:
-            lines.append(f'{f.name(now)}正在做。' + ('要取消請先說「停」。' if s.about == 'cancel' else ''))
-        elif not s.meant.orders and not s.notes:
-            things, number = '和'.join(s.cell.zh(t) for t in wishes.things_in(s.task)), re.search(r'第\s*(\d+)\s*張', s.task)
-            lines.append(f'沒有在等的{things}的單，不會送。' if things and s.about == 'cancel' else
-                         (f'沒有第 {number[1]} 張單在等。' if number else f'沒有可以{word}的單。') + how_it_stands(s))
-    elif missing := s.missing():
+    if s.extra and (s.new or not (s.meant or s.change)):
+        lines.append(f'「{s.extra}」我不會做，只會把東西送過去。' + ('做到哪裡，網頁上看得到。' if re.search('通知|告訴|提醒|[說講]$', s.extra) else ''))
+    else:
+        unsure = sorted(w.unsure - {o.thing for o in s.new})
+        if unsure and not nowhere and (s.new or not s.named) and not (s.meant or s.question or s.change or s.repeated) and re.search(f'[{CARRY}要]', s.task):
+            lines.append(f'{"和".join(s.cell.zh(t) for t in unsure)}要送到哪裡？' + ('這個還沒有下單。' if s.new else f'還沒有下單。可以去的地方：{s.names()}。'))
+    told = [*w.unknown, *s.strange, *nowhere]
+    left = [words for words in dict.fromkeys(wishes.unused(s.task, tuple(s.places.values()))) if not any(t in words or words in t for t in told)]
+    if left and (s.new or s.cancelled or s.put_first):
+        lines.append('、'.join(f'「{words}」' for words in left) + '我沒有照做。')
+    if missing := s.missing():
         lines.append('還沒有下單的：' + '、'.join(re.sub('^請(?:把)?', '', m).replace('送到', ' → ').replace('開到', ' → ') for m in missing) + '。請再說一次。')
-    if s.about == 'ask' and not s.new:
-        lines.append(how_it_stands(s, set(wishes.things_in(s.task)), s.named))
+    if s.question and not s.new:
+        lines.append(how_it_stands(s))
     text = ''.join(lines)
     if text:
         return text
     if s.asks == {'able'}:
         return (f'車子可以去{s.names()}。手臂可以把桌上的杯子或瓶子放到車上，送過去給人拿。一句話可以說好幾件事，'
                 '也可以問「還有幾張沒做」，或說「第 3 張取消」「第 3 張先做」。')
+    if mentions.numbers(s.task)[0] or re.search(mentions.AN_ORDER, s.task, re.I):
+        return '這個我還不會做，單子沒有改。' + CAN_DO
+    if re.search(CLAIMS, raw or said, re.I) and not s.asks and not re.search(f'[嗎?？]|{wishes.ASKS}', s.task, re.I):
+        return '這句話我沒有照做任何事，單子也沒有改。' + CAN_DO
     return report(s, said, 0)
 
 
@@ -364,13 +460,21 @@ class Desk:
         bare = re.sub(r'[\s。！!，,.]+$', '', text.strip())
         return 'stop' if wishes.brake(text, self.foreman.cell.site.places) else next((b for b, words in BUTTONS.items() if bare in words), None)
 
+    def _besides_the_stop(self, text):
+        """「停！第 3 張取消」: stopping comes first and needs no model. What else was asked for must not get lost without a word"""
+        places = self.foreman.cell.site.places
+        rest = '，'.join(c for c in mentions.clauses(text) if not wishes.brake(c, places))
+        w = wishes.read(rest, places)
+        return rest if mentions.parts(rest, (), places) or w.needed or w.loose or w.drives else ''
+
     def hear(self, text, by='', via='chat'):
         text, button = text.strip(), self._without_model(text)
         if not text:
             return '沒有聽到內容。'
         if button == 'stop':
             self.foreman.stop(by)
-            return '全部停下了。要接著做請說「繼續」。'
+            left = self._besides_the_stop(text)
+            return '全部停下了。要接著做請說「繼續」。' + (f'「{left}」還沒有處理，請再說一次。' if left else '')
         if button:
             try:
                 getattr(self.foreman, button)(by=by)
@@ -383,9 +487,19 @@ class Desk:
             return self._understand(text, by, via)
 
     def _understand(self, text, by, via):
-        s = self.session = DeskSession(self.foreman, text, by, via)
+        places, said = tuple(self.foreman.cell.site.places), text
+        text = wishes.settled(said, places)
+        if text is None:
+            return '這句話前後不一樣，我不確定最後要的是哪一個，所以沒有照做。請把要的再說一次。'
+        if choice := wishes.open_choice(text, places):
+            return f'「{choice}」要哪一個？請選一個再說一次。這句話還沒有下單。'
+        if mentions.mixed(text, places):
+            return '一句話只能改一張單，也不能同時做別的，所以這句沒有照做。請分開說，例如「第 2 張改送貨架」。'
+        s = self.session = DeskSession(self.foreman, text, by, via, said)
         w = s.wish
-        if not s.about and (w.needed or w.loose or w.drives or w.unsure or w.nothing_for or w.nowhere) and (word := wishes.not_now(text)):
+        if w.unclear:
+            return f'「{w.unclear}」是幾個？請說清楚每個地方要幾個，一次最多 {wishes.MOST} 個。這句話還沒有下單。'
+        if not s.meant and not s.question and (w.needed or w.loose or w.drives or w.unsure or w.nothing_for or w.nowhere) and (word := wishes.not_now(text)):
             return (f'這句有「{word}」。我還不會等時間或條件，只會現在就排進去，所以沒有下單。要現在送，請只說送什麼到哪裡，例如「杯子送到貨架」。'
                     '每天固定時間的單，還有空了就補的單，寫在 rules.json。')
         check = FactCheck(text, s)
@@ -397,7 +511,8 @@ class Desk:
         r = run_agent(SentBack(self.model, s), ToolRegistry(desk_tools(s)), prompt(s), text, max_turns=14, on_event=on_event, policy=desk_policy(s))
         if r.stop_reason == 'model_error' and not s.new:
             return '語言模型沒有回應，這句話沒有處理。請再說一次，或用網頁的按鈕下單。'
+        s.put_in_order()
         said = check(r.final_text)[0] if r.stop_reason == 'final' else '我沒有聽懂，請換個說法。'
         self.said_by_model = r.final_text
-        return answer(s, said)
+        return answer(s, said, r.final_text)
 
