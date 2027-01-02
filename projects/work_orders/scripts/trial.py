@@ -11,6 +11,7 @@ the people are played by people.py, and what is true comes from Gazebo. Criteria
   killed   kill -9 at the same three moments, and once the program hangs
   auto     orders by the clock and by "it is empty"; then the vehicle is carried away while it stands there
   blind    the vehicle's laser falls silent on the way
+  missed   somebody pushes the cup aside when the arm comes for it: the gripper closes on nothing, and he has to try again
   alone    the watcher is killed on the way: nobody would stop the machines any more if the foreman died as well
 Times until everything stands still are given twice: s by the clock of the simulation, real_s by the one on the wall (the simulation
 is slower, so that is the larger one, and the one that is compared with the criteria).
@@ -438,6 +439,18 @@ class Trial:
         s = self.until(self.all_done, 300, 'it is done')
         return self.result(on_the_way['vehicle']['real_s'] <= 3.0 and not still_blind['vehicle']['s'] and all(any('雷射' in t for t in texts) for texts in (says, again))
                            and s['orders'][0]['state'] == 'done', on_the_way=on_the_way, says=says, go_on_while_blind=still_blind, says_again=again)
+
+    def missed(self):
+        self.begin('missed')
+        self.order(('cup', 'door'), ('bottle', 'shelf'))
+        self.until(self.arm_moves(), 200, 'the arm comes for the cup')
+        put('cup', *AREAS['center'][0], yaw=TURNED['cup'])
+        s = self.until(lambda s: s and any('再試一次' in line[1] for line in s['log']), 120, 'he says that he tries again')
+        says = next(line[1] for line in s['log'] if '再試一次' in line[1])
+        cup = self.scene.now['cup']
+        stood_there = round(100 * math.dist((cup['x'], cup['y']), AREAS['center'][0]), 1)
+        s = self.until(self.all_done, 500, 'both are done')
+        return self.result([o['state'] for o in s['orders']] == ['done', 'done'] and stood_there < 2.0 and not self.seen_needs, says=says, cup_moved_by_the_first_try_cm=stood_there)
 
     def alone(self):
         self.begin('alone')

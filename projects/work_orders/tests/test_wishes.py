@@ -307,6 +307,22 @@ def test_amounts_in_several_clauses(task, n):
     assert {k: v for k, v in w.count.items() if k in w.allowed} == n and not w.unclear, w
 
 
+@pytest.mark.parametrize('said, count', [
+    ('杯子2送門口', {(C, 'door'): 2}), ('杯子 2 送門口', {(C, 'door'): 2}), ('杯子2瓶子3送門口', {(C, 'door'): 2, (B, 'door'): 3}), ('杯子2，瓶子3，送門口', {(C, 'door'): 2, (B, 'door'): 3}),
+    ('門口杯子2，貨架瓶子3', {(C, 'door'): 2, (B, 'shelf'): 3}), ('門口：杯子2、瓶子1', {(C, 'door'): 2}), ('門口 杯子 2 貨架 瓶子 3', {(C, 'door'): 2, (B, 'shelf'): 3}), ('送門口 杯子2 瓶子1', {(C, 'door'): 2}),
+    ('cup2送door', {(C, 'door'): 2}), ('2杯子送門口', {(C, 'door'): 2}), ('門口要杯子兩個、瓶子三個', {(C, 'door'): 2, (B, 'door'): 3}), ('送杯子兩個、瓶子一個到門口，謝謝', {(C, 'door'): 2}), ('門口送杯子兩個、瓶子送貨架', {(C, 'door'): 2}), ('兩杯子送門口，三瓶子送貨架', {(C, 'door'): 2, (B, 'shelf'): 3}), ('瓶子10送貨架', {(B, 'shelf'): 10})])
+def test_a_number_without_a_measure_word(said, count):
+    """The way a list is typed"""
+    w = read(words.tidy(said, PLACES))
+    assert w.count == count and not w.unclear and not w.unknown and {t for t, _ in w.needed} == set(words.things_in(said))
+
+
+@pytest.mark.parametrize('said', ['杯子1送門口，杯子2送貨架', '杯子 2 號取消', '瓶子 2 點送貨架', '杯子2-3個送門口', '門口 2 杯 3 瓶', '瓶子2樓有嗎', '取消杯子 3 張', '杯子 2個送門口', '杯子2.5個'])
+def test_a_number_that_says_something_else(said):
+    """Cup 1 and cup 2 may be their names"""
+    assert words.tidy(said, PLACES) == said
+
+
 def test_two_things_two_places_and_one_more():
     """Both ended with an error; found with sentences put together by a program"""
     w = wishes.read('杯子和瓶子送門口和貨架，再送杯子到門口', PLACES)

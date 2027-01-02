@@ -383,6 +383,31 @@ def test_something_fell_off_and_meanwhile_a_new_one_stands_on_the_table(shop):
     assert shop.states() == [ASK, WAITING] and '掉在地上' in shop.book[1].why
 
 
+def test_taken_on_the_way_during_a_stop_and_the_next_one_does_not_get_onto_the_tray(shop):
+    """What was loaded before the stop says nothing about the one that still stands on the table"""
+    drive, load = shop.cell.vehicle.drive, shop.cell.load
+
+    def stopped_half_way(place):
+        if place.id != 'shelf':
+            return drive(place)
+        shop.cell.vehicle.drive = drive
+        shop.foreman.stop(by='林')
+        return False, 'stopped'
+    shop.cell.vehicle.drive = stopped_half_way
+    shop.order(('bottle', 'shelf'), ('cup', 'door'))
+    shop.work()
+    assert shop.states() == [ASK, WAITING] and shop.book[1].loaded
+    shop.things['bottle'] = ('table', AREAS['left'][0])
+
+    def puts_nothing_there(thing):
+        shop.cell.load = load
+        raise Trouble('手臂搆不到')
+    shop.cell.load = puts_nothing_there
+    shop.foreman.go_on(by='林')
+    shop.work()
+    assert shop.states() == [FAILED, DONE] and shop.book[1].why == '手臂搆不到'
+
+
 @pytest.fixture
 def turning(shop):
     """turning(then): the vehicle is at the shelf, but still turns to its final direction, when then() happens"""
@@ -483,6 +508,85 @@ def test_stopped_while_it_waits_for_a_new_one(shop):
     shop.order(('bottle', 'shelf'))
     shop.work()
     assert shop.states() == [ASK] and '喊停' in shop.book[1].why
+
+
+# ---- the arm misses it
+@pytest.fixture
+def misses(shop):
+    """misses(times, then): so many times the arm comes back without the thing, and says so; then() happens meanwhile"""
+    def misses(times, then=lambda: None):
+        move, left = shop.cell.arm.move, [times]
+
+        def moves(thing, start, end, others):
+            shop.attempts = getattr(shop, 'attempts', 0) + 1
+            if left[0]:
+                left[0] -= 1
+                then()
+                return False, 'lower to place: cartesian fraction 0.43'
+            return move(thing, start, end, others)
+        shop.cell.arm.move = moves
+    return misses
+
+
+def test_the_arm_misses_it_once(shop, misses):
+    """Seen in Gazebo on 2027-01-02: the fingers pushed the cup 7 cm away. It still stood on the table, so there is no reason to give up"""
+    misses(1)
+    shop.order(('cup', 'door'), ('bottle', 'shelf'))
+    shop.work()
+    assert shop.states() == [DONE, DONE] and shop.taken == [('cup', 'door'), ('bottle', 'shelf')] and shop.attempts == 3
+    assert any('再試一次' in s for s in shop.said)
+
+
+def test_the_arm_misses_it_twice(shop, misses):
+    misses(2)
+    shop.order(('cup', 'door'), ('bottle', 'shelf'))
+    shop.work()
+    assert shop.states() == [FAILED, DONE] and '試了兩次' in shop.book[1].why and shop.attempts == 3
+
+
+def test_the_arm_misses_it_once_on_the_way_back(shop, misses):
+    shop.nobody_at = {'door'}
+    shop.order(('cup', 'door'), ('bottle', 'shelf'))
+    load = shop.cell.load
+
+    def then_it_misses(thing):
+        load(thing)
+        shop.cell.load = load
+        misses(1)
+    shop.cell.load = then_it_misses
+    shop.work()
+    assert shop.states() == [FAILED, DONE] and '沒有人拿，杯子已經放回' in shop.book[1].why and any('再試一次' in s for s in shop.said)
+
+
+def test_the_arm_misses_it_again_and_again_on_the_way_back(shop, misses):
+    """It stays on the vehicle, and nothing else can be loaded: a person has to come"""
+    shop.foreman.bring_back('right', by='林')
+    shop.things['cup'] = ('tray', (0.12, -0.62))
+    misses(9)
+    shop.order(('bottle', 'shelf'))
+    shop.work()
+    assert shop.states() == [ASK, WAITING] and '試了兩次' in shop.book[1].why and shop.attempts == 4
+
+
+@pytest.mark.parametrize('then, state, word', [
+    (lambda s: s.things.update(cup=('floor', (9, 9))), ASK, '掉在地上'), (lambda s: s.foreman.stop(by='林'), ASK, '喊停'), (lambda s: setattr(s.cell.arm, 'busy', True), ASK, '手臂'),
+    (lambda s: s.things.update(cup=('tray', (0.12, -0.62))), FAILED, '放回')])
+def test_no_second_try_when_something_else_is_wrong(shop, misses, then, state, word):
+    misses(1, lambda: then(shop))
+    shop.order(('cup', 'door'))
+    shop.work()
+    assert shop.states() == [state] and word in shop.book[1].why and not shop.taken
+    assert not any('再試一次' in s for s in shop.said) and shop.attempts == (2 if state == FAILED else 1)          # it is put back
+
+
+def test_no_second_try_when_the_vehicle_does_not_get_to_the_arm(shop):
+    shop.cell.vehicle.unreachable = {'arm'}
+    tries = []
+    drive = shop.cell.vehicle.drive
+    shop.cell.vehicle.drive = lambda place: tries.append(place.id) or drive(place)
+    shop.order(('cup', 'door'))
+    shop.work()
+    assert shop.states() == [FAILED] and tries == ['arm']
 
 
 def test_three_failures_in_a_row_are_too_many(shop):

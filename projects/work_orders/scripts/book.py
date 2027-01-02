@@ -125,8 +125,8 @@ class Book:
             o.why = e.get('why', '')
             if event == 'started':
                 o.state, o.started = RUNNING, o.started or at
-            elif event == 'loaded':
-                o.loaded = at
+            elif event in ('loaded', 'gone'):
+                o.loaded = at if event == 'loaded' else None
             elif event == 'arrived':
                 o.arrived, o.loaded = at, o.loaded or at          # books from before there was a 'loaded'
             elif event in ('first', 'again'):
@@ -203,6 +203,10 @@ class Book:
 
     def loaded(self, number):
         return self._change('loaded', number, (RUNNING,))
+
+    def gone(self, number):
+        """What was loaded for this order is not on the vehicle any more; another one will be"""
+        return self._change('gone', number, (RUNNING,))
 
     def arrived(self, number):
         return self._change('arrived', number, (RUNNING,))

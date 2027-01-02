@@ -56,6 +56,12 @@ class Foreman:
                 raise Trouble(lost)
             return go(place)
         cell.go = go_if_it_knows_where_it_is
+        move, self.tried = cell.move, False            # whether the arm has tried to take the thing
+
+        def move_and_note(*what):
+            self.tried = True
+            return move(*what)
+        cell.move = move_and_note
         if not self._arm_ready(3):           # the program before this one ended in the middle of a move
             cell.halt()
             cell.hand_full = True
@@ -132,18 +138,43 @@ class Foreman:
             if o.arrived:
                 return self._wait_for_a_person(o)
         if not self._has_on_tray(o.thing):
+            if o.loaded:                                    # taken off on the way, while the line was stopped
+                self.book.gone(o.id)
             self._wait_for_stock(o)
-            self.cell.load(o.thing)
+            self._load(o.thing)
         if not o.loaded:
             self.book.loaded(o.id)
         self.cell.drive(o.place)
         self.book.arrived(o.id)
         self._wait_for_a_person(o)
 
+    def _or_once_more(self, do, still_there):
+        """When the arm has missed the thing, and it still stands where it was. In Gazebo that was 1 of 220 grasps"""
+        self.tried = False
+        try:
+            return do()
+        except Trouble as e:
+            if not self.tried or self.cell.halted or self.problem() or not still_there():
+                raise
+            self.say(f'[工頭] {e}。東西還在原來的地方，再試一次')
+        try:
+            return do()
+        except Trouble as e:
+            raise Trouble(f'{e}（試了兩次）') from e
+
+    def _load(self, thing):
+        cell = self.cell
+        self._or_once_more(lambda: cell.load(thing), lambda: not cell.feels_cargo() and thing in cell.see('table'))
+
+    def _unload(self, area):
+        """What is on the tray goes onto the table; returns what it was"""
+        cell = self.cell
+        return self._or_once_more(lambda: cell.fetch_back(None, area), lambda: cell.feels_cargo() and cell.see('tray'))
+
     def _return(self, o):
         if not self.cell.feels_cargo():
             raise NotThere('車上沒有東西')
-        thing = self.cell.fetch_back(None, o.place)
+        thing = self._unload(o.place)
         self.book.done(o.id, f'{self.cell.zh(thing)}放回{ON_TABLE[o.place]}')
         self.say(f'[工頭] {self.name(o)}做完了')
 
@@ -176,7 +207,7 @@ class Foreman:
         if not room:
             raise Trouble('手臂的桌上沒有空位')
         area = max(room, key=room.get)
-        return cell.zh(cell.fetch_back(None, area)), ON_TABLE[area]
+        return cell.zh(self._unload(area)), ON_TABLE[area]
 
     @staticmethod
     def _distance(a, b):

@@ -29,6 +29,26 @@ def say(shop):
     return say
 
 
+@pytest.mark.parametrize('stop', ['停', '别动', '快stop', '危险'])
+def test_a_typed_stop_does_not_wait_for_the_model(shop, stop):
+    thinks, ends = threading.Event(), threading.Event()
+
+    class Slow:
+        name = 'slow'
+
+        def chat(self, messages, tools):
+            thinks.set()
+            ends.wait(5)
+            return final('好')
+    desk = desk_module.Desk(shop.foreman, Slow, say=lambda s: None, wait=True)
+    desk.type('杯子送門口\n', '林')
+    assert thinks.wait(2)
+    desk.type(f'{stop}\n', '林')
+    halted = shop.cell.halted
+    ends.set()
+    assert halted
+
+
 @pytest.mark.parametrize('stop', ['停', '别动', '快stop'])
 def test_a_typed_stop_does_not_wait_for_the_arm(shop, stop):
     """看過了 moves the arm for some seconds, and 停 may be typed in that time"""

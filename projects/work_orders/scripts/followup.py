@@ -143,7 +143,7 @@ def corrected(orders, places, which_one, plain=False):
         if re.fullmatch(TAKE_IT_BACK, answer.strip()):
             return numbers(orders) + '取消'
         m = re.match('' if plain else NOT_RIGHT, answer.strip())
-        if not m or re.search('[?？嗎]', answer):
+        if not m:
             return None
         rest = _bare(answer.strip()[m.end():])
         if not rest:

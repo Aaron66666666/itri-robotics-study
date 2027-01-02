@@ -125,14 +125,15 @@ def _unknown_things(clause, any_name):
     found = (re.search(f'(?:把|將)([^，。；{CARRY}放裝開]{{1,16}})[{CARRY}放裝]', clause) or re.search(f'^([^，。；]{{1,16}}?)[{CARRY}]', clause),
              re.search(f'[{CARRY}](?![到去往給過])([^，。；{CARRY}]{{1,12}}?)(?:到|去|給|往|過)', clause))
     parts = [p for f in found if f for p in re.split(AND, f.group(1))]
-    cleaned = [re.sub(rf'^{COUNTED}', '', re.sub(rf'^(?:{FILLER})+', '', p.strip())) for p in parts]
-    return {p for p in cleaned if re.sub(rf'{FILLER}|{any_name}', '', p, flags=re.I) and not re.search(THING, p, re.I) and not re.search(ITSELF, p)}
+    cleaned = [re.sub(rf'^{COUNTED}', '', re.sub(rf'^(?:{FILLER})+', '', p.strip())) for p in parts if not re.search(THING, p, re.I)]
+    return {p for p in cleaned if re.sub(rf'{FILLER}|{any_name}', '', p, flags=re.I) and not re.search(ITSELF, p)}
 
 
 def read(task, places):
     any_name = names_of(places)
     spot = rf'(?:{any_name})(?:[那這][邊裡])?'
-    text = re.sub(rf'({spot})\s*、\s*(?={spot})|({THING})\s*、\s*(?=[^，。；、\s{CARRY}到去給往先再也要]{{0,4}}{THING})', r'\1\2 和 ', task, flags=re.I)          # a list. 「杯子送門口、瓶子送貨架」 is two clauses
+    item = rf'[^，。；、\s{CARRY}到去給往先再也要]{{0,4}}{THING}'
+    text = re.sub(rf'({spot})\s*、\s*(?={spot})|({THING})\s*、\s*(?={item})|({THING}\s*{AMOUNT})\s*、\s*(?={item}\s*(?:{AMOUNT})?\s*(?:$|[，。；、！]))', r'\1\2\3 和 ', task, flags=re.I)          # a list. 「杯子送門口、瓶子送貨架」 is two clauses
     text = re.sub(r'再(?=想|看看|考慮)', '想想', text)                             # 再 would be taken for 「and then」
     text = re.sub(WHEN_DONE, '然後', text)
     text = turned_round(text, any_name)                                       # 「送門口之前先送…」
@@ -300,7 +301,7 @@ def read(task, places):
 
 
 # ---- how many
-AMOUNT = rf'{NUMBER}\s*(?:[{MEASURE}]|打)(?!\s*(?:人|月|星期|禮拜|小時|鐘頭|地方|地點|位置|站))'
+AMOUNT = rf'{NUMBER}\s*(?:[{MEASURE}]|打)(?!\s*(?:子|人|月|星期|禮拜|小時|鐘頭|地方|地點|位置|站))'
 TIMES = r'[xX×*＊]\s*\d{1,3}(?!\d)'
 OF_THINGS = (rf'(?P<n1>{AMOUNT}|{NUMBER})(?:[^，。；\s{CARRY}到去]{{1,4}}的)?\s*(?P<t1>{THING})|(?P<t2>{THING})\s*(?P<n2>{TIMES}|{AMOUNT})')
 EACH = rf'(?:各|都)\s*(?:[{CARRY}要給來]|需要)*\s*({AMOUNT})'

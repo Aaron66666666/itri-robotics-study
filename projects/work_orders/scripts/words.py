@@ -83,7 +83,16 @@ def tidy(text, places=()):
     both = '|'.join(re.escape(n) for p in places for n in (*p.zh, *p.en) if re.search('[a-z]{3}', n, re.I) and re.search(HAN, n)) or '$^'
     edge = f'(?<=[a-z]{{3}})(?={HAN})|(?<={HAN})(?=[a-z]{{3}})'
     text = ''.join(part if i % 2 else re.sub(edge, ' ', part, flags=re.I) for i, part in enumerate(re.split(f'({both})', traditional(text), flags=re.I)))
-    return _commas(text, names_of(places)) if re.search(HAN, text) else text
+    return _commas(_counted(text, names_of(places)), names_of(places)) if re.search(HAN, text) else text
+
+
+def _counted(text, place):
+    """「杯子2瓶子3送門口」 → 「杯子2個瓶子3個送門口」, the way a list is typed. Cup 1 and cup 2 in the same sentence may be their names"""
+    bare = rf'({THING})\s*(\d{{1,2}})(?!\s*[瓶杯](?!子))(?=\s*(?:$|[，,。；;、！!？?\n]|{THING}|{place}|[{CARRY}去給放要]|到(?!\s*\d)))'
+    found = [(things_in(m.group(1))[0], m.group(2)) for m in re.finditer(bare, text, re.I)]
+    if len(dict(found)) < len(set(found)) or re.search(f'第|{STRUCK_OUT}|{TOLD_NOT}', text, re.I):
+        return text
+    return re.sub(bare, r'\1\2個', text, flags=re.I)
 
 
 AN_ORDER = rf'第\s*{NUMBER}(?!\s*[個次天樓])|{NUMBER}\s*號|(?:單號|訂單)\s*{NUMBER}|#\s*\d|[那這上下一]張|的\s*(?:訂?單|都)|全部|所有|通通|統統'
@@ -101,7 +110,7 @@ def _commas(text, place):
         left = re.split('再|先', clause)[-1]
         done = re.match(in_the_book, clause, re.I) or re.match(new, left, re.I) or re.search(place, left, re.I) and re.search(THING, out, re.I)          # 「杯子要兩個，送包裝區 門口也一樣」
         amount = re.search(rf'{NUMBER}\s*[{MEASURE}]?$', left) and (not re.search(THING, left, re.I) or re.search(f'{NUMBER}$', left)) and not re.search(rf'(?:{AN_ORDER})$', left)          # 「門口要兩個 cup」
-        goes_on = amount or re.match('[張號]', right) or re.search(rf'(?:(?<![先再重不])[{CARRY}要]|[到去給往在把將跟和與及從是的改第缺需少補])\s*(?:{NUMBER}\s*[{MEASURE}])?$', clause) or (
+        goes_on = amount or re.match('[張號]', right) or re.search(f'{THING}$', left, re.I) and re.match(rf'{NUMBER}\s*[{MEASURE}](?!\s*{THING})', right, re.I) or re.search(rf'(?:(?<![先再重不])[{CARRY}要]|[到去給往在把將跟和與及從是的改第缺需少補])\s*(?:{NUMBER}\s*[{MEASURE}])?$', clause) or (
             re.search('不[用要必]$', clause) and re.match(f'[{CARRY}做弄去了]', right))
         begins = re.match(after, right, re.I) or re.match(rf'[^\s{CARRY}到去給往先再也要]{{0,4}}{THING}', right, re.I) and re.search(place, text, re.I)
         out += '，' if done and not goes_on and begins and not re.match('還是|或|[跟和與及]', right) else space.group(0)
