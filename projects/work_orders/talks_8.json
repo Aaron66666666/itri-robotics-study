@@ -1,0 +1,13 @@
+{
+ "about": "The desk has read back what it wrote down, and the person corrects it. Written on 2027-01-02 before the program could do that",
+ "sentences": [
+  {"task": "杯子送門口", "then": ["不對，是貨架"], "orders": [["deliver", "cup", "shelf"]]},
+  {"task": "瓶子送包裝區", "then": ["錯了，是杯子"], "orders": [["deliver", "cup", "packing"]]},
+  {"task": "瓶子送門口", "then": ["算了，不要了"], "orders": []},
+  {"task": "兩個杯子送貨架", "then": ["取消"], "orders": []},
+  {"task": "送杯子到門口", "then": ["我是說瓶子"], "orders": [["deliver", "bottle", "door"]]},
+  {"task": "杯子送門口，瓶子送貨架", "then": ["不對，瓶子送包裝區"], "orders": [["deliver", "cup", "door"], ["deliver", "bottle", "packing"]]},
+  {"task": "急件，送瓶子到門口", "then": ["不是門口，是包裝區"], "orders": [["deliver", "bottle", "packing", "urgent"]]},
+  {"task": "送一個杯子到門口", "then": ["不對，要兩個"], "orders": [["deliver", "cup", "door"], ["deliver", "cup", "door"]]}
+ ]
+}

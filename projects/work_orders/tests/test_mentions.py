@@ -33,6 +33,21 @@ def test_which_orders_are_meant(task, numbers):
     assert meant(task, BOOK) == {'cancel': numbers}
 
 
+@pytest.mark.parametrize('task, wanted', [
+    ('第二張取消好了', {'cancel': [2]}), ('取消第 3 號好了', {'cancel': [3]}), ('第 5 張不要了好了', {'cancel': [5]}), ('先做第3張好了', {'first': [3]}), ('第二張先做好了', {'first': [2]}), ('第 3 張排到最前面好了', {'first': [3]}), ('第三張優先好了', {'first': [3]}), ('門口的單全部取消。第三張優先好了', {'cancel': [2, 5], 'first': [3]}),
+    ('第 3 張好了嗎', {}), ('第二張好了沒', {}), ('第 2 張好了', {}), ('第 3 張做好了嗎', {}),
+    ('往門口的單都刪掉', {'cancel': [2, 5]}), ('往包裝區的單取消', {'cancel': '?'}),
+    ('最後那張比較急，先做', {'first': [6]}), ('瓶子送包裝區那張比較急，先做', {'first': [4]}), ('杯子去門口的那張很急', {'first': [5]}), ('比較急的那張先做', {'first': [6]}), ('很急的先做', {'first': [6]}),
+    ('排最後的那張排到最前面', {'first': [6]}), ('排最後的那張優先', {'first': [6]}), ('排最後的那張排到第 2 張前面', {'first': [6]}), ('排在最後面的那張取消', {'cancel': [6]})])
+def test_everyday_words_around_it(task, wanted):
+    assert meant(task, LONG) == wanted
+
+
+@pytest.mark.parametrize('task', ['瓶子放到門口之前，先送杯子到貨架', '杯子放到門口之前，先把杯子拿到貨架', '瓶子送門口前先把杯子送貨架', '先把杯子送貨架'])
+def test_before_that_is_about_no_order(task):
+    assert meant(task, BOOK) == {}
+
+
 @pytest.mark.parametrize('task, numbers', [
     ('第三張到第五張取消', [3, 4, 5]), ('第 3~5 張不要', [3, 4, 5]), ('3 號到 5 號都取消', [3, 4, 5]), ('第 5 到 3 張取消', [3, 4, 5]), ('cancel orders 2 to 4', [2, 3, 4]),
     ('第 3、5 張取消', [3, 5]), ('第三、四、六張都不用了', [3, 4, 6]), ('2、4 號刪掉', [2, 4]), ('第 2 張，第 6 張，都取消', [2, 6]), ('第 2 張不要了，第 6 張也是', [2, 6]),
@@ -57,7 +72,7 @@ def test_numbers_lists_and_ranges(task, numbers):
     ('第 5 張很急', {'first': [5]}), ('第 4 張改成急件', {'first': [4]}),
     ('把第 5 張排到第 2 張前面', {'first': [5]}), ('第 4 張比第 2 張先做', {'first': [4]}), ('把第 5 張排到第 4 張前面', {'first': '?'}),
     ('三個杯子分別送貨架、門口、包裝區', {}), ('特別送一個瓶子到門口', {}), ('先處理瓶子去包裝區，再處理杯子去貨架', {}), ('去包裝區的瓶子先處理', {'first': [4]}), ('我要取消全部杯子', {'cancel': [3, 5]}), ('瓶子的單全部往前排', {'first': [2, 4, 6]}), ('第 5 張往前移', {'first': [5]}),
-    ('最後那張提前', {'first': [6]}), ('把第 5 張拉到前面', {'first': [5]}), ('第 4 張比較趕', {'first': [4]}), ('杯子不送門口，送貨架', {}),
+    ('最後那張提前', {'first': [6]}), ('急單先做', {'first': [6]}), ('最急的那張先做', {'first': [6]}), ('第 3 張先不要做', {'cancel': [3]}), ('先別送第 3 張', {'cancel': [3]}), ('剛剛取消的那張還是要', {}), ('取消掉的那張幫我送', {}), ('我要取消的是第 3 張', {'cancel': [3]}), ('把第 5 張拉到前面', {'first': [5]}), ('第 4 張比較趕', {'first': [4]}), ('杯子不送門口，送貨架', {}),
     ('先把第 4 張做掉', {'first': [4]}), ('第 4 張可以先做嗎？', {'first': [4]}), ('能不能先做第 5 張', {'first': [5]}), ('可以先送杯子去門口嗎', {}), ('先把杯子送到門口', {}), ('第 4 張可以取消嗎', {'cancel': [4]}),
     ('先來兩個杯子到包裝區', {}), ('先拿一個瓶子過來門口', {}), ('第 2 張不用那麼多', {}), ('不要那樣', {}), ('急的先做', {'first': [6]}), ('把急件先做完', {'first': [6]}),
     ('瓶子的先做', {'first': [2, 4, 6]}), ('去門口的那些先送', {'first': [2, 5]}), ('瓶子那張先做', {'first': '?'}), ('去包裝區的先做', {'first': [3, 4]}),
@@ -142,10 +157,18 @@ def test_all_once_more_means_those_that_are_over():
     assert [o.id for o in mentions.again('第 4 張再做一次', past, PLACES, '林')] == [4]
 
 
+@pytest.mark.parametrize('task, numbers', [
+    ('剛剛取消的那張還是要', [3]), ('取消錯了，剛剛那張還是要送', [3]), ('取消掉的那張幫我救回來', [3]), ('被取消的杯子還是要送', [3]), ('把第 2 張恢復', [2]), ('取消的都要送', [2, 3]), ('不要取消第 2 張，還是要送', [2])])
+def test_a_cancelled_one_after_all(task, numbers):
+    past = [order(1, C, 'door', state='done'), order(2, B, 'shelf', state='cancelled'), order(3, C, 'packing', state='cancelled'), order(4, B, 'packing', state='done')]
+    assert [o.id for o in mentions.again(task, past, PLACES, '林') or []] == numbers and not mentions.parts(task, past, PLACES)
+
+
 def test_backwards_after_the_order_was_changed():
     """第 6 張 was put first: the last but one of the list is another one than the last but one that was given"""
     changed = [LONG[-1], *LONG[:-1]]
     assert meant('倒數第二張取消', changed) == {'cancel': '?'} and meant('倒數第三張取消', LONG) == {'cancel': [4]}
+    assert meant('最後一張移到最前面', changed) == {'first': '?'} and meant('最後一張移到最前面', LONG) == {'first': [6]} and meant('最新的那張先做', changed) == {'first': [6]}
 
 
 @pytest.mark.parametrize('task, mixed', [

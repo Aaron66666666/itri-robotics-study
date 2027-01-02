@@ -1,12 +1,12 @@
 #!/bin/bash
-# All 84 sentences, three times each, with the real model: about 15 minutes. Ollama has to run, and no Gazebo meanwhile.
+# All 84 sentences and 32 conversations, three times each, with the real model: about 10 minutes. Ollama has to run, and no Gazebo meanwhile.
 # Usage: scripts/eval_desk.sh [FOLDER_FOR_THE_RESULTS [options of eval_desk.py]]
 source "$(dirname "$0")/env.sh"
 OUT=${1:-$(mktemp -d)}
 mkdir -p "$OUT"
-for n in 24 18 12 30; do
-  echo "== sentences_$n.json"
-  ~/train_venv/bin/python "$WORK/scripts/eval_desk.py" --file "$WORK/sentences_$n.json" --out "$OUT/sentences_$n.json" "${@:2}" > "$OUT/sentences_$n.log" 2>&1
-  grep '^FAIL\|^SUMMARY\|Error' "$OUT/sentences_$n.log"
+for n in sentences_24 sentences_18 sentences_12 sentences_30 talks_12 talks_12_new talks_8; do
+  echo "== $n.json"
+  ~/train_venv/bin/python "$WORK/scripts/eval_desk.py" --file "$WORK/$n.json" --out "$OUT/$n.json" "${@:2}" > "$OUT/$n.log" 2>&1
+  grep '^FAIL\|^SUMMARY\|Error' "$OUT/$n.log"
 done
-echo "every answer: $OUT/sentences_*.log"
+echo "every answer: $OUT/*.log"

@@ -1,0 +1,17 @@
+{
+ "about": "Two sentences each, like talks_12.json. Written on 2027-01-02 before the program could do that, and not looked at again until it was finished",
+ "sentences": [
+  {"task": "把杯子的單刪掉", "then": ["二"], "open": [["deliver", "bottle", "door"], ["deliver", "cup", "shelf"], ["deliver", "cup", "door"]], "cancel": [2]},
+  {"task": "送一些杯子到包裝區", "then": ["三個"], "orders": [["deliver", "cup", "packing"], ["deliver", "cup", "packing"], ["deliver", "cup", "packing"]]},
+  {"task": "瓶子要送過去", "then": ["送到貨架"], "orders": [["deliver", "bottle", "shelf"]]},
+  {"task": "瓶子送門口還是包裝區", "then": ["包裝區吧"], "orders": [["deliver", "bottle", "packing"]]},
+  {"task": "先做杯子那張", "then": ["3 號"], "open": [["deliver", "bottle", "door"], ["deliver", "cup", "shelf"], ["deliver", "cup", "door"]], "first": 3},
+  {"task": "把單子改成送瓶子", "then": ["第 2 張"], "open": [["deliver", "bottle", "door"], ["deliver", "cup", "shelf"], ["deliver", "cup", "door"]], "orders": [["deliver", "bottle", "shelf"]], "cancel": [2]},
+  {"task": "取消一張", "then": ["最後一張"], "open": [["deliver", "bottle", "door"], ["deliver", "cup", "shelf"], ["deliver", "cup", "door"]], "cancel": [3]},
+  {"task": "把那個送到門口", "then": ["杯子"], "orders": [["deliver", "cup", "door"]]},
+  {"task": "取消杯子的單", "then": ["兩張都不要了"], "open": [["deliver", "bottle", "door"], ["deliver", "cup", "shelf"], ["deliver", "cup", "door"]], "cancel": [2, 3]},
+  {"task": "送幾個杯子去貨架", "then": ["算了，不用了"], "open": [["deliver", "bottle", "door"], ["deliver", "cup", "shelf"], ["deliver", "cup", "door"]]},
+  {"task": "急件，送杯子還是瓶子去門口", "then": ["杯子"], "orders": [["deliver", "cup", "door", "urgent"]]},
+  {"task": "cancel the cup order", "then": ["number 3"], "open": [["deliver", "bottle", "door"], ["deliver", "cup", "shelf"], ["deliver", "cup", "door"]], "cancel": [3]}
+ ]
+}

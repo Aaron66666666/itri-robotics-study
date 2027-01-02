@@ -1,0 +1,256 @@
+{
+ "stops": {
+  "passed": false,
+  "book_is_true": false,
+  "slowest_stop_real_s": 0.52,
+  "arm": {
+   "arm": {
+    "s": 0.04,
+    "real_s": 0.08
+   },
+   "vehicle": {
+    "s": 0.0,
+    "real_s": 0.0
+   },
+   "vehicle_moved_cm": 0.0,
+   "held": true,
+   "first_a_look": true
+  },
+  "arm_goes_back": {
+   "arm": {
+    "s": 0.03,
+    "real_s": 0.08
+   },
+   "vehicle": {
+    "s": 0.0,
+    "real_s": 0.0
+   },
+   "vehicle_moved_cm": 0.0,
+   "needs_a_look": true
+  },
+  "driving": {
+   "arm": {
+    "s": 0.0,
+    "real_s": 0.0
+   },
+   "vehicle": {
+    "s": 0.38,
+    "real_s": 0.52
+   },
+   "vehicle_moved_cm": 9.5,
+   "still_on_the_tray": true
+  },
+  "stop_go_on_stop": {
+   "arm": {
+    "s": 0.0,
+    "real_s": 0.0
+   },
+   "vehicle": {
+    "s": 0.2,
+    "real_s": 0.24
+   },
+   "vehicle_moved_cm": 3.4,
+   "go_on_said": "剛剛又有人喊停，所以沒有動。要繼續請再按一次",
+   "paused": "有人喊停"
+  },
+  "waiting": {
+   "arm": {
+    "s": 0.0,
+    "real_s": 0.0
+   },
+   "vehicle": {
+    "s": 0.0,
+    "real_s": 0.0
+   },
+   "vehicle_moved_cm": 0.1
+  },
+  "cancelled_at_once": "nothing moved",
+  "collision": false,
+  "gap_m": 0.223,
+  "gap_to": "dock",
+  "touched": [],
+  "arm_and_vehicle_moved_together_s": 0.0,
+  "took": [
+   [
+    "bottle",
+    "shelf"
+   ],
+   [
+    "cup",
+    "door"
+   ],
+   [
+    "bottle",
+    "packing"
+   ]
+  ],
+  "orders": [
+   [
+    1,
+    "瓶子 → 貨架",
+    "done",
+    "有人拿走了",
+    "13:36:14",
+    "13:36:16",
+    "13:38:47",
+    "13:38:56"
+   ],
+   [
+    2,
+    "杯子 → 門口",
+    "failed",
+    "杯子不在車上了，車子在半路停下來",
+    "13:36:14",
+    "13:39:00",
+    "",
+    "13:40:56"
+   ],
+   [
+    3,
+    "瓶子 → 包裝區",
+    "done",
+    "有人拿走了",
+    "13:36:14",
+    "13:40:57",
+    "13:42:28",
+    "13:42:42"
+   ],
+   [
+    4,
+    "杯子 → 貨架",
+    "cancelled",
+    "測試取消",
+    "13:42:42",
+    "",
+    "",
+    "13:42:42"
+   ]
+  ],
+  "needs": [
+   "手臂停在半路，可能夾著東西。扶好它，按「放開」打開夾爪；拿走東西之後按「看過了」，手臂會回到等待的位置。",
+   "第 1 張（瓶子 → 貨架）做到一半停了：有人喊停"
+  ],
+  "slowest_answer_s": 0.05,
+  "ended_with": 0,
+  "minutes": 6.4
+ },
+ "trouble": {
+  "passed": true,
+  "book_is_true": true,
+  "unknown_place": "清單上沒有「會議室」，可以去的地方：充電站、手臂、貨架、包裝區、門口",
+  "refusals_in_the_book": 1,
+  "blocked": "車子沒有開到門口：找不到路線，杯子已經放回桌上的右邊",
+  "nobody_took_it": "等了 60 秒沒有人拿，瓶子已經放回桌上的左邊",
+  "from_arrival_until_it_was_back_s": 129.0,
+  "cm_from_their_usual_place": {
+   "bottle": 0.7,
+   "cup": 484.0
+  },
+  "collision": false,
+  "gap_m": 0.185,
+  "gap_to": "robot_pedestal",
+  "touched": [],
+  "arm_and_vehicle_moved_together_s": 0.0,
+  "took": [
+   [
+    "cup",
+    "shelf"
+   ]
+  ],
+  "orders": [
+   [
+    1,
+    "杯子 → 門口",
+    "failed",
+    "車子沒有開到門口：找不到路線，杯子已經放回桌上的右邊",
+    "13:43:05",
+    "13:43:07",
+    "",
+    "13:44:54"
+   ],
+   [
+    2,
+    "瓶子 → 包裝區",
+    "failed",
+    "等了 60 秒沒有人拿，瓶子已經放回桌上的左邊",
+    "13:43:05",
+    "13:44:55",
+    "13:46:02",
+    "13:48:11"
+   ],
+   [
+    3,
+    "杯子 → 貨架",
+    "done",
+    "有人拿走了",
+    "13:43:05",
+    "13:48:12",
+    "13:49:12",
+    "13:49:20"
+   ]
+  ],
+  "needs": [],
+  "slowest_answer_s": 0.04,
+  "ended_with": 0,
+  "minutes": 6.2
+ },
+ "blind": {
+  "passed": true,
+  "book_is_true": true,
+  "on_the_way": {
+   "arm": {
+    "s": 0.0,
+    "real_s": 0.0
+   },
+   "vehicle": {
+    "s": 1.33,
+    "real_s": 1.78
+   },
+   "vehicle_moved_cm": 47.8
+  },
+  "says": [
+   "第 1 張（瓶子 → 貨架）做到一半停了：車子沒有開到貨架：半路被叫停。車上的雷射沒有回應"
+  ],
+  "go_on_while_blind": {
+   "arm": {
+    "s": 0.0,
+    "real_s": 0.0
+   },
+   "vehicle": {
+    "s": 0.0,
+    "real_s": 0.0
+   },
+   "vehicle_moved_cm": 0.0
+  },
+  "says_again": [
+   "車上的雷射沒有回應"
+  ],
+  "collision": false,
+  "gap_m": 0.238,
+  "gap_to": "robot_pedestal",
+  "touched": [],
+  "arm_and_vehicle_moved_together_s": 0.0,
+  "took": [
+   [
+    "bottle",
+    "shelf"
+   ]
+  ],
+  "orders": [
+   [
+    1,
+    "瓶子 → 貨架",
+    "done",
+    "有人拿走了",
+    "13:49:38",
+    "13:49:40",
+    "13:51:35",
+    "13:51:41"
+   ]
+  ],
+  "needs": [],
+  "slowest_answer_s": 0.06,
+  "ended_with": 0,
+  "minutes": 2.2
+ }
+}

@@ -9,14 +9,15 @@
 import re
 from typing import NamedTuple
 
-from words import CARRY, MEASURE, NUMBER, STRUCK_OUT, THING, TOLD_NOT, URGENT, number, things_in
+from words import CARRY, MEASURE, NUMBER, STRUCK_OUT, THING, TOLD_NOT, URGENT, names_of, number, things_in, turned_round
 from robot_agent.vehicle_tools import _named
 
 # ---- what is to be done with them
 CANCEL = rf'{STRUCK_OUT}|{TOLD_NOT}|免了|算了|不算(?=數|\s*$)|拿掉|不[做送](?=了|\s*$)|\bforget\b'
-FIRST = (r'(?:先|優先)(?:做|送|處理|弄|來|辦)|先\s*把.{1,14}?(?:做|送|處理|弄|辦)|排(?:到|在)?(?:最)?前|(?:排|插|移|放|調|提)(?:到|在)?.{1,14}?(?:前面|之前)|比.{1,14}?(?:更?早|優?先)|'
+FIRST = (r'(?:先|優先)(?:做|送|處理|弄|來|辦)|先\s*把.{1,14}?(?:做|送|處理|弄|辦)|排(?:到|在)?(?:最)?前|(?:排|插|移|放|調|提)(?:到|在)?.{1,14}?(?:前面|之前)|比(?!較).{1,14}?(?:更?早|優?先)|'
          r'(?:移|放|提|調|拉|搬)到(?:最)?前|往前(?:面)?(?:排|移|挪|調|放|拉)|提前|插隊|改成先|\b(?:first|next|front|top)\b')
-AHEAD_OF = r'(?:(?:排|插|移|放|調|提)(?:到|在)?|比)(?P<anchor>.{1,14}?)(?:的?前面|之前|更?早|優?先)'       # 「排到第 2 張前面」「比第 2 張先做」
+AHEAD_OF = (r'(?:排|插|移|放|調|提)(?:到|在)?(?P<before>(?:(?!排|插|移|放|調|提|最前).){1,14}?)(?:的?前面|之前)|'           # 「排到第 2 張前面」
+            r'比(?!較)(?P<than>.{1,14}?)(?:的?前面|之前|更?早|優?先)')                                               # 「比第 2 張先做」
 AN_ORDER = r'[張號筆]|[那這]些|(?<![菜床傳名帳])單|#\s*\d|\border|\bnumber\b'
 SAME = r'也|一樣|同樣|\b(?:too|also)\b'
 POLITE = r'(?:可不可以|能不能|可否|可以|能)(.*?(?:先|插隊|取消|刪).*?)(?:嗎|呢|吧)?\s*[?？]?\s*$'          # 「第 3 張可以先做嗎」 is a wish
@@ -90,7 +91,7 @@ def people(text, orders):
     return {o.by for o in orders if o.by and o.by in text}
 
 
-def _names_some(text, orders, places):
+def says_which(text, orders, places):
     """Do these words say which orders?"""
     return bool(numbers(text)[0] or things_in(text) or _named(text, places) or people(text, orders)
                 or re.search(rf'{LAST}|倒數|{NEXT}|{OTHERS}|{ALL_OF_THEM}|後面|急|{SEVERAL}', text, re.I))
@@ -100,7 +101,7 @@ def which(words, orders, places, others=(), by=''):
     """Of these orders (the first one is done first) the ones these words mean. others: the orders the rest of the sentence is about;
     by: who says it. 「剛剛那張」 is the last one this person has given, not the one the timetable has added since"""
     if re.search(rf'{OTHERS}|以外|之外', words, re.I) or re.search(ALL, words, re.I) and re.search(SPARED[0], words, re.I):
-        spared = next((m.group(1) for p in SPARED if (m := re.search(p, words, re.I)) and _names_some(m.group(1), orders, places)), None)
+        spared = next((m.group(1) for p in SPARED if (m := re.search(p, words, re.I)) and says_which(m.group(1), orders, places)), None)
         kept = which(spared, orders, places, by=by).orders if spared else list(others)
         return Meant([o for o in orders if o not in kept], bool(spared or others))
     wanted, end = numbers(words)
@@ -118,7 +119,7 @@ def which(words, orders, places, others=(), by=''):
             return Meant(found, False)                                              # nobody has said who is speaking
     if re.search(RUNNING, words):
         return Meant([o for o in found if o.state == 'running'], True)
-    if re.search('不急|急件|急的', words):
+    if re.search(r'不急|急[件單的]|最急|[很較]急(?=\s*[那這])', words):                    # 「最後那張比較急」 says something about it, not which one
         found = [o for o in found if o.urgent != ('不急' in words)]
     several = re.search(SEVERAL, words)
     n, every = number(re.match(rf'\s*({NUMBER})', several.group(0)).group(1)) if several else 0, re.search(f'{ALL}|{THOSE}', words, re.I)
@@ -131,6 +132,8 @@ def which(words, orders, places, others=(), by=''):
     if re.search(LAST, words, re.I) and (n or not every):
         mine = [o for o in found if by and o.by == by] if re.search(JUST_NOW, words) else []
         last = sorted(mine or found, key=lambda o: o.id)[-(n or 1):]
+        if re.search('最後', words) and (at_the_end := [o for o in found[-(n or 1):] if o not in last]):          # the end of the list on the page, or the last one given?
+            return Meant([*at_the_end, *last], False)
         return Meant(last, len(last) == (n or 1) or not last)
     if re.search(NEXT, words):
         return Meant(found[:1], True)
@@ -139,7 +142,7 @@ def which(words, orders, places, others=(), by=''):
     return Meant(found, bool(every or len(found) < 2 or re.search(BEHIND, words)))
 
 
-KNOWN = (rf'{MINE}|' r'我|剛|[下點叫訂]的|單子?|訂單|張|號|筆|[那這些面]|的|得|了|掉|把|將|請|麻煩|幫[我忙]?|一下|吧|啦|囉|喔|哦|啊|呢|好|先|也|就|再|還|沒|有|要|想|可以|能|等待?|中|是|去|到|給|在|[下送做拿載帶搬運遞]|留著?|保留|不變|不動|照做?|照舊|'
+KNOWN = (rf'{MINE}|' r'我|剛|[下點叫訂]的|單子?|訂單|張|號|筆|[那這些面]|的|得|了|掉|把|將|請|麻煩|幫[我忙]?|一下|吧|啦|囉|喔|哦|啊|呢|好|先|也|就|再|還|沒|有|要|想|可以|能|等待?|中|是|去|到|往|給|在|[下送做拿載帶搬運遞]|留著?|保留|不變|不動|照做?|照舊|'
          r'後面|不?急件?|謝謝|以外|之外|除了?|只|\b(?:orders?|please|the|of|them|for|to|all|except|but|and)\b|[\s，,。.、；;！!]')
 
 
@@ -151,8 +154,8 @@ def _not_understood(words, orders, places):
 
 
 def _plain(text):
-    """「第 6 張可以先做嗎？」 as 「第 6 張先做」"""
-    return re.sub(POLITE, r'\1', text)
+    """「第 6 張可以先做嗎？」 as 「第 6 張先做」, 「取消第 3 張好了」 as 「取消第 3 張」"""
+    return re.sub(rf'((?:{CANCEL}|{FIRST}|{URGENT}|{CHANGE})[^，,。；;！!？?\n]*?)好了(?=\s*(?:[，,。；;！!\n]|$))', r'\1', re.sub(POLITE, r'\1', text), flags=re.I)
 
 
 def _kind(clause):
@@ -171,8 +174,8 @@ def _kind(clause):
 def parts(task, orders, places):
     """[[cancel | first, the words that say which orders]], one for each thing that is to be done"""
     out, before = [], ''
-    for clause in clauses(task):
-        kind, names_some = _kind(clause), _names_some(clause, orders, places)
+    for clause in clauses(turned_round(task, names_of(places))):
+        kind, names_some = _kind(clause), says_which(clause, orders, places)
         if kind:
             needs_more = not names_some or re.search(OTHERS, clause, re.I)           # 「第 2 張，取消」, 「第 2 張照做，其他取消」
             if before and (needs_more or numbers(before)[0]):
@@ -198,11 +201,12 @@ def meant(task, orders, places, by=''):
     out = []
     for kind, words in parts(task, orders, places):
         ahead = re.search(AHEAD_OF, words) if kind == 'first' else None
-        anchor = which(ahead['anchor'], orders, places, by=by).orders if ahead and _names_some(ahead['anchor'], orders, places) else []
+        other = ahead and (ahead['before'] or ahead['than'])
+        anchor = which(other, orders, places, by=by).orders if other and says_which(other, orders, places) else []
         found = which(words[:ahead.start()] if anchor else words, orders, places, [o for _, m in out for o in m.orders], by)
         if kind == 'cancel' and found.clear and len(found.orders) > 1 and not numbers(words)[0] and _not_understood(words, orders, places):
             found = Meant(found.orders, False)                   # it speaks of some of them only, in words nobody here knows
-        elif kind == 'first' and len(found.orders) > 1 and not found.clear and _names_some(words, orders, places) and not re.search(rf'一張|[那這]張|{NTH}', words):
+        elif kind == 'first' and len(found.orders) > 1 and not found.clear and says_which(words, orders, places) and not re.search(rf'一張|[那這]張|{NTH}', words):
             found = Meant(found.orders, True)                    # 「瓶子的先做」: all of them
         if anchor and found.clear and [o for o in orders if o not in found.orders][:1] != anchor[:1]:
             found = Meant(found.orders, False, f'只能排到最前面，不能排在第 {anchor[0].id} 張前面')
@@ -259,17 +263,21 @@ def replaces(correction, kinds, wanted):
 
 AGAIN = (rf'多\s*[{CARRY}來做]\s*{NUMBER}\s*[{MEASURE}張]|再\s*[{CARRY}做來跑下試]\s*[一1]\s*[次遍趟張份]|再\s*[{CARRY}來]\s*{NUMBER}\s*[{MEASURE}]|重[{CARRY}做跑來下](?!要)|重新\s*[{CARRY}做來下跑]|再一次|'
          r'\b(?:again|redo|retry|repeat)\b')
+WAS_CANCELLED = r'(?:取消|刪)[掉過了]*的(?!\s*就?是)|被(?:取消|刪)|(?:取消|刪)錯'
+AFTER_ALL = (rf'恢復|還原|[救撿]回|(?:{WAS_CANCELLED}).*(?:(?:還是?|又|都)要(?!\s*(?:取消|刪|不))|[{CARRY}做])|(?:不要|別)(?:取消|刪).*(?:還是?|又)要')          # 「剛剛取消的那張還是要」
 LONG_AGO = r'昨[天晚日]|前天|上[週周]|上個?(?:星期|禮拜|月)|今早|早上|上午|中午|下午|晚上'
 
 
 def again(task, past, places, by=''):
     """The orders (of the past ones) that are to be done once more; None when the sentence does not ask for that"""
-    m = re.search(AGAIN, task, re.I)
-    if not m or re.search(r'[嗎?？]|不用|不要|不必|別', task):
+    m, back = re.search(AGAIN, task, re.I), re.search(AFTER_ALL, task)
+    if not (m or back) or re.search(r'[嗎?？]|不用|不要(?!取消)|不必|別(?!取消)', task):
         return None
     if re.search(LONG_AGO, task):
         return []                                      # the person has to say what it was
-    if re.search(FAILED, task, re.I):
+    if back:
+        past = [o for o in past if o.state == 'cancelled']
+    elif re.search(FAILED, task, re.I):
         past = [o for o in past if o.state == 'failed']
     elif re.search(ALL_OF_THEM, task, re.I) and not numbers(task)[0]:
         past = [o for o in past if o.state in ('done', 'failed', 'cancelled')]          # not one more of each that still waits

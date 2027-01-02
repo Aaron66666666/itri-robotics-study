@@ -60,7 +60,7 @@ def with_desk(case, model, folder):
             name = model.name
 
             def chat(self, messages, tools):
-                sent_back[0] += messages[-1].role == 'user' and messages[-1].content != case['task']
+                sent_back[0] += messages[-1].role == 'user' and messages[-1].content.startswith(desk_module.LEFT_OUT)
                 return model.chat(messages, tools)
         desk = desk_module.Desk(foreman, Counted, wait=True)
 
@@ -71,7 +71,9 @@ def with_desk(case, model, folder):
                 calls.append(['refused', data['reason'][:120]])
         desk.on_event = on_event
         text = desk.hear(case['task'], by='測試')
-        new = [(o.what, o.thing, o.place, *(['urgent'] if o.urgent else [])) for o in book.orders.values() if o.id not in before]
+        for answer in case.get('then', []):          # the desk has asked something back
+            text = desk.hear(answer, by='測試')
+        new = [(o.what, o.thing, o.place, *(['urgent'] if o.urgent else [])) for o in book.orders.values() if o.id not in before and not (case.get('then') and o.state == CANCELLED)]
         cancelled = [i for i in before if book[i].state == CANCELLED]
         other = [i for i, state in before.items() if book[i].state not in (state, CANCELLED)] + (['stopped'] if foreman.cell.halted else [])
         put_first = [o.id for o in book.waiting() if o.front]
@@ -124,15 +126,16 @@ def main():
     carry.time = SimpleNamespace(monotonic=time.monotonic, sleep=lambda s: None)          # nothing real to wait for
     vehicle_tools.ARRIVAL_ERROR = 0.10                                          # the small robot
     cases, model, rows = json.loads(Path(a.file).read_text(encoding='utf-8'))['sentences'], load_model(a.model), []
+    cases = [{**c, 'named': '　'.join([c['task'], *c.get('then', [])])} for c in cases]
     for rep in range(a.repeat):
         for case in cases:
             with tempfile.TemporaryDirectory() as folder:
                 *got, calls, sent_back = (without if a.before else with_desk)(case, model, folder)
             wrong = grade(case, *got)
-            rows.append({'task': case['task'], 'rep': rep, 'pass': not wrong, 'wrong': wrong,
+            rows.append({'task': case['named'], 'rep': rep, 'pass': not wrong, 'wrong': wrong,
                          'right_at_once': not wrong and not sent_back and not any(c[0] == 'refused' for c in calls), 'sent_back': sent_back,
                          'new': got[0], 'cancelled': got[1], 'put_first': got[2], 'answer': got[4], 'calls': calls})
-            print('ok  ' if not wrong else 'FAIL', case['task'], wrong or '', '|', got[4].replace('\n', ' '), '| calls:', json.dumps(calls, ensure_ascii=False),
+            print('ok  ' if not wrong else 'FAIL', case['named'], wrong or '', '|', got[4].replace('\n', ' '), '| calls:', json.dumps(calls, ensure_ascii=False),
                   f'| sent back {sent_back}' if sent_back else '', flush=True)
     n = len(rows)
     summary = {'passed': f"{sum(r['pass'] for r in rows)}/{n}", 'right_at_once': f"{sum(r['right_at_once'] for r in rows)}/{n}",

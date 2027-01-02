@@ -39,6 +39,7 @@ class Order:
     state: str = WAITING
     why: str = ''
     started: str | None = None
+    loaded: str | None = None
     arrived: str | None = None
     ended: str | None = None
     front: int = 0              # put first by a person; the last one put first has the highest number
@@ -124,8 +125,10 @@ class Book:
             o.why = e.get('why', '')
             if event == 'started':
                 o.state, o.started = RUNNING, o.started or at
+            elif event == 'loaded':
+                o.loaded = at
             elif event == 'arrived':
-                o.arrived = at
+                o.arrived, o.loaded = at, o.loaded or at          # books from before there was a 'loaded'
             elif event in ('first', 'again'):
                 o.state, o.front = WAITING, 1 + max(x.front for x in self.orders.values())
             elif event in (ASK, DONE, FAILED, CANCELLED):
@@ -197,6 +200,9 @@ class Book:
             if any(o.state == RUNNING for o in self.orders.values()):
                 raise ValueError('一次只做一張單')
             return self._change('started', number, (WAITING,))
+
+    def loaded(self, number):
+        return self._change('loaded', number, (RUNNING,))
 
     def arrived(self, number):
         return self._change('arrived', number, (RUNNING,))

@@ -1,8 +1,10 @@
 """What a sentence says about things, places and orders. None of these sentences is in sentences_24.json or sentences_12.json"""
 import pytest
 
+from robot_agent.vehicle_tools import Place
 from site_data import Site
 import wishes
+import words
 
 PLACES = Site('cell').places
 C, B = 'cup', 'bottle'
@@ -35,6 +37,8 @@ def read(task):
     ('瓶子送到門口了嗎？', []), ('我已經把瓶子送到門口了', []), ('瓶子送到貨架了', []), ('我把杯子拿去門口了', []), ('瓶子該送到門口了', [(B, 'door')]), ('瓶子送到門口就好了', [(B, 'door')]),
     ('可以把杯子送去貨架了', [(C, 'shelf')]), ('瓶子送到門口要多久？', []), ('門口在哪裡？', []), ('瓶子不要送了', []),
     ('車子去門口', []), ('杯子拿去三樓', []),
+    ('送完杯子再送瓶子去貨架', [(B, 'shelf')]), ('等瓶子送完再送杯子去貨架', [(C, 'shelf')]), ('瓶子送完就送杯子到門口', [(C, 'door')]), ('做完這張再送一個杯子到門口', [(C, 'door')]),
+    ('先送杯子去貨架，送完再送瓶子去門口', [(C, 'shelf'), (B, 'door')]), ('杯子送門口，送完再送瓶子去貨架', [(C, 'door'), (B, 'shelf')]),
     ('瓶子去包裝區那張先做', []), ('送到門口的那一張不用了', []), ('第 3 張送到門口了嗎', []), ('把那張桌子上的杯子送到門口', [(C, 'door')]), ('再開一張單，杯子送貨架', [(C, 'shelf')]),
 ])
 def test_what_is_to_be_brought_where(task, pairs):
@@ -66,7 +70,18 @@ def test_drives_without_a_thing(task, pairs, drives):
 
 @pytest.mark.parametrize('task, steps', [
     ('瓶子先去貨架再去門口', [(B, 'shelf'), (None, 'door')]), ('先去充電站，再把杯子送到門口', [(None, 'charger'), (C, 'door')]), ('杯子送門口，車子先去充電站', [(None, 'charger'), (C, 'door')]),
-    ('瓶子送貨架，杯子先送門口，最後車子回充電站', [(C, 'door'), (B, 'shelf'), (None, 'charger')]), ('杯子不要送貨架，送門口', [(C, 'door')])])
+    ('瓶子送貨架，杯子先送門口，最後車子回充電站', [(C, 'door'), (B, 'shelf'), (None, 'charger')]),
+    ('瓶子送到貨架，送完回充電站', [(B, 'shelf'), (None, 'charger')]), ('送完就回充電站', [(None, 'charger')]), ('全部送完回充電站', [(None, 'charger')]), ('都做完以後，車子回充電站', [(None, 'charger')]),
+    ('送完杯子跟瓶子就回充電站', [(None, 'charger')]), ('杯子送完以後送瓶子到門口', [(B, 'door')]), ('杯子送到了再送瓶子去貨架', [(B, 'shelf')]), ('送完第 3 張就去門口', [(None, 'door')]), ('瓶子送到了門口', []), ('杯子不要送貨架，送門口', [(C, 'door')]),
+    ('杯子送到門口，送完回來拿瓶子去貨架', [(C, 'door'), (B, 'shelf')]), ('杯子送到門口就送瓶子去貨架', [(C, 'door'), (B, 'shelf')]),
+    ('杯子送到門口後回充電站', [(C, 'door'), (None, 'charger')]), ('杯子送到門口之後再送瓶子去貨架', [(C, 'door'), (B, 'shelf')]), ('瓶子送貨架後車子去門口', [(B, 'shelf'), (None, 'door')]),
+    ('杯子送門口之前先送瓶子去貨架', [(B, 'shelf'), (C, 'door')]), ('瓶子去貨架前，先把杯子送門口', [(C, 'door'), (B, 'shelf')]), ('杯子送到門口那邊以前先送瓶子去貨架', [(B, 'shelf'), (C, 'door')]),
+    ('瓶子送到門口那邊之後車子開回充電站', [(B, 'door'), (None, 'charger')]), ('杯子去門口那邊後回充電站', [(C, 'door'), (None, 'charger')]), ('瓶子送到門口就讓車子回充電站', [(B, 'door'), (None, 'charger')]),
+    ('門口要瓶子以前先把杯子送到貨架', [(C, 'shelf'), (B, 'door')]), ('先去充電站，再瓶子要兩個，送包裝區', [(None, 'charger'), (B, 'packing')]), ('去門口，帶一個瓶子', [(B, 'door')]),
+    ('杯子的都不用送了，然後送杯子到貨架', [(C, 'shelf')]), ('瓶子的都不用送了；送瓶子到貨架', [(B, 'shelf')]), ('杯子送門口、瓶子送貨架', [(C, 'door'), (B, 'shelf')]), ('門口要杯子、貨架要瓶子', [(C, 'door'), (B, 'shelf')]), ('杯子送貨架，先水杯、空瓶子送門口', [(C, 'door'), (B, 'door'), (C, 'shelf')]),
+    ('瓶子送到包裝區後門口要一個杯子', [(B, 'packing'), (C, 'door')]), ('瓶子送到後門', []),
+    ('瓶子送到門口就好', [(B, 'door')]), ('包裝區那邊、門口各送一個瓶子', [(B, 'packing'), (B, 'door')]), ('杯子送到門口後面', [(C, 'door')]),
+    ('杯子送門口，貨架也是', [(C, 'door'), (C, 'shelf')]), ('杯子送門口，貨架也要', [(C, 'door'), (C, 'shelf')]), ('杯子送貨架，門口也有人', [(C, 'shelf')])])
 def test_deliveries_and_drives_in_one_line(task, steps):
     assert read(task).steps == steps
 
@@ -82,13 +97,13 @@ def test_what_is_still_missing():
     assert w.missing([(C, 'door'), (B, 'packing')]) == []
 
 
-@pytest.mark.parametrize('task, things', [('把椅子和瓶子送到門口', {'椅子'}), ('把螺絲起子送到門口', {'螺絲起子'}), ('把瓶子送到門口', set()),
+@pytest.mark.parametrize('task, things', [('杯子送到門口，送完回來拿瓶子去貨架', set()), ('把椅子和瓶子送到門口', {'椅子'}), ('把螺絲起子送到門口', {'螺絲起子'}), ('把瓶子送到門口', set()),
                                           ('把東西送到門口', set()), ('把車子開到門口', set()), ('把這個瓶子跟那個杯子送到門口', set())])
 def test_things_the_arm_has_no_setting_for(task, things):
     assert read(task).unknown == things
 
 
-@pytest.mark.parametrize('task, urgent', [('瓶子急著要，送門口', True), ('立刻把瓶子送到門口', True), ('瓶子盡快送門口', True), ('ASAP: bottle to the door', True),
+@pytest.mark.parametrize('task, urgent', [('急！杯子還有空瓶子都拿到門口', True), ('有空的話送瓶子到門口', False), ('瓶子急著要，送門口', True), ('立刻把瓶子送到門口', True), ('瓶子盡快送門口', True), ('ASAP: bottle to the door', True),
                                           ('不急，瓶子有空再送門口', False), ('瓶子送門口', False), ('先送瓶子去門口，再送杯子去貨架', False), ('不用趕，慢慢送', False), ('快點，杯子送門口', True), ('杯子送門口，快一點', True), ('杯子送門口，要快', True), ('快送瓶子去貨架', True), ('把快遞拿去門口', False), ('送瓶子去貨架，五分鐘內要到', True), ('10 分鐘內把杯子送到門口', True), ('半小時內送一個瓶子到門口', True), ('兩小時內送一個瓶子到門口', False), ('不用快，瓶子送門口', False)])
 def test_urgent(task, urgent):
     assert read(task).urgent == urgent
@@ -101,7 +116,9 @@ def test_urgent(task, urgent):
     ('門口跟貨架各一個杯子', {}), ('門口跟貨架各送兩個杯子', {(C, 'door'): 2, (C, 'shelf'): 2}), ('兩個杯子送門口和貨架', {}), ('兩個杯子，一個送門口，一個送貨架', {}),
     ('瓶子拿三個去門口', {(B, 'door'): 3}), ('杯子請幫我拿兩個到貨架', {(C, 'shelf'): 2}), ('杯子送貨架，兩個', {(C, 'shelf'): 2}), ('要四個瓶子，送門口', {(B, 'door'): 4}), ('杯子*4 包裝區', {(C, 'packing'): 4}),
     ('瓶子 x 3，送去門口', {(B, 'door'): 3}), ('cups x2 to the shelf', {(C, 'shelf'): 2}), ('送兩次瓶子去門口', {(B, 'door'): 2}), ('杯子三個送門口，一個送貨架', {(C, 'door'): 3}), ('送十個瓶子到門口', {(B, 'door'): 10}),
-    ('杯子跟瓶子兩個都送門口', {}), ('兩個乾淨的杯子送門口', {(C, 'door'): 2}), ('一次送兩個杯子到門口', {(C, 'door'): 2}), ('第二個瓶子送門口', {}), ('兩個人在門口等，送一個杯子過去', {}), ('杯子送到門口，5 分鐘內', {})])
+    ('杯子跟瓶子兩個都送門口', {}), ('兩個乾淨的杯子送門口', {(C, 'door'): 2}), ('一次送兩個杯子到門口', {(C, 'door'): 2}), ('第二個瓶子送門口', {}), ('兩個人在門口等，送一個杯子過去', {}), ('杯子送到門口，5 分鐘內', {}),
+    ('送三個瓶子，兩個到門口一個到貨架', {(B, 'door'): 2}), ('杯子四個，門口兩個包裝區兩個', {(C, 'door'): 2, (C, 'packing'): 2}), ('瓶子兩個到門口三個到貨架', {(B, 'door'): 2, (B, 'shelf'): 3}),
+    ('五個杯子，三個送門口，兩個送貨架', {(C, 'door'): 3, (C, 'shelf'): 2}), ('瓶子杯子各一，送貨架', {}), ('杯子兩個門口，三個貨架', {(C, 'door'): 2, (C, 'shelf'): 3})])
 def test_how_many(task, n):
     w = read(task)
     assert {k: v for k, v in w.count.items() if k in w.allowed} == n and not w.unclear, w
@@ -109,7 +126,8 @@ def test_how_many(task, n):
 
 @pytest.mark.parametrize('task, word', [
     ('送十五個杯子到門口', '十五個'), ('門口要 20 個瓶子', '20 個'), ('一打瓶子送貨架', '一打'), ('送幾個杯子去門口', '幾個'), ('送兩三個瓶子到貨架', '兩三個'), ('一些杯子送門口', '一些'),
-    ('三個杯子送門口和貨架', '三個'), ('杯子和瓶子送貨架，要三個', '三個')])
+    ('三個杯子送門口和貨架', '三個'), ('杯子和瓶子送貨架，要三個', '三個'),
+    ('送五個瓶子，兩個到門口一個到貨架', '五個'), ('送三個瓶子，兩個到門口', '三個'), ('四個杯子，門口和貨架各一個', '四個')])
 def test_a_number_nobody_can_be_sure_about(task, word):
     """Asked back instead of guessed"""
     assert word.replace(' ', '') in read(task).unclear.replace(' ', '')
@@ -151,7 +169,8 @@ def test_no_strange_things(task, pairs):
 @pytest.mark.parametrize('task, places', [
     ('把貨架上的杯子拿到門口', {'shelf'}), ('從包裝區拿瓶子到貨架', {'packing'}), ('把杯子從門口送到包裝區', {'door'}), ('門口的瓶子拿去貨架', {'door'}), ('bring the cup from the shelf to the door', {'shelf'}),
     ('手臂桌上的杯子送到門口', set()), ('從充電站出發，把杯子送到門口', set()), ('杯子送到門口的桌上', set()), ('車子從貨架開到門口', set()), ('包裝區的瓶子用完了', set()), ('門口的人要一個杯子', set()),
-    ('送一個杯子給貨架的人', set()), ('把桌上的瓶子送到門口', set()), ('杯子送貨架，貨架的瓶子不要動', set()), ('送去門口的杯子要兩個', set()), ('去門口的瓶子改去包裝區', set()), ('到貨架的杯子改送門口', set())])
+    ('送一個杯子給貨架的人', set()), ('把桌上的瓶子送到門口', set()), ('杯子送貨架，貨架的瓶子不要動', set()), ('送去門口的杯子要兩個', set()), ('去門口的瓶子改去包裝區', set()), ('到貨架的杯子改送門口', set()),
+    ('把門口的杯子收回來', {'door'}), ('貨架上的瓶子幫我拿回來', {'shelf'}), ('把瓶子拿回來', set()), ('沒人要，拿回來放桌子右邊', set()), ('門口的客人不要了，把杯子拿回來', set())])
 def test_the_arm_only_takes_from_its_own_table(task, places):
     """Nothing can be picked up at the shelf. Bringing another one from the table is not what was asked for"""
     w = read(task)
@@ -191,7 +210,12 @@ def test_not_decided_yet(task, pairs, undecided):
     ('bring a cup to the door at 3 pm', True), ('if the shelf is empty, bring a cup', True),
     ('把瓶子送到門口', False), ('等一下再把瓶子送去門口', False), ('等瓶子送完再送杯子去貨架', False), ('中午前把杯子送到門口', False), ('九點以前送一個瓶子到貨架', False),
     ('快一點把杯子送到門口', False), ('如果可以，把杯子送到門口', False), ('可以的話瓶子送貨架', False), ('早點把杯子送到門口', False), ('早上好，把杯子送到門口', False),
-    ('第一點，把杯子送到門口', False), ('杯子送貨架，送完就停在貨架', False), ('先送杯子去貨架，送完再送瓶子去門口', False), ('把杯子送到門口，謝謝', False)])
+    ('第一點，把杯子送到門口', False), ('杯子送貨架，送完就停在貨架', False), ('先送杯子去貨架，送完再送瓶子去門口', False), ('把杯子送到門口，謝謝', False),
+    ('每次有人按鈴就送一個杯子到門口', True), ('有人來就送杯子到門口', True), ('每當瓶子用完就補一個到貨架', True), ('只要有人要就送杯子到門口', True), ('一看到有人就送瓶子到門口', True), ('他到了就送杯子到門口', True),
+    ('門開了就把瓶子送去門口', True), ('燈亮就送瓶子到貨架', True), ('我喊你就送杯子過去門口', True), ('缺杯子就送一個去貨架', True),
+    ('現在就送杯子到門口', False), ('杯子就送門口', False), ('杯子放門口就好', False), ('那就送杯子到門口', False), ('馬上就送瓶子去門口', False), ('瓶子就放貨架吧', False), ('一個就好，杯子送門口', False),
+    ('杯子送到門口就可以了', False), ('杯子送到門口就送瓶子去貨架', False), ('只要一個杯子，送門口', False), ('送完杯子就送瓶子去貨架', False),
+    ('瓶子放到貨架就回充電站', False), ('送瓶子到貨架就讓車子去充電站', False), ('車子到門口就送瓶子過去', True), ('客人到門口就送一個杯子', True)])
 def test_for_later_or_under_a_condition(task, later):
     assert bool(wishes.not_now(task)) == later, wishes.not_now(task)
 
@@ -205,7 +229,7 @@ def test_when_it_brakes(task, brake):
 
 
 @pytest.mark.parametrize('task, lines', [
-    ('兩個杯子送門口，瓶子也一樣', ['要下單：杯子 → 門口，2 個', '要下單：瓶子 → 門口']), ('車子去貨架', ['要下單：車子 → 貨架']), ('停！', ['這是喊停']), ('你好', ['和下單無關，交給模型回答']),
+    ('兩個杯子送門口，瓶子也一樣', ['要下單：杯子 → 門口，2 個', '要下單：瓶子 → 門口，2 個']), ('車子去貨架', ['要下單：車子 → 貨架']), ('停！', ['這是喊停']), ('你好', ['和下單無關，交給模型回答']),
     ('明天把瓶子送到門口', ['要等時間或條件（明天），不會下單', '要下單：瓶子 → 門口']), ('第 3 張取消', ['取消單子：第 3 張取消']),
     ('送二十個杯子到門口', ['數量不清楚（二十個），會先問，不會下單', '要下單：杯子 → 門口']), ('第 3 張取消，第 4 張先做', ['取消單子：第 3 張取消', '改順序：第 4 張先做']),
     ('第 3 張取消，改成杯子', ['改一張單：第 3 張取消，改成杯子']), ('杯子送門口，不對，是貨架', ['改口了，讀成：杯子送貨架', '要下單：杯子 → 貨架']), ('送杯子到門口還是貨架', ['要你選一個（門口還是貨架），會先問，不會下單'])])
@@ -242,7 +266,8 @@ def test_one_of_them_is_enough(task, pairs):
 
 @pytest.mark.parametrize('task, words', [
     ('把瓶子裝滿水再送到門口', '裝滿水'), ('杯子洗一洗再送去門口', '洗一洗'), ('把瓶子丟掉', '丟掉'), ('瓶子打開以後送到門口', '打開'), ('瓶子送門口然後通知我', '通知我'), ('送到了跟我說', '跟我說'),
-    ('把杯子送到門口', None), ('水杯送到門口', None), ('把洗好的杯子送到門口', None), ('把裝水的瓶子送到門口', None), ('倒數第二張取消', None), ('打開網頁看', None)])
+    ('把杯子送到門口', None), ('水杯送到門口', None), ('把洗好的杯子送到門口', None), ('把裝水的瓶子送到門口', None), ('倒數第二張取消', None), ('打開網頁看', None),
+    ('送完這張就休息', '休息'), ('大家休息一下', '休息'), ('車子先回充電站休息', None), ('瓶子送去休息室', None)])
 def test_work_that_nobody_here_can_do(task, words):
     assert wishes.other_work(task) == words
 
@@ -252,7 +277,70 @@ def test_work_that_nobody_here_can_do(task, words):
     ('5 先做，再做 3', ['3']), ('杯子送門口，數量 3', ['數量', '3']), ('杯子 3 瓶子 2 送門口', ['2']), ('bring 2 cups to the door', []), ('取消 4', []), ('杯子 x3 送門口', []), ('第 2、4、5 張取消', []),
     ('我打錯了，是第 5 張取消', []), ('下班前把杯子送到門口就好', []), ('中午以前送一個瓶子到貨架', []),
     ('麻煩幫我把杯子送到門口，謝謝你', []), ('不好意思，可以請你送兩個瓶子到貨架嗎', []), ('第 3 張取消，第 5 張先做', []), ('老闆在門口，急著要一個杯子', []), ('please bring me the cup to the door', []),
-    ('取消第 2 張，改送瓶子到包裝區', []), ('剛剛那張不要了', []), ('杯子送門口、瓶子送貨架，越快越好', [])])
+    ('取消第 2 張，改送瓶子到包裝區', []), ('剛剛那張不要了', []), ('杯子送門口、瓶子送貨架，越快越好', []),
+    ('等下客人來要用，先準備兩個杯子在門口', []), ('瓶子杯子各一，送貨架', []), ('第二張和第三張先做，其他照順序', []), ('put the bottle order first', []), ('車子先回充電站休息', []),
+    ('杯子送到門口，送完回來拿瓶子去貨架', [])])
 def test_words_nobody_has_used(task, unused):
     """What the rules do not know is shown to the person, whatever it is"""
     assert wishes.unused(task, PLACES) == unused
+
+
+# ---------- from sentences put together of parts with a known meaning (2027-01-02): the combinations that went wrong
+@pytest.mark.parametrize('task, pairs', [
+    ('杯子送貨架好了', [(C, 'shelf')]), ('那瓶子送門口好了', [(B, 'door')]), ('包裝區送水杯好了', [(C, 'packing')]), ('杯子送好了', []), ('瓶子放貨架了', []), ('瓶子送到門口了', []), ('杯子已經送到門口好了', []),
+    ('cup、瓶子送門口', [(C, 'door'), (B, 'door')]), ('瓶子、cup送貨架', [(B, 'shelf'), (C, 'shelf')]), ('杯子送door、shelf', [(C, 'door'), (C, 'shelf')]), ('cup2個送貨架', [(C, 'shelf')]),
+    ('把瓶子拿到門口，可是要先空瓶子要一個，送貨架', [(B, 'shelf'), (B, 'door')])])
+def test_combinations(task, pairs):
+    assert read(words.tidy(task, PLACES)).needed == pairs
+
+
+@pytest.mark.parametrize('task, n', [
+    ('送三個水杯到貨架，接著水杯放到包裝區', {(C, 'shelf'): 3}), ('瓶子要2個，送包裝區；空瓶子送到貨架', {(B, 'packing'): 2}), ('瓶子2個送貨架，還有包裝區要瓶子跟杯子', {(B, 'shelf'): 2}),
+    ('兩個杯子，送到門口', {(C, 'door'): 2}), ('要兩個杯子，杯子送到門口', {(C, 'door'): 2}), ('送兩個杯子到門口，貨架也一樣', {(C, 'door'): 2, (C, 'shelf'): 2}), ('送兩個杯子到門口，杯子也要送貨架，一樣兩個', {(C, 'door'): 2, (C, 'shelf'): 2}),
+    ('先拿2個瓶子去貨架，接著瓶子、那個杯子送門口', {(B, 'shelf'): 2}), ('先拿2個瓶子去貨架，瓶子要送門口', {(B, 'shelf'): 2}), ('先包裝區要杯子再拿2 個瓶子去包裝區', {(B, 'packing'): 2}), ('先去充電站，再瓶子要兩個，送包裝區', {(B, 'packing'): 2}),
+    ('杯子送貨架，水杯要2個，送包裝區', {(C, 'packing'): 2}),
+    ('空瓶子兩個送門口，杯子也是', {(B, 'door'): 2, (C, 'door'): 2}), ('杯子兩個送門口，瓶子也一樣', {(B, 'door'): 2, (C, 'door'): 2}), ('門口要兩個瓶子，杯子也要一個', {(B, 'door'): 2}), ('貨架送三個瓶子，門口也送三個', {(B, 'shelf'): 3, (B, 'door'): 3}),
+    # the same once more is one more, and the same said twice is not
+    ('杯子送門口，再送一個杯子到門口', {(C, 'door'): 2}), ('兩個杯子送門口，然後再送一個杯子到門口', {(C, 'door'): 3}), ('杯子送門口，瓶子送貨架，另外再一個杯子送門口', {(C, 'door'): 2}), ('杯子送門口，杯子送門口喔', {}), ('杯子送到門口，門口要杯子', {})])
+def test_amounts_in_several_clauses(task, n):
+    w = read(words.tidy(task, PLACES))
+    assert {k: v for k, v in w.count.items() if k in w.allowed} == n and not w.unclear, w
+
+
+def test_two_things_two_places_and_one_more():
+    """Both ended with an error; found with sentences put together by a program"""
+    w = wishes.read('杯子和瓶子送門口和貨架，再送杯子到門口', PLACES)
+    assert w.unclear == '杯子' and w.loose
+    assert wishes.read('送兩個，杯子和瓶子門口和貨架', PLACES).unclear
+
+
+@pytest.mark.parametrize('said, tidied', [
+    ('杯子送門口 瓶子送貨架', '杯子送門口，瓶子送貨架'), ('杯子送包裝區 回充電站', '杯子送包裝區，回充電站'), ('門口需要瓶子 cup要送貨架', '門口需要瓶子，cup 要送貨架'), ('瓶子送門口 車子回去充電', '瓶子送門口，車子回去充電'),
+    ('杯子送門口 瓶子也是', '杯子送門口，瓶子也是'), ('貨架送三個瓶子 門口也送三個', '貨架送三個瓶子，門口也送三個'), ('杯子送門口 貨架那裡也要', '杯子送門口，貨架那裡也要'), ('送cup到door瓶子送貨架', '送 cup 到 door，瓶子送貨架'), ('第 2 張取消 瓶子送門口', '第 2 張取消，瓶子送門口'), ('第2張取消 第3張先做', '第2張取消，第3張先做'),
+    ('杯子要兩個，送包裝區 門口也一樣', '杯子要兩個，送包裝區，門口也一樣'), ('杯子送到貨架那裡 瓶子要2個，送門口', '杯子送到貨架那裡，瓶子要2個，送門口'),
+    ('第5張先送 取消單號 3', '第5張先送，取消單號 3'), ('先做單號 2 3 號不用送了', '先做單號 2，3 號不用送了'), ('單號 6取消 單號 4先送', '單號 6取消，單號 4先送'), ('第 3 張 先送 杯子 去 門口', '第 3 張 先送，杯子 去 門口'), ('取消第 3 張然後送瓶子到門口', '取消第 3 張然後送瓶子到門口'), ('取消 第 3 張 先送 第 4 張', '取消 第 3 張，先送 第 4 張'), ('最後那張刪掉 第3張先送', '最後那張刪掉，第3張先送'), ('杯子送貨架 把4 號取消', '杯子送貨架，把4 號取消'),
+    ('先做第5張 第2到4張取消', '先做第5張，第2到4張取消'), ('第 4 張先做 5 號不用送了', '第 4 張先做，5 號不用送了'), ('早班的都不用送了 送瓶子到包裝區', '早班的都不用送了，送瓶子到包裝區'),
+    ('第三張不用送了 把杯子拿到貨架', '第三張不用送了，把杯子拿到貨架'), ('取消第四張 把單號 3排最前面', '取消第四張，把單號 3排最前面'), ('第四張換成杯子 取消第 4 張', '第四張換成杯子，取消第 4 張'),
+    ('把杯子去門口的那張取消 第2張優先', '把杯子去門口的那張取消，第2張優先'), ('所有杯子的單刪掉 送瓶子到包裝區的單取消', '所有杯子的單刪掉，送瓶子到包裝區的單取消'), ('把 第 3 張 取消 第 5 張 先做', '把 第 3 張 取消，第 5 張 先做'),
+    # spaces between words, not between clauses
+    ('取消 第 3 張 第 5 張', '取消 第 3 張 第 5 張'), ('把 第 3 張 取消', '把 第 3 張 取消'), ('取消 第 3 張 跟 第 5 張', '取消 第 3 張 跟 第 5 張'), ('第 3 張 改送 貨架', '第 3 張 改送 貨架'), ('第 3 張 第 5 張 取消', '第 3 張 第 5 張 取消'),
+    ('取消 第 3 張 謝謝', '取消 第 3 張 謝謝'), ('第 3 張 比較急 先做', '第 3 張 比較急 先做'), ('麻煩 第 3 張 先做 好嗎', '麻煩 第 3 張 先做 好嗎'),
+    ('把空瓶子拿到門口以前先cup拿去貨架', '把空瓶子拿到門口以前先 cup 拿去貨架'), ('瓶子送包裝區以前先2 個杯子送貨架', '瓶子送包裝區以前先2 個杯子送貨架'), ('杯子先送門口 瓶子送貨架', '杯子先送門口，瓶子送貨架'), ('杯子 送 門口 拿去 貨架', '杯子 送 門口 拿去 貨架'),
+    ('杯子送貨架，最後門口要2個bottle', '杯子送貨架，最後門口要2個 bottle'), ('包裝區要cup跟bottle 那個杯子送到門口', '包裝區要 cup 跟 bottle，那個杯子送到門口'), ('水杯送到貨架 空瓶子要2 個，送門口', '水杯送到貨架，空瓶子要2 個，送門口'), ('杯子送門口兩個 瓶子送貨架', '杯子送門口兩個，瓶子送貨架'),
+    ('杯子送2個到門口 門口、貨架各送一個空瓶子', '杯子送2個到門口，門口、貨架各送一個空瓶子'),
+    ('先包裝區要杯子再拿2 個瓶子去包裝區', '先包裝區要杯子再拿2 個瓶子去包裝區'), ('先去充電站再cup去門口那邊', '先去充電站再 cup 去門口那邊'), ('送 杯子 到 門口 跟 貨架，瓶子 送 包裝區', '送 杯子 到 門口 跟 貨架，瓶子 送 包裝區'),
+    ('把 杯子 送到 門口', '把 杯子 送到 門口'), ('把 杯子 送到 門口 瓶子 送到 貨架', '把 杯子 送到 門口，瓶子 送到 貨架'), ('送 杯子 到 門口 跟 貨架', '送 杯子 到 門口 跟 貨架'), ('杯子 瓶子 送 門口', '杯子 瓶子 送 門口'), ('送到 門口 兩個 杯子', '送到 門口 兩個 杯子'),
+    ('杯子送門口 謝謝', '杯子送門口 謝謝'), ('送 2 個 杯子 到 門口', '送 2 個 杯子 到 門口'), ('第 2 張 改送 貨架', '第 2 張 改送 貨架'), ('take the cup to the door and the bottle to the shelf', 'take the cup to the door and the bottle to the shelf')])
+def test_a_space_instead_of_a_comma(said, tidied):
+    """「杯子送門口 瓶子送貨架」: many people type it like that"""
+    assert words.tidy(said, PLACES) == tidied
+
+
+# ---------- before any rule reads it
+@pytest.mark.parametrize('said, tidied', [
+    ('送cup到door', '送 cup 到 door'), ('第2張cancel', '第2張 cancel'), ('bottle送貨架ok', 'bottle 送貨架ok'), ('ok了，繼續', 'ok了，繼續'), ('送 cup 到 door', '送 cup 到 door'),
+    ('送cup到VIP室', '送 cup 到VIP室'), ('送杯子到A區', '送杯子到A區'), ('送杯子到3F', '送杯子到3F'),
+    ('麻烦把两个瓶子送到货架，谢谢', '麻煩把兩個瓶子送到貨架，謝謝'), ('第2张单别送了', '第2張單別送了'), ('放在茶几上', '放在茶几上'), ('杯子送到包裝區', '杯子送到包裝區')])
+def test_tidy(said, tidied):
+    """「VIP室」 is on the list of this site, and must still be found there"""
+    assert words.tidy(said, (*PLACES, Place('vip', ('VIP室',), ('vip room',), 0.0, 0.0))) == tidied

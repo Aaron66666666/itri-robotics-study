@@ -7,6 +7,7 @@ import pytest
 from book import ASK, CANCELLED, DONE, FAILED, WAITING
 from carry import Trouble
 import foreman as foreman_module
+from robot_agent.arm_tools import AREAS
 from robot_agent.vehicle_tools import BLOCKED_ON_THE_WAY
 
 
@@ -353,16 +354,109 @@ def test_go_on_says_at_once_why_it_cannot(shop):
 
 
 def test_something_fell_off_on_the_way(shop):
+    """carry.py feels it within about a second, and stops the vehicle there"""
     drive = shop.cell.vehicle.drive
 
     def bumpy(place):
         if place.id == 'shelf':
             shop.things['bottle'] = ('floor', (9, 9))
+            return False, 'stopped'
         return drive(place)
     shop.cell.vehicle.drive = bumpy
     shop.order(('bottle', 'shelf'), ('cup', 'door'))
     shop.work()
     assert shop.states() == [ASK, WAITING] and '瓶子' in shop.book[1].why and not shop.taken
+
+
+def test_something_fell_off_and_meanwhile_a_new_one_stands_on_the_table(shop):
+    """The bottle on the table says nothing about the one that lies on the floor somewhere on the way"""
+    drive = shop.cell.vehicle.drive
+
+    def bumpy(place):
+        if place.id == 'shelf':
+            shop.things['bottle'] = ('table', AREAS['left'][0])
+            return False, 'stopped'
+        return drive(place)
+    shop.cell.vehicle.drive = bumpy
+    shop.order(('bottle', 'shelf'), ('cup', 'door'))
+    shop.work()
+    assert shop.states() == [ASK, WAITING] and '掉在地上' in shop.book[1].why
+
+
+@pytest.fixture
+def turning(shop):
+    """turning(then): the vehicle is at the shelf, but still turns to its final direction, when then() happens"""
+    def turning(then):
+        drive = shop.cell.vehicle.drive
+
+        def almost_there(place):
+            if place.id != 'shelf':
+                return drive(place)
+            shop.cell.vehicle.drive = drive
+            shop.cell.vehicle.x, shop.cell.vehicle.y = shop.cell.vehicle.places['shelf'].x + 0.1, shop.cell.vehicle.places['shelf'].y
+            then()
+            return False, 'stopped'
+        shop.cell.vehicle.drive = almost_there
+    return turning
+
+
+def test_taken_while_the_vehicle_still_turns(shop, turning):
+    """Found in Gazebo on 2027-01-02: it was written down as 「沒有做成：杯子不在車上了，車子在半路停下來」, although the person had it"""
+    turning(lambda: shop.take('shelf'))
+    shop.order(('bottle', 'shelf'), ('cup', 'door'))
+    shop.work()
+    assert shop.states() == [DONE, DONE] and shop.taken == [('bottle', 'shelf'), ('cup', 'door')] and shop.book[1].arrived
+
+
+def test_taken_in_the_last_second_of_the_drive(shop):
+    """Too late for the vehicle to stop: it arrives without the bottle. Had it gone earlier, the vehicle would stand somewhere on the way"""
+    drive = shop.cell.vehicle.drive
+
+    def drives(place):
+        answer = drive(place)
+        shop.take(place.id)
+        return answer
+    shop.cell.vehicle.drive = drives
+    shop.order(('bottle', 'shelf'), ('cup', 'door'))
+    shop.work()
+    assert shop.states() == [DONE, DONE] and shop.taken == [('bottle', 'shelf'), ('cup', 'door')]
+
+
+def test_taken_in_the_moment_when_it_gives_up_waiting(shop):
+    """Looking at the machines takes some seconds, and somebody may come just then"""
+    shop.nobody_at = {'shelf'}
+    look = shop.foreman.problem
+    shop.foreman.problem = lambda: (shop.take('shelf'), look())[1]
+    shop.order(('bottle', 'shelf'), ('cup', 'door'))
+    shop.work()
+    assert shop.states() == [DONE, DONE] and shop.taken == [('bottle', 'shelf'), ('cup', 'door')]
+
+
+@pytest.mark.parametrize('program', ['goes on', 'begins again'])
+def test_taken_after_a_stop_while_it_still_turned(shop, turning, program):
+    """Whoever took it during the break must not get a second one"""
+    turning(lambda: shop.foreman.stop(by='林'))
+    shop.order(('bottle', 'shelf'), ('cup', 'door'))
+    shop.work()
+    assert shop.states() == [ASK, WAITING] and not shop.taken
+    shop.take('shelf')
+    if program == 'begins again':
+        shop.book.close()
+        shop.cell.cargo = None
+        shop.open()
+    shop.foreman.go_on(by='林')
+    shop.work()
+    assert shop.states() == [DONE, DONE] and shop.taken == [('bottle', 'shelf'), ('cup', 'door')]
+
+
+def test_not_taken_after_a_stop_while_it_still_turned(shop, turning):
+    """It is brought to its place first, and then it waits there"""
+    turning(lambda: shop.foreman.stop(by='林'))
+    shop.order(('bottle', 'shelf'))
+    shop.work()
+    shop.foreman.go_on(by='林')
+    shop.work()
+    assert shop.states() == [DONE] and shop.taken == [('bottle', 'shelf')] and shop.cell.vehicle.trips == ['arm', 'shelf']
 
 
 def test_what_is_not_there_is_not_fetched(shop):

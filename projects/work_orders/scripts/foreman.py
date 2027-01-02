@@ -125,14 +125,18 @@ class Foreman:
         return True
 
     def _deliver(self, o):
-        if o.arrived and self._stands_at(o.place):          # the line was stopped while the thing waited here for somebody
+        if o.loaded and self._stands_at(o.place):           # the line was stopped here
             if not self.cell.feels_cargo():
                 return self._taken(o)                       # who came during the break must not get a second one
             self.cell.cargo = o.thing
-            return self._wait_for_a_person(o)
+            if o.arrived:
+                return self._wait_for_a_person(o)
         if not self._has_on_tray(o.thing):
             self._wait_for_stock(o)
-        self.cell.deliver(o.thing, o.place)
+            self.cell.load(o.thing)
+        if not o.loaded:
+            self.book.loaded(o.id)
+        self.cell.drive(o.place)
         self.book.arrived(o.id)
         self._wait_for_a_person(o)
 
@@ -210,11 +214,14 @@ class Foreman:
         self._taken(o)
 
     def _stands_at(self, place):
+        """Near enough for somebody there to take it, also while the vehicle still turns"""
         p, (x, y, _) = self.cell.vehicle.places[place], self.cell.vehicle.pose()
-        return self._distance((x, y), (p.x, p.y)) < 0.25
+        return self._distance((x, y), (p.x, p.y)) < 0.5
 
     def _taken(self, o):
         self.cell.cargo = None
+        if not o.arrived:
+            self.book.arrived(o.id)
         self.book.done(o.id, '有人拿走了')
         self.say(f'[工頭] {self.name(o)}做完了，東西有人拿走了')
         time.sleep(2.0)                      # the hands must be away before the vehicle drives off
@@ -230,7 +237,9 @@ class Foreman:
         try:
             if self.cell.feels_cargo():
                 why += '，{}已經放回{}'.format(*self._bring_back())
-            elif o.thing and not was_never_there and o.thing not in self.cell.see('table'):
+            elif o.loaded and self._stands_at(o.place):
+                return self._taken(o)        # quicker than the vehicle, which still turned, or just when nobody was expected any more
+            elif o.thing and not was_never_there and (o.loaded or o.thing not in self.cell.see('table')):
                 return self._ask(o, f'{why}。{self.cell.zh(o.thing)}不在車上，也不在桌上，可能掉在地上')
         except Trouble as e:
             return self._ask(o, '有人喊停' if self.cell.halted else f'{why}。東西也放不回桌上：{e}')

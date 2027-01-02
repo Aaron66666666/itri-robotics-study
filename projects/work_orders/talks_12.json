@@ -1,0 +1,17 @@
+{
+ "about": "Two sentences each: the desk asks something back, and the person answers in a few words. Written on 2027-01-02 before the program could do that; used while it was written. The first open order is being done",
+ "sentences": [
+  {"task": "取消瓶子的單", "then": ["第 2 張"], "open": [["deliver", "cup", "shelf"], ["deliver", "bottle", "door"], ["deliver", "cup", "packing"], ["deliver", "bottle", "packing"]], "cancel": [2]},
+  {"task": "瓶子那張先做", "then": ["4"], "open": [["deliver", "cup", "shelf"], ["deliver", "bottle", "door"], ["deliver", "cup", "packing"], ["deliver", "bottle", "packing"]], "first": 4},
+  {"task": "杯子送門口還是貨架", "then": ["門口"], "orders": [["deliver", "cup", "door"]]},
+  {"task": "送幾個瓶子到門口", "then": ["兩個"], "orders": [["deliver", "bottle", "door"], ["deliver", "bottle", "door"]]},
+  {"task": "我要一個杯子", "then": ["包裝區"], "orders": [["deliver", "cup", "packing"]]},
+  {"task": "把東西送到貨架", "then": ["瓶子"], "orders": [["deliver", "bottle", "shelf"]]},
+  {"task": "取消瓶子的單", "then": ["都取消"], "open": [["deliver", "cup", "shelf"], ["deliver", "bottle", "door"], ["deliver", "cup", "packing"], ["deliver", "bottle", "packing"]], "cancel": [2, 4]},
+  {"task": "把單子改送貨架", "then": ["第 3 張"], "open": [["deliver", "cup", "shelf"], ["deliver", "bottle", "door"], ["deliver", "cup", "packing"], ["deliver", "bottle", "packing"]], "orders": [["deliver", "cup", "shelf"]], "cancel": [3]},
+  {"task": "送杯子還是瓶子到包裝區", "then": ["瓶子好了"], "orders": [["deliver", "bottle", "packing"]]},
+  {"task": "取消兩張", "then": ["第 2 張跟第 3 張"], "open": [["deliver", "cup", "shelf"], ["deliver", "bottle", "door"], ["deliver", "cup", "packing"], ["deliver", "bottle", "packing"]], "cancel": [2, 3]},
+  {"task": "取消瓶子的單", "then": ["門口的那張"], "open": [["deliver", "cup", "shelf"], ["deliver", "bottle", "door"], ["deliver", "cup", "packing"], ["deliver", "bottle", "packing"]], "cancel": [2]},
+  {"task": "取消瓶子的單", "then": ["杯子送貨架"], "open": [["deliver", "cup", "shelf"], ["deliver", "bottle", "door"], ["deliver", "cup", "packing"], ["deliver", "bottle", "packing"]], "orders": [["deliver", "cup", "shelf"]]}
+ ]
+}

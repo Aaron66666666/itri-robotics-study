@@ -21,7 +21,7 @@ from typing import NamedTuple
 REPO = Path(__file__).resolve().parents[3]
 sys.path[:0] = [str(REPO / 'projects/arm_vehicle/scripts'), str(REPO / 'ai-agent')]
 import mentions  # noqa: E402
-from words import CARRY, MEASURE, NUMBER, STRUCK_OUT, THING, U, URGENT, number, things_in  # noqa: E402
+from words import CARRY, MEASURE, NUMBER, STRUCK_OUT, THING, U, URGENT, names_of, number, things_in, tidy, turned_round  # noqa: E402
 from arm_numbers import ARM  # noqa: E402
 from carry_tools import already  # noqa: E402
 from robot_agent.arm_tools import OBJECTS  # noqa: E402
@@ -40,28 +40,33 @@ FROM_THERE = r'(?:上|裡面?|那邊|這邊|那裡|這裡|旁邊)?的\s*(?:[^，
 RUN_OUT = r'(?:沒有?|沒剩)(?!人)[^，。]{0,8}了$|用[完光]|[拿喝]光|不夠|不足|快沒|空了|\b(?:out of|ran out|no more)\b'          # 「貨架沒有瓶子了」
 EVERYTHING = r'(?:東西|物品)\s*(?:都|全部|通通|統統|全)|(?:全部|所有)的?\s*(?:東西|物品)|兩[種樣](?:東西)?'
 THIS_FIRST = r'先(?!生|前|不|別)'          # 「瓶子送貨架，杯子先送門口」: the cup comes first
-IN_ORDER = r'先(?!生|前)|再(?!一|兩|\d)|然後|接著|之後|最後|晚點|\b(?:first|then|after)\b'
-DONE = r'^(?!.*(?:該|可以|要|能|就好|就行)).*了$'            # 「瓶子送到門口了」 tells what has happened, 「瓶子該送到門口了」 does not
+DONE = rf'^(?!.*(?:該|可以|要|能|就好|就行)).*(?<!好)了$|(?:[{CARRY}做弄]|已.*)好了$|[{CARRY}]到了'          # 「瓶子送到門口了」, not 「瓶子該送到門口了」 or 「瓶子送門口好了」
+ONE_MORE = r'再|然後|接著|另外|還要|多|又|\bthen\b'          # 「杯子送門口，再送一個杯子到門口」 makes two, 「杯子送門口，門口要杯子」 one
+FETCH = rf'[{CARRY}收搬取]\s*回'                       # 「把門口的杯子收回來」
+WHAT = rf'(?:{THING}(?:\s*[和跟與及、]\s*{THING})*|[那這]一?[張個些]|第\s*{NUMBER}\s*[張號]|全部)'
+WHEN_DONE = (rf'(?:等到?)?(?:{WHAT})?\s*(?:都|先|全部)?\s*(?:[{CARRY}做弄]完了?|[{CARRY}]到了)\s*(?:{WHAT})?\s*(?:之後|以後|後)?\s*(?:回[來去])?\s*[，,]?\s*'
+             rf'(?:就|再|才|然後)?\s*(?=[{CARRY}回去到]|車)')          # 「送完杯子再送瓶子去門口」, 「送完就回充電站」: says when, not what
 OF_IT = r'^(?:上面|上|裡面|裡|那邊|這邊|那裡)?的(?!.{0,2}[人話])'          # 「貨架上的瓶子」: where it is, not where it goes
 # ---- a name behind 到, 去 ... that is on no list, and words that only look like one
-AN_OLD_ONE = rf'[那這](?:一|{NUMBER})?[張筆單](?!桌|椅|床)|第\s*{NUMBER}\s*[張號單筆]|的單|{STRUCK_OUT}'          # 「瓶子去包裝區那張」 speaks about an order that exists
+AN_OLD_ONE = rf'[那這](?:一|{NUMBER})?[張筆單](?!桌|椅|床)|第\s*{NUMBER}\s*[張號單筆]|的單|的\s*都\s*(?:不|別|取消|刪|撤)|{STRUCK_OUT}'          # 「瓶子去包裝區那張」 speaks about an order that exists
 GOAL = r'(?:送到|送去|拿到|拿去|載到|載去|帶到|帶去|搬到|搬去|放到|去到|到|去|給|往)\s*([^，。；;！!？?、\s到去給往的了](?:[^，。；;！!？?、到去給往的了]{0,8}[^，。；;！!？?、\s到去給往的了])?)$'
 NOT_A_PLACE = r'哪|過[去來]|回[去來]|來|這[裡邊]|那[裡邊]|[他她你我它]們?|一下|一趟|吧|好|謝謝|麻煩|[那這]?一?[台輛]?車[子上]?|車上|桌|人'
 EN_GOAL = r'\bto (?:the |a )?([a-z][a-z ]{2,20})$'
 ITSELF = r'車|[帶載](?:我|他|她|你|人|客|路|大家)'           # the vehicle is what goes: 「車子送去充電站」
 COUNTED = r'(?:這|那|哪|幾|各|每|[一兩二三四五六七八九十]|\d)+\s*[個些樣件台臺張箱包盒支袋份組罐條本輛碗盤雙杯瓶把塊片捲批]?'
-FILLER = (r'不過|但是?|可是|隨便|隨意|任意|任何|(?:慢慢|小心|輕輕|好好|穩穩|安全|仔細|平穩)(?:一點|點|的|地)?|桌[子]?上|[改換](?:成|為)?|其他|其餘|剩下|別的|再來?|然後|接著|接下來|最後|之後|以後|完|也|都|一起|一樣|同樣|先|後|請|幫忙?|麻煩|順便|另外|還有|還要|要|想|可以|能|該|應該|就|把|將|[我你他她它]們?|'
+FILLER = (rf'[{CARRY}做弄]完|回[來去]|' r'不過|但是?|可是|隨便|隨意|任意|任何|(?:慢慢|小心|輕輕|好好|穩穩|安全|仔細|平穩)(?:一點|點|的|地)?|桌[子]?上|[改換](?:成|為)?|其他|其餘|剩下|別的|再來?|然後|接著|接下來|最後|之後|以後|完|也|都|一起|一樣|同樣|先|後|請|幫忙?|麻煩|順便|另外|還有|還要|要|想|可以|能|該|應該|就|把|將|[我你他她它]們?|'
           r'這|那|些|個|東西|貨(?!架)|全部|所有|馬上|立刻|立即|趕快|趕緊|[盡儘]快|快?一?點|一下|等|待會兒?|有空|時候?|的|了|好|現在|剛剛|今天|急件?|過[去來]|直接|繼續|不|\s')
 IN_TIME = rf'(?:在)?(?:{NUMBER}|半)\s*[個點]?半?(?:分鐘?|小時|鐘頭|點鐘?)?\s*[之以]?[內前]|(?:[上下]班|中午|傍晚|晚上|天黑)\s*[之以]?前'          # 「五分鐘內」: now is in time
-IN_NO_HURRY = r'不急|不用急|別急|不趕|不用趕|慢慢|有空|\b(?:no hurry|no rush)\b'
+IN_NO_HURRY = r'不急|不用急|別急|不趕|不用趕|慢慢|有空(?!瓶|杯)|\b(?:no hurry|no rush)\b'
 
 
 # ---- for later, or only if: the desk writes an order down now or not at all
 CLOCK = r'(?:\d{1,2}|(?<![第快早晚慢多少大小有差])[一二兩三四五六七八九十]{1,3})\s*點(?![心點])|\d{1,2}[:：]\d{2}'
-LATER = (rf'[明後]天|明[早晚]|今晚|改天|每[天日週周]|每個?(?:星期|禮拜|小時|月|早上|晚上)|(?:星期|禮拜|[週周])[一二三四五六日天]|(?:早上|上午|中午|下午|傍晚|晚上)(?![好茶])|{CLOCK}|'
+LATER = (rf'[明後]天|明[早晚]|今晚|改天|每[天日週周次當逢]|每個?(?:星期|禮拜|小時|月|早上|晚上)|(?:星期|禮拜|[週周])[一二三四五六日天]|(?:早上|上午|中午|下午|傍晚|晚上)(?![好茶])|{CLOCK}|'
          r'(?:\d{1,3}|[一二兩三四五六七八九十半]{1,3})\s*個?\s*(?:分鐘?|小時|鐘頭)(?:之|以)?後|[上下]班|'
          r'\btomorrow\b|\btonight\b|\bevery (?:day|morning|evening|hour|week)\b|\bat \d{1,2}\b|\bin \d+ (?:min|hour)\w*')
-ONLY_IF = (r'(?:如果|假如|要是|萬一)(?!可以|方便|有空|能|行)|(?<!可以)(?<!方便)(?<!有空)(?<!行)的話|(?:空|用完|沒|光|拿走)了?就|'
+ONLY_IF = (r'(?:如果|假如|要是|萬一)(?!可以|方便|有空|能|行)|(?<!可以)(?<!方便)(?<!有空)(?<!行)的話|(?:空|用完|沒|光|拿走)了?就|(?:只要|一旦)[^，。]{1,12}就(?!好|行|可以|是|對)|'
+           rf'(?:按|喊|叫|(?<![過回拿])來|走|滿|響|亮|(?:門|燈|機器|電源?)開|出現|看到|需要|缺|少|不夠|有人|(?<![{CARRY}開])到)[^，。]{{0,3}}就(?!好|行|可以|是|對)|'          # 「有人按鈴就送」
            r'(?<!等)等(?!一下|等|會|待|下)(?!.{0,8}[送做拿載弄]完).{1,12}?再|\b(?:if|when|once) (?:the|it|there|he|she|they|some)\w*')
 
 class Wish(NamedTuple):
@@ -125,21 +130,35 @@ def _unknown_things(clause, any_name):
 
 
 def read(task, places):
-    any_name = '|'.join(sorted((re.escape(n) for p in places for n in (*p.zh, *p.en)), key=len, reverse=True))
-    text = re.sub(rf'((?:{any_name})|{THING})\s*、\s*(?=(?:{any_name})|{THING})', r'\1和', task, flags=re.I)        # a list, not two clauses
+    any_name = names_of(places)
+    spot = rf'(?:{any_name})(?:[那這][邊裡])?'
+    text = re.sub(rf'({spot})\s*、\s*(?={spot})|({THING})\s*、\s*(?=[^，。；、\s{CARRY}到去給往先再也要]{{0,4}}{THING})', r'\1\2 和 ', task, flags=re.I)          # a list. 「杯子送門口、瓶子送貨架」 is two clauses
     text = re.sub(r'再(?=想|看看|考慮)', '想想', text)                             # 再 would be taken for 「and then」
+    text = re.sub(WHEN_DONE, '然後', text)
+    text = turned_round(text, any_name)                                       # 「送門口之前先送…」
+    text = re.sub(rf'({spot})\s*(?:就(?=[{CARRY}回去開讓把車幫]|{THING}|{spot})|(?:之後|以後|後(?!面|方|門(?!口)))\s*[就再]?)', r'\1，', text, flags=re.I)      # 「送到門口就送…」, 「送到門口後回充電站」
+    text = re.sub(rf'((?:{any_name})\s*{AMOUNT})\s*(?=(?:{any_name})\s*{AMOUNT})|({any_name})\s*(?={AMOUNT}\s*(?:[到去往給]|[{CARRY}]|{any_name}))',
+                  lambda m: f'{m.group(1) or m.group(2)}，', text, flags=re.I)                                 # 「門口兩個貨架一個」, 「兩個到門口一個到貨架」
     go_name = vehicle_tools.GO_NAME.format(names=any_name)
-    parts = [c for c in re.split(CLAUSE, text, flags=re.I) if c and c.strip()]
+    parts, word = [], ''                                                # [(a clause, what stands between it and the one before: 「，再」)]
+    for i, piece in enumerate(re.split(f'({CLAUSE})', text, flags=re.I)):
+        if i % 2 or not piece.strip():
+            word += piece
+        else:
+            parts.append((piece, word))
+            word = ''
     steps, allowed, loose, count = [], set(), [], {}
     unknown, nowhere, avoided, ruled_out, wanted, strangers, nothing_for, taken_from = set(), set(), set(), set(), set(), set(), set(), set()
     before, waiting, last, alone = [], [], [], []        # the last things; things without a place so far; the last places; places without a thing
     said, newest, came_first, unclear = {}, [], 0, ''                   # {thing: how many of it, in words}; the pairs of the last clause that had some
+    spent, first_open = set(), False                                    # things that have a place already; 「先要一個瓶子」, and the place is still to come
+    in_all, shared = {}, set()                                          # 「三個瓶子，兩個到門口一個到貨架」: three in all; what was said about parts of them
     by_id = {p.id: p for p in places}
 
-    def how_many(pair, words, goals=1):
-        """Write down how many go there. Without 「各」 two cups for two places are one for each"""
+    def how_many(pair, words, goals=1, there=0):
+        """Write down how many go there, besides those of an earlier clause. Without 「各」 two cups for two places are one for each"""
         nonlocal unclear
-        n = _value(words) if words else 1
+        n = there + (_value(words) if words else 1)
         if n > MOST or 1 < goals < n:
             unclear = unclear or words
         elif n > 1 and goals == 1:
@@ -148,9 +167,13 @@ def read(task, places):
     def add(things, goals):
         nonlocal newest
         pairs = [(t, g) for t in things for g in goals]
-        allowed.update(pairs)
         for t, g in pairs:
-            how_many((t, g), each or own.get(t) or number_alone or said.get(t), 1 if each else len(goals))
+            there = count.get((t, g), 1) if (t, g) in allowed and re.search(ONE_MORE, word + clause, re.I) else 0
+            how_many((t, g), each or own.get(t) or number_alone or said.get(t) or like, 1 if each else len(goals), there)
+            if t in in_all and (each or number_alone):
+                shared.add((t, g))
+        allowed.update(pairs)
+        spent.update(things)
         newest = pairs
         if len(things) > 1 and len(goals) > 1:
             loose.extend([[(t, g) for g in goals] for t in things] + [[(t, g) for t in things] for g in goals])
@@ -160,14 +183,17 @@ def read(task, places):
     def in_line(pairs):
         nonlocal came_first
         pairs = [p for p in pairs if p not in steps]
-        if re.search(THIS_FIRST, clause):
+        if first:
             steps[came_first:came_first] = pairs
             came_first += len(pairs)
         else:
             steps.extend(pairs)
     undecided = False
-    for clause in parts:
+    for clause, word in parts:
         things, goals = things_in(clause), _goals(clause, places)
+        like = said.get(before[-1]) if before and re.search(SAME, clause, re.I) else None                  # 「兩個杯子送門口，瓶子也一樣」
+        first = bool(re.search(THIS_FIRST, clause)) or first_open and not things
+        first_open = first and not goals
         if re.search(AN_OLD_ONE, clause, re.I):
             continue
         if things and not goals and re.search(r'^\s*除了?', clause) and re.search(mentions.OTHERS, task):          # 「除了杯子，其他都送門口」
@@ -197,7 +223,7 @@ def read(task, places):
             things = list(OBJECTS)
         elif not things and goals and re.search(rf'{mentions.OTHERS}', clause) and (but := re.search(rf'除了?\s*({THING})', task)):
             things = [t for t in OBJECTS if t not in things_in(but.group(1))]                  # 「除了杯子，其他都送門口」
-        if goals and things and not empty:
+        if things and not empty and (goals or re.search(FETCH, clause)):
             taken_from |= _stands_at(clause, places) - set(goals)
         own, each, number_alone = _amounts(clause, things)
         if number_alone and len(things) > 1:                   # 「杯子和瓶子送兩個到門口」: two of which?
@@ -207,7 +233,11 @@ def read(task, places):
         others = _unknown_things(clause, any_name) if (goals or strange) and not everything else set()
         unknown |= others
         wanted.update(things)
-        said.update({t: w for t in things if (w := each or own.get(t) or number_alone)})
+        for t in things:
+            if t in spent and not re.search('一樣|同樣', clause):              # 「三個杯子送門口，杯子送貨架」: one
+                said.pop(t, None)
+            if w := each or own.get(t) or number_alone:
+                said[t] = w
         if strange and (things or not before):
             nowhere.add(strange)
             strangers.update(things)
@@ -222,9 +252,10 @@ def read(task, places):
                 last, alone = alone or last, []
             else:
                 waiting = [*waiting, *things]
+                in_all.update({t: own[t] for t in things if t in own and _value(own[t]) > 1})
             before = things
         elif goals:
-            carries = re.search(f'[{CARRY}]', clause) and not re.search(ITSELF, clause)
+            carries = (re.search(f'[{CARRY}]', clause) or before and (number_alone or re.search('也(?![有在沒不])|一樣|同樣', clause))) and not re.search(ITSELF, clause)
             if (waiting or before and carries) and not others:
                 add(waiting or before, goals)
                 waiting, last = [], goals
@@ -232,7 +263,7 @@ def read(task, places):
                 alone = [] if others else goals
                 nothing_for.update(goals)
             else:
-                alone = goals
+                alone = [g for g in goals if '充電' not in by_id[g].zh[0]]          # 「去門口，帶一個瓶子」 is for the door, 「先去充電站，瓶子…」 not for the charger
                 if re.search(GO, clause, re.I) or re.search(go_name, clause, re.I):
                     in_line([(None, g) for g in goals])
         elif each or number_alone:                             # 「瓶子送貨架，要三個」, 「要瓶子，兩個，送貨架」
@@ -246,6 +277,10 @@ def read(task, places):
                 said.update({t: words for t in waiting})
             else:
                 how_many((None, None), words)                  # 「再送兩個」
+    for t, words in in_all.items():
+        parts_of_it = [p for p in shared if p[0] == t]
+        if parts_of_it and sum(count.get(p, 1) for p in parts_of_it) != _value(words):
+            unclear = unclear or words
     needed, drives = [p for p in steps if p[0]], [g for t, g in steps if not t]
     if taken_from:
         needed, allowed, loose, wanted = [], set(), [], set()
@@ -255,7 +290,7 @@ def read(task, places):
     for t in wanted - goal_of:
         how_many((t, None), said.get(t))
     if loose and count:
-        unclear = unclear or next(iter(said.values()))
+        unclear = unclear or next(iter(said.values()), '') or next((OBJECTS[t][2][0] for t, _ in count if t), '幾個')          # 「…，再送杯子到門口」
     needed = [] if either else [p for p in needed if p[0] not in ruled_out]
     drives = [g for g in drives if g not in avoided and g not in used]
     return Wish(needed, {p for p in allowed if p[0] not in ruled_out}, [either] if either else loose,
@@ -299,7 +334,8 @@ def _value(words):
 def not_now(task):
     """The word that says so, or None. 「九點以前」 is no such word: now is before"""
     for m in re.finditer(f'{LATER}|{ONLY_IF}', task, re.I):
-        if not re.match(r'\s*半?\s*[之以]?前', task[m.end():]):
+        by_us = '到' in m.group(0) and m.group(0)[-1] == '就' and re.search(f'[{CARRY}放][^，。,;；]*$', task[:m.start() + 1])          # 「瓶子送到貨架就回充電站」
+        if not re.match(r'\s*半?\s*[之以]?前', task[m.end():]) and not by_us:
             return m.group(0)
     return None
 
@@ -345,17 +381,17 @@ def open_choice(task, places):
     return None
 
 
-OTHER_WORK = (rf'(?:[裝倒加]滿?[水茶油]|[裝倒加]滿|倒掉|加熱|洗[一了]?洗|洗乾淨|清洗|洗(?:一下)?{THING}|擦[一了]?擦|擦乾淨|丟掉|打開(?!網頁)|蓋上|關(?:門|燈|上)|開燈|'
+OTHER_WORK = (rf'(?:休息(?![站區室間])|[裝倒加]滿?[水茶油]|[裝倒加]滿|倒掉|加熱|洗[一了]?洗|洗乾淨|清洗|洗(?:一下)?{THING}|擦[一了]?擦|擦乾淨|丟掉|打開(?!網頁)|蓋上|關(?:門|燈|上)|開燈|'
               rf'(?:通知|告訴|提醒)(?:我們?|他|她|大家)|叫(?:我們?|他|她)(?![{CARRY}去到])|跟(?:我們?|他|她)(?:說|講))(?!好?的|過的)')
 
 
 def other_work(task):
     """Words for work that neither arm nor vehicle can do, or None: 「裝滿水」"""
     m = re.search(OTHER_WORK, task)
-    return m and m.group(0)
+    return None if m and m.group(0) == '休息' and '充電' in task else m and m.group(0)
 
 
-EVERYDAY = (r'不好意思|拜託|麻煩|請問?|[多感]謝|謝啦|哈囉|你好|[早午晚]安|好嗎|可以|方便|有空|等等|有人|人家|老闆|客人|先生|小姐|同事|主管|經理|朋友|大家|自己|[這那]裡|[這那]邊|[這那]裏|現在|今天|目前|順便|另外|還有|'
+EVERYDAY = (r'準備|休息|[照按依]順序|依序|各\s*[一1]|\b(?:first|next|front|top)\b|不好意思|拜託|麻煩|請問?|[多感]謝|謝啦|哈囉|你好|[早午晚]安|好嗎|可以|方便|有空|等等|有人|人家|老闆|客人|先生|小姐|同事|主管|經理|朋友|大家|自己|[這那]裡|[這那]邊|[這那]裏|現在|今天|目前|順便|另外|還有|'
             r'等我(?:通知|電話|說)|那麼|這樣|樣子|什麼|沒有|沒關係|沒事|就好|就行|好了|越快越好|盡量|直接|繼續|一直|一下|一點|一起放?|一樣|也是|都是|桌上|上面|上車|車上|放到|拿去|拿來|過去|過來|回來|回去|需要|想要|要求|幫忙?|記得|知道|'
             r'急著|正在|已經|應該|其實|但是|可是|不過|因為|所以|如果|的話|時候|之後|以後|之前|以前|然後|接著|最後|首先|接下來|完成|結束|補貨?|缺貨?|用完|沒了|不夠|東西|物品|[自小]走車|車子?|叫車?|讓|跑|和|跟|與|及|比較|最前|最快|[說講打寫按]錯了?|處理|分別|特別|變成|地方|旁邊|附近|倒數|開去|開到|開回|前往|停在|待在|喝水|口渴|'
             r'\b(?:please|can|could|would|will|you|your|bring|take|carry|deliver|put|send|get|give|drive|come|move|need|want|have|the|and|then|from|with|for|into|onto|over|there|here|this|that|these|those|it|its|them|'
@@ -364,7 +400,7 @@ EVERYDAY = (r'不好意思|拜託|麻煩|請問?|[多感]謝|謝啦|哈囉|你�
 
 def unused(task, places):
     """Words that neither the rules nor everyday language explain. Whatever they say, the person reads that it was not done"""
-    names = '|'.join(sorted((re.escape(n) for p in places for n in (*p.zh, *p.en)), key=len, reverse=True))
+    names = names_of(places)
     for m in reversed(mentions.sequences(task)):
         task = task[:m.start()] + ' ' * len(m.group(0)) + task[m.end():]
     known = '|'.join((names, IN_TIME, mentions.ALONE, rf'{NUMBER}\s*(?={THING})', THING, EVERYDAY, TIMES, AMOUNT, mentions.SEVERAL, mentions.NTH, URGENT, mentions.CANCEL, mentions.LAST, mentions.NEXT, mentions.RUNNING, mentions.OTHERS, mentions.ALL,
@@ -386,6 +422,7 @@ def brake(task, places):
 
 def explain(task, places):
     """How the program reads a sentence, for people: one line for everything it finds"""
+    task = tidy(task, places)
     left = settled(task, places)
     if left is None or (choice := open_choice(task, places)):
         return ['前後不一樣，會先問，不會下單' if left is None else f'要你選一個（{choice}），會先問，不會下單']
