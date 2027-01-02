@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Keeps the foreman running, and stops the machines when he is not.
 
-  watch.py COMMAND ...        (scripts/work.sh starts it with work.py)
+  watch.py [OPTIONS OF THE FOREMAN]        (scripts/work.sh)
 
 When the foreman's program dies, two things would go on without anybody watching: Nav2 drives the vehicle to its goal, and the
 program that moves the arm finishes its move. So this one, which is small and does nothing else, notices it (the program has
@@ -17,10 +17,13 @@ import sys
 import time
 from pathlib import Path
 
+from screen import LEAVE, Screen, no_ctrl_z
+
 SILENCE = 5.0           # s without a sign of life: it hangs
 START = 180.0           # s it may take until the first one: navigation and cameras have to be ready
 MOST = 5                # starts within ten minutes, then a person has to look
 CANNOT_START = 2        # its exit code when it has said itself why it cannot work
+NEW_SCENE = 3           # and when the simulation has been opened again: he has to be, too
 PR_SET_CHILD_SUBREAPER = 36
 
 
@@ -69,16 +72,19 @@ class Watcher:
             time.sleep(0.01)                 # the pipe is closed already, the program is just ending
         if code is None and time.monotonic() - self.heard < (self.silence if self.beating else self.start):
             return
-        why = f'沒有回應超過 {self.silence if self.beating else self.start:.0f} 秒' if code is None else f'當掉了（{self._name(code)}）'
+        why = f'程式沒有回應超過 {self.silence if self.beating else self.start:.0f} 秒' if code is None else f'程式當掉了（{self._name(code)}）'
+        after = f'{why}，重新打開了'
+        if code == NEW_SCENE:
+            why, after = '模擬重新打開過', '模擬重新打開過，請先看一下車子和東西的位置'
         self._clear(brakes=code != CANNOT_START)            # he has not moved anything, but another foreman may be at work
         if code in (0, CANNOT_START):
             self.over, self.code = True, code
         elif len(self.starts) >= self.most:
             self.over, self.code = True, 1
-            self.say(f'[看守] 工頭程式{why}，已經重開 {len(self.starts) - 1} 次還是不行。機器都停住了，請找人看。')
+            self.say(f'[看守] {why}，已經重開 {len(self.starts) - 1} 次還是不行。機器都停住了，請找人看。')
         else:
-            self.say(f'[看守] 工頭程式{why}，機器已停住，重新打開中…')
-            self._begin(why)
+            self.say(f'[看守] {why}，機器已停住，重新打開工頭…')
+            self._begin(after)
 
     @staticmethod
     def _name(code):
@@ -135,14 +141,14 @@ def children(parent):
 class Brakes:
     """Stops both machines without the foreman: everything it needs is connected from the beginning"""
 
-    def __init__(self):
+    def __init__(self, say):
         from action_msgs.srv import CancelGoal
         from geometry_msgs.msg import Twist
         import rclpy
         from rclpy.signals import SignalHandlerOptions
         from std_msgs.msg import String
         rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
-        self.rclpy, self.node = rclpy, rclpy.create_node('watcher')
+        self.rclpy, self.node, self.say = rclpy, rclpy.create_node('watcher'), say
         self.cancel = self.node.create_client(CancelGoal, '/navigate_to_pose/_action/cancel_goal')
         self.speed = self.node.create_publisher(Twist, '/model/vehicle_blue/cmd_vel', 10)
         self.moveit = self.node.create_publisher(String, '/trajectory_execution_event', 10)
@@ -157,18 +163,27 @@ class Brakes:
             self.moveit.publish(self.stop)
             self.rclpy.spin_once(self.node, timeout_sec=0.05)
         if asked is None or not asked.done():
-            print('[看守] 導航沒有回應「取消」', flush=True)
+            self.say('[看守] 導航沒有回應「取消」')
+
+
+def foreman(options):
+    """How he is started. His program is not named on the watcher's own command line: whoever kills it by name would kill both, and nobody would be left"""
+    return [sys.executable, str(Path(__file__).resolve().with_name('work.py')), *options]
 
 
 def main():
-    watcher = Watcher(sys.argv[1:], Brakes(), say=lambda s: print(s, flush=True))
+    screen = Screen()
+    no_ctrl_z()
+    watcher = Watcher(foreman(sys.argv[1:]), Brakes(screen), say=screen)
     ended = []
-    for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):          # a handler, not "ignore": the child would inherit that
+    for s in LEAVE:                          # a handler, not "ignore": the child would inherit that
         signal.signal(s, lambda *_: ended.append(True))
     while not watcher.over:
         watcher.look()
         if ended:
             watcher.end()
+    if not screen.last():
+        os._exit(watcher.code)               # the terminal is held up, and Python would wait for it for ever
     return watcher.code
 
 

@@ -13,6 +13,8 @@ the people are played by people.py, and what is true comes from Gazebo. Criteria
   blind    the vehicle's laser falls silent on the way
   missed   somebody pushes the cup aside when the arm comes for it: the gripper closes on nothing, and he has to try again
   alone    the watcher is killed on the way: nobody would stop the machines any more if the foreman died as well
+  leaving  in a real terminal, with real keys: Ctrl+C while the arm moves and while the vehicle drives, the window closed, q; and the two
+           keys one presses by accident, Ctrl+S and Ctrl+Z, after which everything has to go on
   hour     forty orders, drawn at random: about an hour in which nobody helps
 Times until everything stands still are given twice: s by the clock of the simulation, real_s by the one on the wall (the simulation
 is slower, so that is the larger one, and the one that is compared with the criteria).
@@ -40,6 +42,7 @@ sys.path[:0] = [str(HERE / 'scripts'), str(HERE.parent / 'arm_vehicle/scripts')]
 from arm_numbers import READY  # noqa: E402
 from people import People  # noqa: E402
 from scene import Scene, clear_the_way, put, wall  # noqa: E402
+from terminal import Window, alive, everything_below  # noqa: E402
 import measure  # noqa: E402
 from site_data import Site  # noqa: E402
 from robot_agent.arm_tools import AREAS  # noqa: E402
@@ -75,8 +78,8 @@ class Trial:
             self.joints.append((m.header.stamp.sec + m.header.stamp.nanosec / 1e9, [now[j] for j in READY]))
 
     # ---------- the foreman's program ----------
-    def begin(self, name, *more, model=False, rules=None, again=False):
-        """again: the same book once more, and everything stays where it is"""
+    def begin(self, name, *more, model=False, rules=None, again=False, window=False):
+        """again: the same book once more, and everything stays where it is. window: in a terminal of its own"""
         if not again:
             for thing, area in USUAL.items():
                 put(thing, *AREAS[area][0], yaw=TURNED[thing])
@@ -86,7 +89,7 @@ class Trial:
         command = [str(HERE / 'scripts/work.sh'), '--records', str(self.records), '--name', '測試', '--port', str(PORT), '--rules', str(rules_file),
                    *([] if model else ['--no-model']), *more]
         self.log = open(self.folder / f'{name}.log', 'a')
-        self.process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=self.log, stderr=subprocess.STDOUT, start_new_session=True)
+        self.process = Window(command, self.log) if window else subprocess.Popen(command, stdin=subprocess.PIPE, stdout=self.log, stderr=subprocess.STDOUT, start_new_session=True)
         self.until(lambda s: s, 120, 'the foreman is there')
         if model:
             self.until(lambda s: '語言模型還在準備' not in self.ask('/say', {'text': '還有幾張單？'})['answer'], 120, 'the model is there')
@@ -105,10 +108,10 @@ class Trial:
         """The process id of work.py itself"""
         return next(iter(children(self.process.pid)), (None,))[0]
 
-    def ask(self, path, body=None, raw=False):
+    def ask(self, path, body=None, raw=False, seconds=60):
         r = urllib.request.Request(f'http://localhost:{PORT}{path}', data=json.dumps({'by': '測試', **body}).encode() if body is not None else None,
                                    headers={'Content-Type': 'application/json'})
-        data = urllib.request.urlopen(r, timeout=60).read()
+        data = urllib.request.urlopen(r, timeout=seconds).read()
         return data.decode('utf-8-sig') if raw else json.loads(data)
 
     def type(self, text):
@@ -474,6 +477,75 @@ class Trial:
         return self.result(out['vehicle']['real_s'] <= 3.0 and says and refused and ended and asks and [o['state'] for o in s['orders']] == ['done'], on_the_way=out,
                            says=says, go_on_refused=refused, opened_again=asks)
 
+    def leaving(self):
+        self.begin('leaving', window=True)
+        self.order(('bottle', 'shelf'), ('cup', 'door'), ('bottle', 'packing'), ('cup', 'shelf'))
+        out, keys = {}, {}
+
+        def leave(how):
+            """Everything has to stand still and to be gone; who opens it again is asked, and nothing moves before"""
+            programs = everything_below(self.process.pid)
+            r, a = self.still(how), time.monotonic()
+            while any(map(alive, programs)) and time.monotonic() < a + 40:
+                time.sleep(0.05)
+            r['all_gone'] = not any(map(alive, programs))
+            r['after_s'] = round(time.monotonic() - a + WATCH, 1) if time.monotonic() - a > 0.1 else f'less than {WATCH:.0f}'
+            self.process.close()
+            self.log.close()
+            self.begin('leaving', again=True, window=True)
+            moved, s = self.still(lambda: None), self.state()
+            r['says'] = [n['text'] for n in s['needs']]
+            r['waits_for_a_person'] = not moved['arm']['s'] and not moved['vehicle']['s'] and bool(s['needs']) and s['paused'] is not None
+            return r
+
+        def goes_on(letter, place):
+            """He still answers, still drives, and still stops"""
+            self.process.ctrl(letter)
+            time.sleep(1.0)
+            v, a = self.scene.now['vehicle_blue'], time.monotonic()
+            time.sleep(2.0)
+            w = self.scene.now['vehicle_blue']
+            r = {'drove_on_m': round(math.dist((v['x'], v['y']), (w['x'], w['y'])), 2)}
+            with ThreadPoolExecutor(1) as one:
+                asked = one.submit(self.still, lambda: None)
+                try:
+                    self.ask('/do', {'do': 'stop'}, seconds=5)
+                    r['stop_heard_after_s'] = round(time.monotonic() - a - 2.0, 2)
+                except OSError:
+                    r['stop_heard_after_s'] = None
+                moved = asked.result()
+            r['stood_still_real_s'] = max(moved[m]['real_s'] for m in ('arm', 'vehicle'))
+            r['good'] = r['stop_heard_after_s'] is not None and r['stood_still_real_s'] <= 1.0
+            self.process.ctrl('q')                           # the screen shows again what was said meanwhile
+            if Path(f'/proc/{self.process.pid}/stat').read_text().rsplit(')', 1)[1].split()[0] == 'T':
+                self.process.write(b'fg\n')                  # the shell wakes them up
+                time.sleep(2.0)
+            return r
+
+        self.until(self.holding('bottle'), 200, 'the arm holds the bottle')
+        out['ctrl_c_arm'] = leave(lambda: self.process.ctrl('c'))
+        out['ctrl_c_arm']['first_a_look'] = self.free_the_arm('bottle')
+        self.ask('/do', {'do': 'go_on'})
+        self.until(self.on_its_way('door'), 400, 'the second one is on its way')
+        out['ctrl_c_driving'] = leave(lambda: self.process.ctrl('c'))
+        self.ask('/do', {'do': 'go_on'})
+        self.until(self.on_its_way('door', 0.5), 60, 'it drives on')
+        out['window_closed'] = leave(self.process.close)
+        self.ask('/do', {'do': 'go_on'})
+        self.until(self.on_its_way('packing'), 400, 'the third one is on its way')
+        out['q'] = leave(lambda: self.type('q'))
+        self.ask('/do', {'do': 'go_on'})
+        self.until(self.on_its_way('shelf'), 400, 'the fourth one is on its way')
+        for letter, name in (('s', 'ctrl_s'), ('z', 'ctrl_z')):
+            keys[name] = goes_on(letter, 'shelf')
+            if self.state()['paused']:
+                self.ask('/do', {'do': 'go_on'})
+            drives = self.on_its_way('shelf', 0.4)
+            self.until(lambda s, drives=drives: drives(s) or s and s['orders'][3]['arrived'], 60, 'it drives on')
+        s = self.until(self.all_done, 300, 'all are done')
+        slowest = max(out[k][m]['real_s'] for k in out for m in ('arm', 'vehicle'))
+        good = slowest <= 3.0 and all(r['all_gone'] and r['waits_for_a_person'] for r in out.values()) and out['ctrl_c_arm']['first_a_look'] and all(k['good'] for k in keys.values())
+        return self.result(good and [o['state'] for o in s['orders']] == ['done'] * 4, slowest_stop_real_s=slowest, **out, **keys)
 
     def hour(self):
         self.begin('hour')

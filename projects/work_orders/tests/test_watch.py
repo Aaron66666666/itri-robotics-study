@@ -1,5 +1,6 @@
 """The watcher with a small program in the place of the foreman; no ROS"""
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -10,7 +11,8 @@ import pytest
 
 HERE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HERE / 'scripts'))
-from watch import Watcher  # noqa: E402
+from terminal import alive  # noqa: E402
+from watch import Watcher, foreman  # noqa: E402
 
 # Beats like the foreman, and has started a program in a session of its own, like the one that moves the arm
 FAKE = '''
@@ -49,12 +51,6 @@ class Run:
             assert time.monotonic() < end, 'it did not happen'
             self.watcher.look(0.05)
 
-
-def alive(pid):
-    try:
-        return Path(f'/proc/{pid}/stat').read_text().rsplit(')', 1)[1].split()[0] != 'Z'
-    except FileNotFoundError:
-        return False
 
 
 @pytest.fixture
@@ -96,6 +92,13 @@ def test_could_not_start(run):
     assert len(r.runs()) == 1 and r.watcher.code == 2 and not r.stops
 
 
+def test_the_simulation_has_been_opened_again(run):
+    """He ends himself then, because all he knows belongs to the old one. Nobody has to close and open him by hand"""
+    r = run('ends3')
+    r.until(lambda: len(r.runs()) == 2)
+    assert r.stops and '模擬重新打開過' in r.runs()[1][2] and '當掉' not in r.runs()[1][2]
+
+
 def test_it_does_not_start_again_for_ever(run):
     r = run('dies', most=3)
     r.until(lambda: r.watcher.over, 10)
@@ -133,3 +136,11 @@ def test_the_foreman_notices_when_the_watcher_is_gone(tmp_path):
     while not mark.exists() and time.monotonic() < end:
         time.sleep(0.02)
     assert mark.exists()
+
+
+def test_who_kills_the_foreman_by_name_does_not_kill_the_watcher():
+    """pkill -f looks at whole command lines, and docs/foreman_guide.md has such a line to try. Once it ended both, and nobody was left to stop the machines"""
+    name = re.compile('[w]ork_orders/scripts/work.py')
+    started = (HERE / 'scripts/work.sh').read_text(encoding='utf-8').splitlines()[-1]
+    assert started.startswith('exec') and 'watch.py' in started and 'work.py' not in started
+    assert name.search(' '.join(foreman(['--name', '林']))) and foreman(['--name', '林'])[2:] == ['--name', '林']

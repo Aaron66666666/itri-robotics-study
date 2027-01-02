@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from site_data import Site
-from where import ANGLES, Picture, Where
+from where import ANGLES, Picture, Where, opened_again
 
 SITE = Site('cell')
 PICTURE = Picture(SITE)
@@ -98,3 +98,17 @@ def test_blind_while_it_drives(where):
     where.now += 1.5
     where.look_after_it()
     assert where.stopped
+
+
+def test_the_clock_of_a_simulation_that_was_opened_again():
+    """It starts at zero. With what was learned from the old one he believed for ever that the vehicle stood at the shelf (2027-01-02)"""
+    from rclpy.clock import ClockType, ROSClock
+    from rclpy.time import Time
+    clock, out = ROSClock(), []
+    clock._set_ros_time_is_active(True)
+    keep = opened_again(clock, lambda: out.append(clock.now().nanoseconds / 1e9))
+    for seconds in (100.0, 100.05, 99.9, 160.0):                       # goes on, is a moment out of order, or has been held up
+        clock.set_ros_time_override(Time(seconds=seconds, clock_type=ClockType.ROS_TIME))
+    assert not out and keep
+    clock.set_ros_time_override(Time(seconds=0.05, clock_type=ClockType.ROS_TIME))
+    assert out == [0.05]

@@ -76,6 +76,15 @@ class Picture:
         return bool(good >= GOOD and bad <= BAD * (good + bad)), float(good), float(bad)
 
 
+def opened_again(clock, what):
+    """what() is called when the simulation has been closed and opened again: its clock starts at zero then, and everything that was learned
+    from the old one is wrong, first of all where the vehicle stands. Keep what this returns"""
+    from rclpy.clock import JumpThreshold
+    from rclpy.duration import Duration
+    return clock.create_jump_callback(JumpThreshold(min_forward=None, min_backward=Duration(seconds=-1), on_clock_change=False),
+                                      post_callback=lambda jump: what())
+
+
 class Where:
     """The same with the real laser and the real position"""
 

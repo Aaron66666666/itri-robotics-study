@@ -8,10 +8,10 @@ import getpass
 import json
 import os
 import re
-import signal
 import socket
 import subprocess
 import sys
+import threading
 import time
 from functools import partial
 from pathlib import Path
@@ -23,10 +23,11 @@ from carry import Cell  # noqa: E402
 from desk import Desk  # noqa: E402
 from foreman import PATIENCE, Foreman  # noqa: E402
 from picture import map_picture  # noqa: E402
+from screen import Screen, leave_once  # noqa: E402
 from server import Server  # noqa: E402
 from triggers import Triggers  # noqa: E402
-from watch import CANNOT_START, Beat  # noqa: E402
-from where import Where  # noqa: E402
+from watch import CANNOT_START, NEW_SCENE, Beat  # noqa: E402
+from where import Where, opened_again  # noqa: E402
 from rclpy.clock import Clock, ClockType  # noqa: E402
 
 
@@ -34,8 +35,9 @@ class Alive:
     """The sign of life for the watcher. It comes from the two threads that carry all messages of the machines: when one of them
     hangs, the signs stop. By the steady clock, because the simulation's may stand still"""
 
-    def __init__(self, nodes, beat, alone):
+    def __init__(self, nodes, beat, alone, clock):
         self.ticked, self.beat, self.alone = dict.fromkeys(nodes, 0.0), beat, alone
+        self.scene = opened_again(clock, lambda: os._exit(NEW_SCENE))         # the book loses nothing: every line is on the disk already
         self.timers = [n.create_timer(0.5, partial(self.tick, n), clock=Clock(clock_type=ClockType.STEADY_TIME)) for n in nodes]
 
     def tick(self, node):
@@ -64,6 +66,19 @@ def address_for_windows():
         return ()
 
 
+def keyboard(desk, name):
+    """Until somebody leaves. Without a keyboard, or when its window is gone, he works on: the page is still there"""
+    try:
+        for line in sys.stdin:
+            if line.strip().lower() in ('q', 'quit', 'exit', '離開'):
+                return
+            desk.type(line, name)
+    except OSError:
+        pass
+    while True:
+        time.sleep(3600)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('--name', default=getpass.getuser(), help='who types here; it is written down with every order')
@@ -76,50 +91,53 @@ def main():
     p.add_argument('--scan', default='/vehicle_blue/scan', help="the topic of the vehicle's laser")
     a = p.parse_args()
 
+    screen = Screen()
+
     def say(text):
-        print(time.strftime('%H:%M:%S ') + text, flush=True)
-    signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))         # closing the window = Ctrl+C
-    signal.signal(signal.SIGHUP, signal.getsignal(signal.SIGTERM))
+        screen(time.strftime('%H:%M:%S ') + text)
+
+    def cannot(why):
+        screen(f'不能開始：{why}')
+        screen.last()
+        return CANNOT_START
+    leave_once()
+    hint = threading.Timer(25.0, say, ['[工頭] 還在等。如果忘了開模擬，請在另一個終端機執行 projects/work_orders/scripts/start.sh'])
+    hint.daemon = True
     try:
         book = Book(a.records)
         say('[工頭] 等手臂、車子和相機準備好…')
+        hint.start()
         cell = Cell(say)
         where = Where(cell, a.scan).ready()
     except RuntimeError as e:
-        print('不能開始：' + re.sub('projects/factory_scene/', 'projects/work_orders/', str(e)), file=sys.stderr, flush=True)
-        return CANNOT_START
+        return cannot(re.sub('projects/factory_scene/', 'projects/work_orders/', str(e)))
+    finally:
+        hint.cancel()
     foreman = Foreman(book, cell, say, a.patience, where)
     try:
         triggers = Triggers(foreman, json.loads(Path(a.rules).read_text(encoding='utf-8')))
     except (OSError, ValueError) as e:
-        print(f'不能開始：{a.rules}：{e}', file=sys.stderr, flush=True)
         cell.close()
-        return CANNOT_START
-    after = os.environ.get('AFTER')
-    if after and not book.paused:
-        book.pause(f'程式{after}，重新打開了')
-    alive = Alive((cell.node, cell.vehicle.node), Beat(), foreman.alone)
+        if isinstance(e, json.JSONDecodeError):
+            e = f'第 {e.lineno} 行第 {e.colno} 個字附近寫錯了，常見的是少了逗號或引號'
+        return cannot(f'{a.rules}：{e}')
+    if os.environ.get('AFTER') and not book.paused:
+        book.pause(os.environ['AFTER'])
+    alive = Alive((cell.node, cell.vehicle.node), Beat(), foreman.alone, cell.vehicle.node.get_clock())
     desk = Desk(foreman, None if a.no_model else partial(get_model, a.model), say)
     png, size = map_picture(cell.site)
     try:
         server = Server(foreman, desk, a.port, triggers, {'/map.png': png, 'map': {'url': '/map.png', **size}}, address_for_windows()).begin()
     except RuntimeError as e:
-        print(f'不能開始：{e}', file=sys.stderr, flush=True)
         cell.close()
-        return CANNOT_START
+        return cannot(e)
     foreman.begin()
     triggers.begin()
     say(f'[工頭] 準備好了。網頁：{server.urls[-1]}　這裡也可以直接打字，離開請打 q')
     if book.paused:
-        say(f'[需要人] {foreman.needs()[0]["text"]}。確認之後按「繼續」，單子會接著做')
+        say(f'[需要人] {foreman.needs()[0]["text"].rstrip("。")}。確認之後按「繼續」，單子會接著做')
     try:
-        for line in sys.stdin:
-            if line.strip().lower() in ('q', 'quit', 'exit', '離開'):
-                break
-            desk.type(line, a.name)
-        else:                                   # started without a keyboard
-            while True:
-                time.sleep(3600)
+        keyboard(desk, a.name)
     except KeyboardInterrupt:
         pass
     finally:
@@ -129,10 +147,13 @@ def main():
         server.end()
         cell.close()
         book.close()
+        screen.last()
     return 0
 
 
 if __name__ == '__main__':
-    code = main()
-    sys.stdout.flush()
+    try:
+        code = main()
+    except KeyboardInterrupt:            # Ctrl+C while he was still getting ready
+        code = 0
     os._exit(code)           # threads that still wait for a camera or a browser would keep the program alive
