@@ -46,7 +46,7 @@ OF_IT = r'^(?:上面|上|裡面|裡|那邊|這邊|那裡)?的(?!.{0,2}[人話])'
 # ---- a name behind 到, 去 ... that is on no list, and words that only look like one
 AN_OLD_ONE = rf'[那這](?:一|{NUMBER})?[張筆單](?!桌|椅|床)|第\s*{NUMBER}\s*[張號單筆]|的單|{STRUCK_OUT}'          # 「瓶子去包裝區那張」 speaks about an order that exists
 GOAL = r'(?:送到|送去|拿到|拿去|載到|載去|帶到|帶去|搬到|搬去|放到|去到|到|去|給|往)\s*([^，。；;！!？?、\s到去給往的了](?:[^，。；;！!？?、到去給往的了]{0,8}[^，。；;！!？?、\s到去給往的了])?)$'
-NOT_A_PLACE = r'過[去來]|回[去來]|來|這[裡邊]|那[裡邊]|[他她你我它]們?|一下|一趟|吧|好|謝謝|麻煩|[那這]?一?[台輛]?車[子上]?|車上|桌|人'
+NOT_A_PLACE = r'哪|過[去來]|回[去來]|來|這[裡邊]|那[裡邊]|[他她你我它]們?|一下|一趟|吧|好|謝謝|麻煩|[那這]?一?[台輛]?車[子上]?|車上|桌|人'
 EN_GOAL = r'\bto (?:the |a )?([a-z][a-z ]{2,20})$'
 ITSELF = r'車|[帶載](?:我|他|她|你|人|客|路|大家)'           # the vehicle is what goes: 「車子送去充電站」
 COUNTED = r'(?:這|那|哪|幾|各|每|[一兩二三四五六七八九十]|\d)+\s*[個些樣件台臺張箱包盒支袋份組罐條本輛碗盤雙杯瓶把塊片捲批]?'
@@ -80,6 +80,7 @@ class Wish(NamedTuple):
     unclear: str          # the words that leave open how many, or that want too many: 「幾個」
     taken_from: set       # places where the thing stands that is wanted: there is no arm
     either: bool          # 「杯子或瓶子」: one of them, not both
+    steps: list           # needed and drives in one line, as they are to be done: [(thing or None, place id)]
 
     def missing(self, ordered):
         """What was asked for and is not among the ordered (thing, place) yet"""
@@ -96,8 +97,14 @@ def _goals(text, places):
 def _stands_at(text, places):
     """Places where a thing is to be picked up: the shelf in 「把貨架上的杯子拿到門口」 and 「從貨架拿杯子到門口」"""
     return {pid for start, end, pid in _named(text, places) if pid != ARM and (
-        re.match(rf'{FROM_THERE}{THING}', text[end:], re.I) or re.search(r'從\s*$', text[:start]) and not re.match(r'.{0,2}(?:出發|開|出來)', text[end:])
+        re.match(rf'{FROM_THERE}{THING}', text[end:], re.I) and not re.search(r'[去到往給]\s*$', text[:start]) or re.search(r'從\s*$', text[:start]) and not re.match(r'.{0,2}(?:出發|開|出來)', text[end:])
         or re.search(rf'{THING}.*\bfrom (?:the )?$', text[:start], re.I))}
+
+
+def _ruled_out(clause):
+    """「杯子不要送」, 「杯子先放著」. But 「拿到門口放著」 only says how it ends"""
+    clause = re.sub(IN_NO_HURRY, '', clause, flags=re.I)
+    return re.search(NOT, re.sub('[放留]著', '', clause) if re.search(f'[{CARRY}]', clause) else clause, re.I)
 
 
 def _stranger(clause):
@@ -123,7 +130,7 @@ def read(task, places):
     text = re.sub(r'再(?=想|看看|考慮)', '想想', text)                             # 再 would be taken for 「and then」
     go_name = vehicle_tools.GO_NAME.format(names=any_name)
     parts = [c for c in re.split(CLAUSE, text, flags=re.I) if c and c.strip()]
-    needed, allowed, loose, drives, count = [], set(), [], [], {}
+    steps, allowed, loose, count = [], set(), [], {}
     unknown, nowhere, avoided, ruled_out, wanted, strangers, nothing_for, taken_from = set(), set(), set(), set(), set(), set(), set(), set()
     before, waiting, last, alone = [], [], [], []        # the last things; things without a place so far; the last places; places without a thing
     said, newest, came_first, unclear = {}, [], 0, ''                   # {thing: how many of it, in words}; the pairs of the last clause that had some
@@ -139,7 +146,7 @@ def read(task, places):
             count[pair] = n
 
     def add(things, goals):
-        nonlocal newest, came_first
+        nonlocal newest
         pairs = [(t, g) for t in things for g in goals]
         allowed.update(pairs)
         for t, g in pairs:
@@ -148,12 +155,16 @@ def read(task, places):
         if len(things) > 1 and len(goals) > 1:
             loose.extend([[(t, g) for g in goals] for t in things] + [[(t, g) for t in things] for g in goals])
             return
-        pairs = [p for p in pairs if p not in needed]
+        in_line(pairs)
+
+    def in_line(pairs):
+        nonlocal came_first
+        pairs = [p for p in pairs if p not in steps]
         if re.search(THIS_FIRST, clause):
-            needed[came_first:came_first] = pairs
+            steps[came_first:came_first] = pairs
             came_first += len(pairs)
         else:
-            needed.extend(pairs)
+            steps.extend(pairs)
     undecided = False
     for clause in parts:
         things, goals = things_in(clause), _goals(clause, places)
@@ -174,7 +185,7 @@ def read(task, places):
         goals = empty or goals
         if not empty and (goals and re.search(DONE, clause.strip()) or any(already(clause, by_id[g]) for g in goals)):
             continue
-        if re.search(NOT, re.sub(IN_NO_HURRY, '', clause, flags=re.I), re.I) and not empty:
+        if _ruled_out(clause) and not empty:
             if goals:
                 avoided.update(goals)
                 before = waiting = things or waiting           # 「杯子不要送貨架，送門口」
@@ -222,7 +233,8 @@ def read(task, places):
                 nothing_for.update(goals)
             else:
                 alone = goals
-                drives += [g for g in goals if g not in drives] if re.search(GO, clause, re.I) or re.search(go_name, clause, re.I) else []
+                if re.search(GO, clause, re.I) or re.search(go_name, clause, re.I):
+                    in_line([(None, g) for g in goals])
         elif each or number_alone:                             # 「瓶子送貨架，要三個」, 「要瓶子，兩個，送貨架」
             words = each or number_alone
             if newest and not waiting:
@@ -234,6 +246,7 @@ def read(task, places):
                 said.update({t: words for t in waiting})
             else:
                 how_many((None, None), words)                  # 「再送兩個」
+    needed, drives = [p for p in steps if p[0]], [g for t, g in steps if not t]
     if taken_from:
         needed, allowed, loose, wanted = [], set(), [], set()
     either = one_is_enough(task, places) and [p for p in dict.fromkeys([*needed, *(p for group in loose for p in group)]) if p[0] not in ruled_out]
@@ -243,10 +256,12 @@ def read(task, places):
         how_many((t, None), said.get(t))
     if loose and count:
         unclear = unclear or next(iter(said.values()))
-    return Wish([] if either else [p for p in needed if p[0] not in ruled_out], {p for p in allowed if p[0] not in ruled_out}, [either] if either else loose,
+    needed = [] if either else [p for p in needed if p[0] not in ruled_out]
+    drives = [g for g in drives if g not in avoided and g not in used]
+    return Wish(needed, {p for p in allowed if p[0] not in ruled_out}, [either] if either else loose,
                 unknown, nowhere, count, bool(re.search(URGENT, task, re.I)) and not re.search(IN_NO_HURRY, task, re.I), avoided,
-                [g for g in drives if g not in avoided and g not in used], wanted - goal_of - strangers - ruled_out,
-                nothing_for - used, undecided, unclear, taken_from, bool(either))
+                drives, wanted - goal_of - strangers - ruled_out,
+                nothing_for - used, undecided, unclear, taken_from, bool(either), [(t, g) for t, g in steps if ((t, g) in needed if t else g in drives)])
 
 
 # ---- how many
@@ -331,7 +346,7 @@ def open_choice(task, places):
 
 
 OTHER_WORK = (rf'(?:[裝倒加]滿?[水茶油]|[裝倒加]滿|倒掉|加熱|洗[一了]?洗|洗乾淨|清洗|洗(?:一下)?{THING}|擦[一了]?擦|擦乾淨|丟掉|打開(?!網頁)|蓋上|關(?:門|燈|上)|開燈|'
-              r'(?:通知|告訴|提醒)(?:我們?|他|她|大家)|跟(?:我們?|他|她)(?:說|講))(?!好?的|過的)')
+              rf'(?:通知|告訴|提醒)(?:我們?|他|她|大家)|叫(?:我們?|他|她)(?![{CARRY}去到])|跟(?:我們?|他|她)(?:說|講))(?!好?的|過的)')
 
 
 def other_work(task):

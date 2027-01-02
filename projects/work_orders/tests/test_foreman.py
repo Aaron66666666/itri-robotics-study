@@ -1,4 +1,7 @@
 """The foreman: what he does with the orders, and when he has to call a person"""
+import threading
+import time
+
 import pytest
 
 from book import ASK, CANCELLED, DONE, FAILED, WAITING
@@ -137,6 +140,31 @@ def test_the_last_word_counts(shop, button):
     assert shop.states() == [DONE]
 
 
+@pytest.mark.parametrize('button', ['go_on', 'looked_at', 'let_go'])
+def test_pressed_several_times_before_the_stop(shop, button):
+    """All of them were pressed before somebody said 停, also those that are still waiting for their turn"""
+    shop.order(('bottle', 'shelf'))
+    shop.foreman.stop(by='林')
+    shop.cell.arm.open = button != 'let_go'
+    ends, waits, go, said = shop.foreman._wait_until_it_stands, threading.Event(), threading.Event(), []
+    shop.foreman._wait_until_it_stands = lambda: (ends(), waits.set(), go.wait(5))
+
+    def press():
+        try:
+            getattr(shop.foreman, button)(by='林')
+        except Trouble as e:
+            said.append(str(e))
+    presses = [threading.Thread(target=press) for _ in range(3)]
+    [t.start() for t in presses]
+    assert waits.wait(5)
+    time.sleep(0.05)                                            # the other two stand in line now
+    shop.foreman.stop(by='王')
+    go.set()
+    [t.join(5) for t in presses]
+    assert len(said) == 3 and all('又有人喊停' in s for s in said) and shop.cell.halted and shop.book.paused
+    assert not shop.cell.arm.homes and shop.cell.arm.open == (button != 'let_go')
+
+
 def test_a_stop_at_the_last_moment(shop):
     """It comes while the book writes down that the work goes on"""
     shop.order(('bottle', 'shelf'))
@@ -156,6 +184,43 @@ def test_the_page_gets_the_last_ones_and_all_that_is_open(shop, monkeypatch):
     shop.foreman.stop(by='林')
     shop.order(('bottle', 'shelf'), ('cup', 'shelf'))
     assert [o['id'] for o in shop.foreman.state()['orders']] == [3, 4, 5, 6] and shop.foreman.state()['waiting'] == [5, 6]
+
+
+def while_he_looks(shop, monkeypatch, what):
+    """Before an order begins he looks at the table and where the vehicle stands, a second or two. Then this happens, once"""
+    problem, todo = shop.foreman.problem, [what]
+
+    def look():
+        if todo:
+            todo.pop()()
+        return problem()
+    monkeypatch.setattr(shop.foreman, 'problem', look)
+
+
+def test_cancelled_while_he_looks(shop, monkeypatch):
+    """Exactly what the answer asks for: read it, and cancel when it is not what was meant"""
+    shop.order(('cup', 'door'), ('bottle', 'shelf'))
+    while_he_looks(shop, monkeypatch, lambda: shop.foreman.cancel(1, '林'))
+    shop.work()
+    assert shop.states() == [CANCELLED, DONE] and shop.taken == [('bottle', 'shelf')] and not shop.cell.halted
+
+
+def test_a_more_urgent_one_while_he_looks(shop, monkeypatch):
+    shop.order(('cup', 'door'))
+    while_he_looks(shop, monkeypatch, lambda: shop.foreman.order('bottle', 'shelf', urgent=True))
+    shop.work()
+    assert shop.states() == [DONE, DONE] and shop.taken == [('bottle', 'shelf'), ('cup', 'door')]
+
+
+def test_a_stop_while_he_looks(shop, monkeypatch):
+    """Nothing has begun, so there is nothing to ask about"""
+    shop.order(('cup', 'door'))
+    while_he_looks(shop, monkeypatch, lambda: shop.foreman.stop('林'))
+    shop.work()
+    assert shop.states() == [WAITING] and shop.cell.halted and [n['kind'] for n in shop.foreman.needs()] == ['paused']
+    shop.foreman.go_on('林')
+    shop.work()
+    assert shop.states() == [DONE]
 
 
 def test_a_stop_with_nothing_to_do(shop):

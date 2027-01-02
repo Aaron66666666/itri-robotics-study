@@ -20,7 +20,7 @@ def read(task):
     ('貨架跟門口都要一個瓶子', [(B, 'shelf'), (B, 'door')]),
     ('瓶子先放上車，再載去貨架', [(B, 'shelf')]),
     ('三個杯子分別送貨架、門口、包裝區', [(C, 'shelf'), (C, 'door'), (C, 'packing')]), ('特別送一個瓶子到門口', [(B, 'door')]), ('為什麼還沒送到門口', []),
-    ('把手臂桌上那個瓶子載去門口', [(B, 'door')]), ('杯子先放著，瓶子送門口', [(B, 'door')]),
+    ('把手臂桌上那個瓶子載去門口', [(B, 'door')]), ('杯子先放著，瓶子送門口', [(B, 'door')]), ('把杯子拿過去門口那邊放著', [(C, 'door')]), ('送個瓶子到包裝區擺著', [(B, 'packing')]), ('杯子先放著不要送貨架', []),
     ('瓶子可以晚點，杯子先送門口', [(C, 'door')]), ('等等再送瓶子，先送杯子到貨架', [(C, 'shelf')]), ('先拿瓶子，再拿杯子，都送到門口', [(B, 'door'), (C, 'door')]), ('瓶子送貨架，杯子先送門口', [(C, 'door'), (B, 'shelf')]),
     ('先送瓶子到門口，杯子先送貨架', [(B, 'door'), (C, 'shelf')]), ('門口的客人要一個杯子', [(C, 'door')]), ('兩種東西各送一個去門口', [(C, 'door'), (B, 'door')]),
     ('杯子送去門口，瓶子也一樣', [(C, 'door'), (B, 'door')]),
@@ -64,6 +64,13 @@ def test_drives_without_a_thing(task, pairs, drives):
     assert (w.needed, w.drives) == (pairs, drives)
 
 
+@pytest.mark.parametrize('task, steps', [
+    ('瓶子先去貨架再去門口', [(B, 'shelf'), (None, 'door')]), ('先去充電站，再把杯子送到門口', [(None, 'charger'), (C, 'door')]), ('杯子送門口，車子先去充電站', [(None, 'charger'), (C, 'door')]),
+    ('瓶子送貨架，杯子先送門口，最後車子回充電站', [(C, 'door'), (B, 'shelf'), (None, 'charger')]), ('杯子不要送貨架，送門口', [(C, 'door')])])
+def test_deliveries_and_drives_in_one_line(task, steps):
+    assert read(task).steps == steps
+
+
 @pytest.mark.parametrize('task, unsure', [('瓶子麻煩一下，貨架', {B}), ('瓶子送到門口了嗎？', set()), ('杯子不用了', set()), ('把瓶子送到門口', set()), ('杯子拿去三樓', set())])
 def test_things_nobody_knows_where_they_shall_go(task, unsure):
     assert read(task).unsure <= unsure
@@ -82,7 +89,7 @@ def test_things_the_arm_has_no_setting_for(task, things):
 
 
 @pytest.mark.parametrize('task, urgent', [('瓶子急著要，送門口', True), ('立刻把瓶子送到門口', True), ('瓶子盡快送門口', True), ('ASAP: bottle to the door', True),
-                                          ('不急，瓶子有空再送門口', False), ('瓶子送門口', False), ('先送瓶子去門口，再送杯子去貨架', False), ('不用趕，慢慢送', False), ('快點，杯子送門口', True), ('杯子送門口，快一點', True), ('杯子送門口，要快', True), ('快送瓶子去貨架', True), ('把快遞拿去門口', False), ('不用快，瓶子送門口', False)])
+                                          ('不急，瓶子有空再送門口', False), ('瓶子送門口', False), ('先送瓶子去門口，再送杯子去貨架', False), ('不用趕，慢慢送', False), ('快點，杯子送門口', True), ('杯子送門口，快一點', True), ('杯子送門口，要快', True), ('快送瓶子去貨架', True), ('把快遞拿去門口', False), ('送瓶子去貨架，五分鐘內要到', True), ('10 分鐘內把杯子送到門口', True), ('半小時內送一個瓶子到門口', True), ('兩小時內送一個瓶子到門口', False), ('不用快，瓶子送門口', False)])
 def test_urgent(task, urgent):
     assert read(task).urgent == urgent
 
@@ -144,7 +151,7 @@ def test_no_strange_things(task, pairs):
 @pytest.mark.parametrize('task, places', [
     ('把貨架上的杯子拿到門口', {'shelf'}), ('從包裝區拿瓶子到貨架', {'packing'}), ('把杯子從門口送到包裝區', {'door'}), ('門口的瓶子拿去貨架', {'door'}), ('bring the cup from the shelf to the door', {'shelf'}),
     ('手臂桌上的杯子送到門口', set()), ('從充電站出發，把杯子送到門口', set()), ('杯子送到門口的桌上', set()), ('車子從貨架開到門口', set()), ('包裝區的瓶子用完了', set()), ('門口的人要一個杯子', set()),
-    ('送一個杯子給貨架的人', set()), ('把桌上的瓶子送到門口', set()), ('杯子送貨架，貨架的瓶子不要動', set()), ('送去門口的杯子要兩個', set())])
+    ('送一個杯子給貨架的人', set()), ('把桌上的瓶子送到門口', set()), ('杯子送貨架，貨架的瓶子不要動', set()), ('送去門口的杯子要兩個', set()), ('去門口的瓶子改去包裝區', set()), ('到貨架的杯子改送門口', set())])
 def test_the_arm_only_takes_from_its_own_table(task, places):
     """Nothing can be picked up at the shelf. Bringing another one from the table is not what was asked for"""
     w = read(task)
@@ -152,7 +159,7 @@ def test_the_arm_only_takes_from_its_own_table(task, places):
     assert not places or not w.needed and not w.allowed
 
 
-@pytest.mark.parametrize('task, place', [('瓶子送去 B 區', 'B 區'), ('把杯子拿到 2 樓', '2 樓'), ('杯子送到會議室', '會議室'), ('瓶子送到A區', 'A區'), ('杯子送去 3F', '3F'), ('杯子送到 門口', None), ('把杯子拿到門口 2 次', None)])
+@pytest.mark.parametrize('task, place', [('瓶子送去 B 區', 'B 區'), ('把杯子拿到 2 樓', '2 樓'), ('杯子送到會議室', '會議室'), ('瓶子送到A區', 'A區'), ('杯子送去 3F', '3F'), ('杯子送到 門口', None), ('把杯子拿到門口 2 次', None), ('現在進行到哪了', None), ('做到哪一步', None), ('杯子送到哪裡了', None), ('送到哪', None)])
 def test_a_place_on_no_list(task, place):
     assert read(task).nowhere == ({place} if place else set())
 

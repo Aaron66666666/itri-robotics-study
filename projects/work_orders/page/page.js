@@ -23,9 +23,12 @@ function icon(name) {
 const both = (zh, en) => el('span', {}, zh + ' ', el('small', {lang: 'en'}, en || ''));
 
 // ---------- asking the foreman ----------
+// A browser opens six connections to one page. 停 ends all other questions, so that one is free
+let others = new AbortController();
+
 async function ask(path, body, seconds = 5) {
   const r = await fetch(path, {
-    signal: AbortSignal.timeout(seconds * 1000),
+    signal: AbortSignal.any([AbortSignal.timeout(seconds * 1000), others.signal]),
     ...(body ? {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({by: $('name').value.trim(), via: 'page', ...body})} : {})
   });
   const d = await r.json();
@@ -33,26 +36,45 @@ async function ask(path, body, seconds = 5) {
   return d;
 }
 
-async function send(path, body, done) {
+// false: nobody knows whether it has arrived. AbortError: somebody has pressed 停 meanwhile, and that is what the page shows
+async function send(path, body, done, seconds = 5) {
   try {
-    const d = await ask(path, body);
+    const d = await ask(path, body, seconds);
     toast(typeof done === 'function' ? done(d) : done);
     look();
   } catch (e) {
-    toast(e.told ? e.message : '沒有送到，工頭沒有回應。請再按一次。', true);
+    if (e.name === 'AbortError') return false;
+    toast(e.told ? e.message : e.name === 'TimeoutError' ? '工頭還沒有回答。請先看上面現在在做什麼，再決定要不要再按。' : '沒有送到，工頭沒有回應。請再按一次。', true);
+    return Boolean(e.told);
   }
+  return true;
+}
+
+// Every order gets a number of its own. When no answer came, the same order pressed again gets the same number: it is not written twice
+const unsure = {};
+async function give(body) {
+  const same = JSON.stringify(body);
+  unsure[same] = unsure[same] || `page ${Date.now()} ${Math.random()}`;
+  if (await send('/orders', {...body, ref: unsure[same]}, o => `收到第 ${o.id} 張：${o.text}`)) delete unsure[same];
 }
 
 let hide;
-function toast(text, bad = false) {
+function toast(text, bad = false, ms = bad ? 8000 : 4000) {
   $('toast').textContent = text;
   $('toast').className = bad ? 'show bad' : 'show';
   clearTimeout(hide);
-  hide = setTimeout(() => $('toast').className = '', bad ? 8000 : 4000);
+  hide = setTimeout(() => $('toast').className = '', ms);
 }
 
 const act = (kind, text, en, what) => el('button', {type: 'button', onclick: what}, icon(kind), both(text, en));
-const press = (what, done) => () => send('/do', {do: what}, done);
+let pressed = false;
+const press = (what, done) => async () => {           // first the last step has to end, and the arm needs about 10 s to go back
+  if (pressed) return;
+  pressed = true;
+  toast('請稍等…', false, 60000);
+  await send('/do', {do: what}, done, 60);
+  pressed = false;
+};
 const change = (id, what, done) => () => send('/orders/' + id, {do: what}, done);
 
 // ---------- what a person has to do ----------
@@ -165,8 +187,11 @@ async function look() {
     $('link').textContent = '連線中 ●';
     $('link').className = '';
   } catch (e) {
-    $('link').textContent = '連不上工頭';
-    $('link').className = 'lost';
+    if (e.name !== 'AbortError') {
+      $('link').textContent = '連不上工頭';
+      $('doing').textContent = '連不上工頭。下面是最後一次看到的樣子';
+      $('link').className = 'lost';
+    }
   }
   asking = false;
 }
@@ -187,7 +212,7 @@ function prepare() {
     const body = {thing: thing || undefined, place: p.id, urgent: $('urgent').checked};
     choose(undefined);                       // pressed twice by mistake is still one order
     $('urgent').checked = false;
-    send('/orders', body, o => `收到第 ${o.id} 張：${o.text}`);
+    give(body);
   }}, both(p.name, p.en))));
   $('stock').hidden = !site.rules.refill.length;
   $('refill').replaceChildren(...site.rules.refill.map(r => el('button', {type: 'button', onclick: () =>
@@ -196,6 +221,8 @@ function prepare() {
 }
 
 $('stop').addEventListener('click', async () => {
+  others.abort();
+  others = new AbortController();
   try {
     await ask('/do', {do: 'stop'}, 2);
     toast('全部停下了');
@@ -215,7 +242,7 @@ $('say').addEventListener('submit', async event => {
     $('answer').textContent = (await ask('/say', {text}, 90)).answer;
     $('text').value = '';
   } catch (e) {
-    $('answer').textContent = e.told ? e.message : '沒有送到，請再說一次。';
+    $('answer').textContent = e.told ? e.message : e.name === 'AbortError' ? '有人按了停，這句話不知道有沒有做。請看單子。' : '沒有回答。請先看單子有沒有多出來，再決定要不要再說一次。';
   }
   button.disabled = false;
   look();

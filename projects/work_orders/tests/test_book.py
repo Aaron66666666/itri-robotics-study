@@ -180,6 +180,12 @@ def test_the_last_ones_only(book):
     assert [o['id'] for o in book.rows(3)] == [3, 5, 6, 7, 8] and len(book.rows()) == 8
 
 
+def test_only_numbers_of_other_systems_in_the_table(book):
+    for via, ref in (('page', 'page 1 0.5'), ('schedule', '2027-01-04 09:00 cup door'), ('WMS', 'PO-7')):
+        book.order('deliver', 'cup', 'door', via=via, ref=ref)
+    assert [line.split(',')[-1].strip() for line in book.csv({}, {}).splitlines()[1:]] == ['', '', 'PO-7']
+
+
 def test_the_table_for_excel(book):
     book.order('deliver', 'cup', 'door', by='=1+1', said='急件, "快"\n點')
     book.start(1)

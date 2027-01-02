@@ -13,7 +13,7 @@ from words import CARRY, MEASURE, NUMBER, STRUCK_OUT, THING, TOLD_NOT, URGENT, n
 from robot_agent.vehicle_tools import _named
 
 # ---- what is to be done with them
-CANCEL = rf'{STRUCK_OUT}|{TOLD_NOT}|免了|算了|拿掉|不[做送](?=了|\s*$)|\bforget\b'
+CANCEL = rf'{STRUCK_OUT}|{TOLD_NOT}|免了|算了|不算(?=數|\s*$)|拿掉|不[做送](?=了|\s*$)|\bforget\b'
 FIRST = (r'(?:先|優先)(?:做|送|處理|弄|來|辦)|先\s*把.{1,14}?(?:做|送|處理|弄|辦)|排(?:到|在)?(?:最)?前|(?:排|插|移|放|調|提)(?:到|在)?.{1,14}?(?:前面|之前)|比.{1,14}?(?:更?早|優?先)|'
          r'(?:移|放|提|調|拉|搬)到(?:最)?前|往前(?:面)?(?:排|移|挪|調|放|拉)|提前|插隊|改成先|\b(?:first|next|front|top)\b')
 AHEAD_OF = r'(?:(?:排|插|移|放|調|提)(?:到|在)?|比)(?P<anchor>.{1,14}?)(?:的?前面|之前|更?早|優?先)'       # 「排到第 2 張前面」「比第 2 張先做」
@@ -23,12 +23,12 @@ POLITE = r'(?:可不可以|能不能|可否|可以|能)(.*?(?:先|插隊|取消|
 # ---- questions
 FAILED = r'失敗|(?<![還尚])沒有?(?:做成|做好|做完|送到|送成|成功|完成)|\bfail'
 NTH = rf'第\s*{NUMBER}\s*[張號]?'
-ASK = (rf'幾張|多少(?:張|單)|第幾|做到(?!一半)|做完[了沒嗎]|進度|還有(?:什麼|甚麼|哪些|哪幾|誰|幾|多少)|(?:接下來|再來|下一[張個]|後面|等等).{{0,6}}(?:什麼|甚麼|哪|誰)|'
+ASK = (rf'幾張|多少(?:張|單)|第幾|做到(?!一半)|進行到|做完[了沒嗎]|進度|還有(?:什麼|甚麼|哪些|哪幾|誰|幾|多少)|(?:接下來|再來|下一[張個]|後面|等等).{{0,6}}(?:什麼|甚麼|哪|誰)|'
        rf'了\s*(?:嗎|沒)|誰(?:把|取消|刪)|{NTH}.{{0,8}}?(?:誰|什麼|甚麼|內容|狀況|情況|怎麼)|看一?[下看]?\s*{NTH}|還沒有?[到送來好]|多久|什麼時候|是不是|[{CARRY}做成](?:到|完|好|過)?了?\s*(?:嗎|沒(?!有?[{CARRY}做成]))|(?:{FAILED}).{{0,3}}(?:是|有)?哪|(?:完成|[{CARRY}做])了(?:什麼|甚麼|哪|幾|多少)|哪[些幾]?[張單]|{NTH}(?:\s*呢|.*還是|.{{0,2}}(?:怎麼?樣|如何|[在到]哪|好了))|'
        r'\bhow many\b|\bwhat.{0,4}next\b|\b(?:done|finished|progress|arrived)\b.*\?|\borders?\b.*\?')
 WHY = rf'(?:為什麼|為何|怎麼(?:會|沒|不|停)|原因|\bwhy\b).*(?:[張單{CARRY}做停]|失敗|不動|\border|\bstop)|(?:[張單{CARRY}做停]|失敗|不動).*(?:為什麼|為何|原因)'
 # ---- which ones
-ITEM = (rf'(?:第|#|\b(?:orders?|number|no\.?)\s)?\s*{NUMBER}(?!\s*(?:[{MEASURE}樓點分秒]|{THING}))\s*[張號單筆]?')
+ITEM = (rf'(?:第|#|單號|訂單|\b(?:orders?|number|no\.?)\s)?\s*{NUMBER}(?!\s*(?:[{MEASURE}樓點分秒]|{THING}))\s*[張號單筆]?')
 BETWEEN = r'\s*(?:、|,|和|跟|與|及|還有|\band\b|&)\s*'
 UP_TO = r'\s*(?:到|至|~|～|-|–|—|\bto\b)\s*'
 SEQUENCE = rf'{ITEM}(?:(?:{BETWEEN}|{UP_TO}){ITEM})*'
@@ -65,7 +65,7 @@ def clauses(task):
 def sequences(text):
     """Where orders are named by their numbers, like 「第 2 到第 4 張」. Not 「兩張」, which says how many, and not 「倒數第二張」"""
     return [m for m in re.finditer(SEQUENCE, text, re.I) if not re.search(r'倒數\s*$', text[:m.start()]) and (
-        re.match(r'\s*(?:第|#|order|number|no)', m.group(0), re.I) or '號' in m.group(0) or len(re.findall(NUMBER, m.group(0), re.I)) > 1)]          # 「2 到 4」 is a list
+        re.match(r'\s*(?:第|#|單號|訂單|order|number|no)', m.group(0), re.I) or '號' in m.group(0) or len(re.findall(NUMBER, m.group(0), re.I)) > 1)]          # 「2 到 4」 is a list
 
 
 def numbers(text):
@@ -85,13 +85,14 @@ def numbers(text):
     return list(dict.fromkeys(out)), end
 
 
-def _people(text, orders):
+def people(text, orders):
+    """Who is named of those that have given an order"""
     return {o.by for o in orders if o.by and o.by in text}
 
 
 def _names_some(text, orders, places):
     """Do these words say which orders?"""
-    return bool(numbers(text)[0] or things_in(text) or _named(text, places) or _people(text, orders)
+    return bool(numbers(text)[0] or things_in(text) or _named(text, places) or people(text, orders)
                 or re.search(rf'{LAST}|倒數|{NEXT}|{OTHERS}|{ALL_OF_THEM}|後面|急|{SEVERAL}', text, re.I))
 
 
@@ -109,8 +110,8 @@ def which(words, orders, places, others=(), by=''):
         if re.match(UP_TO_HERE, words[end:]):
             return Meant([o for o in orders if o.id <= wanted[0]], False)
         return Meant([o for n in wanted for o in orders if o.id == n], True)
-    things, spots, people = things_in(words), [pid for _, _, pid in _named(words, places)], _people(words, orders)
-    found = [o for o in orders if (not things or o.thing in things) and (not spots or o.place in spots) and (not people or o.by in people)]
+    things, spots, whose = things_in(words), [pid for _, _, pid in _named(words, places)], people(words, orders)
+    found = [o for o in orders if (not things or o.thing in things) and (not spots or o.place in spots) and (not whose or o.by in whose)]
     if re.search(MINE, words):
         found = [o for o in found if not by or o.by == by]
         if not by:
@@ -187,6 +188,8 @@ def parts(task, orders, places):
             before = clause
         else:
             before = ''
+    if before and out and numbers(before)[0] and not numbers(out[-1][1])[0]:          # 「取消一張就好，第 3 張」
+        out[-1][1] += f'，{before}'
     return out
 
 
@@ -268,6 +271,8 @@ def again(task, past, places, by=''):
         return []                                      # the person has to say what it was
     if re.search(FAILED, task, re.I):
         past = [o for o in past if o.state == 'failed']
+    elif re.search(ALL_OF_THEM, task, re.I) and not numbers(task)[0]:
+        past = [o for o in past if o.state in ('done', 'failed', 'cancelled')]          # not one more of each that still waits
     elif re.search(f'[{CARRY}]', m.group(0)) and not numbers(task)[0]:
         past = [o for o in past if o.thing] or past
     if re.search(r'[一同]樣的?(?:東西|物品|那個)?', task) and not numbers(task)[0]:

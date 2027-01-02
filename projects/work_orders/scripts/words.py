@@ -44,6 +44,7 @@ def things_in(text):
 
 
 # ---- what a sentence wants, in one word
-URGENT = r'(?<!不)(?<!不太)(?<!別)(?<!不用)急(?!診|救)|(?:比較|很)趕|(?<!不)趕時間|馬上|立刻|立即|趕快|趕緊|盡快|儘快|(?<!不用)(?<!別)(?<!不要)快一?[點些]|(?:要|(?<!趕)(?<!盡)(?<!儘))快(?=[送拿載帶搬]|\s*$)|火速|優先|插隊|\b(?:urgent|immediately|asap|right away|hurry|quickly)\b'
+SOON = rf'(?:{NUMBER}|幾)\s*分鐘?\s*[之以]?內|半\s*個?\s*(?:小時|鐘頭)\s*[之以]?內|\bwithin\b.{{1,12}}\bminutes?\b'          # 「三分鐘內要到」
+URGENT = SOON + r'|(?<!不)(?<!不太)(?<!別)(?<!不用)急(?!診|救)|(?:比較|很)趕|(?<!不)趕時間|馬上|立刻|立即|趕快|趕緊|盡快|儘快|(?<!不用)(?<!別)(?<!不要)快一?[點些]|(?:要|(?<!趕)(?<!盡)(?<!儘))快(?=[送拿載帶搬]|\s*$)|火速|優先|插隊|\b(?:urgent|immediately|asap|right away|hurry|quickly)\b'
 STRUCK_OUT = r'(?<!不要)(?<!不用)(?<!不必)(?<!不能)(?<!別)(?:取消|刪|撤|作廢)|(?<!not )(?<!don.t )\b(?:cancel|delete|remove|drop)\b'          # only said about orders
 TOLD_NOT = rf'(?:(?<!要)不要|不用|不必|(?<!需)不需要|(?<![分特各個])別)(?=了|啦|囉|喔|[{CARRY}做弄去到放留]|[那這](?!麼|樣)|第|的|\s*[#\d]|{THING}|\s*$)'          # not 「不要急」「不用謝」

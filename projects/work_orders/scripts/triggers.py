@@ -22,7 +22,7 @@ DAYS = '一二三四五六日'
 
 class Triggers:
     def __init__(self, foreman, rules, now=datetime.now):
-        self.foreman, self.now, self.given, self.trouble = foreman, now, set(), ''
+        self.foreman, self.now, self.given, self.trouble, self._one = foreman, now, set(), '', threading.Lock()
         for key in set(rules) - {'at', 'refill'}:
             raise ValueError(f'自動下單的規則裡不認得「{key}」')
         self.at = [self._time(r) for r in rules.get('at', [])]
@@ -81,7 +81,11 @@ class Triggers:
             raise LookupError(f'沒有「{thing}在{place}」的補貨規則')
         if left >= self.refill[pair]:
             return None
-        mine = [o for o in self.foreman.book.orders.values() if (o.thing, o.place) == pair]
+        with self._one:                      # told by two at the same moment: the second one finds the order of the first
+            return self._refill(pair, by)
+
+    def _refill(self, pair, by):
+        mine = [o for o in self.foreman.book.all() if (o.thing, o.place) == pair]
         for o in mine:
             if o.state in OPEN:
                 return o

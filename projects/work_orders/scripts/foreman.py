@@ -106,7 +106,8 @@ class Foreman:
         if problem:                          # found before anything was done: the order just waits
             self._call_a_person(problem)
             return False
-        self.book.start(o.id)
+        if self.cell.halted or not self.book.start_next(o):
+            return True                      # that took a second or two, and somebody has changed something: look again
         self.say(f'[工頭] 開始做{self.name(o)}')
         try:
             {'deliver': self._deliver, 'return': self._return, 'go': self._go}[o.what](o)
@@ -324,8 +325,8 @@ class Foreman:
 
     def go_on(self, by=''):
         """Do the order that was asked about again, then the others"""
+        stops = self.stops                   # said before this was pressed, not before its turn comes
         with self._person:
-            stops = self.stops
             self._wait_until_it_stands()
             if self.broken:
                 raise Trouble(self.broken)
@@ -335,7 +336,7 @@ class Foreman:
             if lost:
                 raise Trouble(lost)
             self._last_word(stops)
-            for o in [o for o in self.book.orders.values() if o.state == ASK]:
+            for o in self.book.all(ASK):
                 self.book.again(o.id, by)
             self.book.resume(by)             # the machines are still halted, and 停 never waits for the disk
             with self._switch:
@@ -366,16 +367,16 @@ class Foreman:
             self.say(f'[需要人] {self.broken}')
 
     def let_go(self, by=''):
+        stops = self.stops                   # said before this was pressed, not before its turn comes
         with self._person:
-            stops = self.stops
             self._wait_until_it_stands()
             self._last_word(stops)
             self.cell.let_go()
             self.say(f'[工頭] {by or "有人"}：放開。東西拿走之後按「看過了」')
 
     def looked_at(self, by=''):
+        stops = self.stops                   # said before this was pressed, not before its turn comes
         with self._person:
-            stops = self.stops
             self._wait_until_it_stands()
             self._last_word(stops)
             self.cell.looked_at()
@@ -433,9 +434,8 @@ class Foreman:
             out.append({'kind': 'arm', 'text': LOOK})
         if lost:
             out.append({'kind': 'lost', 'text': lost})
-        for o in list(self.book.orders.values()):
-            if o.state == ASK:
-                out.append({'kind': 'order', 'id': o.id, 'text': f'{self.name(o)}做到一半停了：{o.why}'})
+        for o in self.book.all(ASK):
+            out.append({'kind': 'order', 'id': o.id, 'text': f'{self.name(o)}做到一半停了：{o.why}'})
         if not out and self.book.paused:
             out.append({'kind': 'paused', 'text': self.book.paused})
         return out

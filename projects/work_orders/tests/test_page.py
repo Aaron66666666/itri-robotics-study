@@ -4,6 +4,7 @@ import json
 import re
 import shutil
 import subprocess
+import time
 from pathlib import Path
 
 import pytest
@@ -32,13 +33,15 @@ def seen(tmp_path_factory):
 
     class WithTest(server.https[0].RequestHandlerClass):
         """The same page with one more script; only here"""
-        gone = []
+        gone, times = [], []
 
         def handle_one_request(self):
             super().handle_one_request()
             self.close_connection |= bool(self.gone)            # a program that has ended answers nobody
 
         def do_POST(self):  # noqa: N802
+            if self.path.startswith('/test/hang'):
+                time.sleep(1.5)
             if not self.gone:
                 super().do_POST()
 
@@ -54,6 +57,13 @@ def seen(tmp_path_factory):
                 o = foreman.order('bottle', 'packing', '王')
                 foreman.book.start(o.id), foreman.book.fail(o.id, '找不到路線')
                 self._send(200, {})
+            elif self.path == '/test/slow':                         # from now on 「繼續」 takes a second
+                go_on, stop = foreman.go_on, foreman.stop
+                foreman.go_on = lambda by='': (self.times.append(['go_on', time.monotonic()]), time.sleep(1.0), go_on(by=by))
+                foreman.stop = lambda by='': (self.times.append(['stop', time.monotonic()]), stop(by=by))
+                self._send(200, {})
+            elif self.path == '/test/times':
+                self._send(200, self.times)
             elif self.path == '/test/end':
                 self._send(200, {})
                 self.gone.append(True)
@@ -92,7 +102,7 @@ def test_first_and_cancel(seen):
 
 def test_stop_and_go_on(seen):
     got = seen['stop_and_go_on']
-    assert '需要人' in got['title'] and '喊停' in got['needs'] and got['doing'] == '停住了' and got['after'] == '工頭', got
+    assert '需要人' in got['title'] and '喊停' in got['needs'] and got['doing'] == '停住了' and got['after'] == '工頭' and not got['lost'], got
 
 
 def test_a_failed_one_again(seen):
@@ -113,6 +123,23 @@ def test_the_map_shows_the_vehicle(seen):
     assert got['image'] == '/map.png' and got['car'].startswith('translate('), got
 
 
+def test_an_answer_that_gets_lost_does_not_make_two_orders(seen):
+    got = seen['an_answer_that_gets_lost']
+    assert '還沒有回答' in got['toast'] and got['again'] == 1 and got['then'] == 2 and '收到' in got['last'], got
+
+
+def test_the_arm_needs_its_time(seen):
+    """It goes back in about 10 s after 「看過了」: the page must not say before that nobody has answered"""
+    got = seen['buttons_may_take_their_time']
+    assert got['seconds']['go_on'] >= 30 and got['seconds']['stop'] <= 2 and '請稍等' in got['toast'], got
+
+
+def test_the_stop_is_not_kept_waiting(seen):
+    """A browser opens six connections to one page. Neither somebody who presses 「繼續」 eight times nor a slow answer may take them all"""
+    did, when = zip(*seen['the_stop_is_not_kept_waiting'])
+    assert did[:2] == ('stop', 'go_on') and did[-1] == 'stop' and when[-1] - when[1] < 0.7, [(d, round(w - when[0], 2)) for d, w in zip(did, when)]
+
+
 def test_a_stop_that_does_not_arrive_is_told(seen):
     got = seen['nobody_answers']
-    assert '連不上' in got['link'] and '緊急停止鈕' in got['toast'], got
+    assert '連不上' in got['link'] and '緊急停止鈕' in got['toast'] and '最後一次' in got['doing'], got

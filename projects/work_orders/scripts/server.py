@@ -82,7 +82,7 @@ class Server:
 
     def _order(self, path):
         number = path.removeprefix('/orders/')
-        o = next((o for o in list(self.foreman.book.orders.values()) if str(o.id) == number), None)
+        o = next((o for o in self.foreman.book.all() if str(o.id) == number), None)
         if o is None:
             raise Refused(404, f'沒有第 {number[:20]} 張單')
         return {**asdict(o), 'text': self.foreman.what(o)}

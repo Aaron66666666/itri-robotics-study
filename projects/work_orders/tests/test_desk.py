@@ -1,4 +1,5 @@
 """From a sentence to orders in the book. The model is a script here; what the real one does is measured by eval_desk.py"""
+import sys
 import threading
 import time
 
@@ -38,6 +39,119 @@ def test_a_typed_stop_does_not_wait_for_the_arm(shop):
     heard = shop.cell.halted
     ends.set()
     assert heard
+
+
+@pytest.fixture
+def others_write(shop):
+    """The timetable, other programs and the page put orders into the book all the time"""
+    over, usual = threading.Event(), sys.getswitchinterval()
+
+    def write():
+        while not over.is_set():
+            with shop.book._changed:                # as book.order() does
+                shop.book.orders[99] = shop.book.orders[1]
+            time.sleep(0)                           # now it is somebody else's turn
+            with shop.book._changed:
+                del shop.book.orders[99]
+            time.sleep(0)
+    shop.foreman.stop()
+    shop.order(*[('cup', 'door')] * 30)
+    sys.setswitchinterval(1e-6)                 # the threads take turns as often as possible
+    writer = threading.Thread(target=write)
+    writer.start()
+    yield
+    over.set()
+    writer.join()
+    sys.setswitchinterval(usual)
+
+
+@pytest.mark.parametrize('ask', ['session', 'overview', 'needs', 'go_on'])
+def test_reading_while_others_write(shop, others_write, ask):
+    s, end = desk_module.DeskSession(shop.foreman, '你好', '林', 'chat') if ask == 'overview' else None, time.monotonic() + 0.5
+    while time.monotonic() < end:
+        if ask == 'session':
+            desk_module.DeskSession(shop.foreman, '剛剛那張再做一次', '林', 'chat')
+        elif ask == 'overview':
+            desk_module.overview(s)
+        elif ask == 'needs':
+            shop.foreman.needs()
+        else:
+            shop.foreman.stop()
+            shop.foreman.go_on()
+
+
+# ---------- nets for sentences no rule understands: nothing happens without a word
+@pytest.fixture
+def no_rules(monkeypatch):
+    """A sentence that the rules cannot read at all, whatever they learn later"""
+    nothing = desk_module.wishes.read('你好', ())
+    monkeypatch.setattr(desk_module.wishes, 'read', lambda *_: nothing)
+
+
+def test_what_only_the_model_has_understood_is_asked_about(shop, say, no_rules):
+    answer = say('瓶子放過去貨架那邊擺', call('deliver', object='bottle', place='貨架'), final('瓶子還在原地，貨架空著。'))
+    assert not shop.book.orders and '「瓶子送到貨架」' in answer and '沒有' in answer and '還在原地' not in answer
+
+
+def test_the_model_wants_to_cancel_and_nobody_knows_why(three, say):
+    answer = say('唉那個就這樣吧', call('cancel_order', number=3), call('do_first', number=4), call('cancel_order', number=99), final('好'))
+    assert CANCELLED not in three.states() and '取消第 3 張' in answer and '第 4 張先做' in answer and '99' not in answer and '沒有' in answer
+
+
+def test_no_question_about_it_when_something_was_done(shop, say):
+    answer = say('杯子送到門口', call('deliver', object='bottle', place='貨架'), call('deliver', object='cup', place='門口'), final())
+    assert orders(shop) == [('deliver', 'cup', 'door')] and '貨架' not in answer
+
+
+def test_a_new_one_like_one_that_waits(three, say):
+    """Perhaps the sentence was about the old one"""
+    answer = say('最急的是杯子送到門口', call('deliver', object='cup', place='門口'), final())
+    assert orders(three)[4:] == [('deliver', 'cup', 'door')] and '第 2 張也是' in answer
+    answer = say('兩個瓶子送到門口', call('deliver', object='bottle', place='門口'), call('deliver', object='bottle', place='門口'), final())
+    assert len(orders(three)) == 7 and '也是' not in answer
+
+
+@pytest.mark.parametrize('text, first, then', [
+    ('瓶子先去貨架再去門口', call('go_to', place='門口'), call('deliver', object='bottle', place='貨架')), ('先去充電站，再把杯子送到門口', call('deliver', object='cup', place='門口'), call('go_to', place='充電站'))])
+def test_a_drive_and_a_delivery_in_the_order_of_the_sentence(shop, say, text, first, then):
+    say(text, first, then, first, final())
+    assert [o[0] for o in orders(shop)] == (['deliver', 'go'] if '瓶子' in text else ['go', 'deliver'])
+
+
+@pytest.mark.parametrize('text', ['好了可以繼續', '可以了，繼續吧', '沒事了，繼續', 'OK 繼續', '好，繼續做', '繼續動吧', '繼續！'])
+def test_going_on_in_other_words(shop, say, text):
+    shop.foreman.stop('林')
+    assert '繼續做' in say(text) and not shop.cell.halted
+
+
+@pytest.mark.parametrize('text', ['不要繼續', '等一下再繼續', '可以繼續了嗎', '先不要繼續', '繼續送杯子到門口', '什麼時候繼續'])
+def test_not_going_on(shop, say, text):
+    shop.foreman.stop('林')
+    say(text, final('好'), final('好'), final('好'), final('好'))
+    assert shop.cell.halted
+
+
+def test_who_wants_to_be_called(shop, say):
+    answer = say('瓶子送門口，送到了叫我', call('deliver', object='bottle', place='門口'), final())
+    assert orders(shop) == [('deliver', 'bottle', 'door')] and '叫我' in answer and '網頁' in answer
+
+
+def test_an_order_that_goes_to_the_door_is_not_taken_from_there(three, say):
+    answer = say('去門口的杯子改去貨架', call('deliver', object='cup', place='貨架'), final())
+    assert three.states() == [RUNNING, CANCELLED, WAITING, WAITING, WAITING] and '沒有手臂' not in answer and '換成這張' in answer
+
+
+def test_the_name_of_a_person_is_understood(shop, say):
+    shop.foreman.order('cup', 'door', by='早班'), shop.foreman.order('bottle', 'shelf', by='林'), shop.foreman.order('bottle', 'door', by='早班')
+    answer = say('早班的單還有幾張', final())
+    assert '第 1 張' in answer and '第 3 張' in answer and '第 2 張' not in answer
+    answer = say('早班的單全部不要', call('cancel_order', number=1), call('cancel_order', number=3), final())
+    assert shop.states() == [CANCELLED, WAITING, CANCELLED] and '沒有照做' not in answer
+
+
+def test_how_far_are_you(three, say):
+    answer = say('目前進行到哪', final())
+    assert '清單上沒有' not in answer and '第 1 張' in answer
 
 
 def orders(shop):
@@ -158,6 +272,21 @@ def test_cancel_one_and_give_another(three, say, text, cancelled, new):
     answer = say(text, final('好'), call('cancel_order', number=cancelled), final('好'), call('deliver', object='杯子', place='貨架'), final('好'))
     assert three.book[cancelled].state == CANCELLED and orders(three)[4:] == [new] and len([o for o in three.states() if o == CANCELLED]) == 1
     assert f'第 {cancelled} 張' in answer and '杯子 → 貨架' in answer
+
+
+def test_a_place_that_the_model_has_made_up(shop, say):
+    """It sometimes translates a name or guesses one: it is told what the user wants, or it tries the same one again and again"""
+    say('杯子送到包裝區', call('deliver', object='cup', place='packaging_area'), call('deliver', object='cup', place='包裝區'), final())
+    told = say.model.calls[1][-1].content
+    assert 'packaging_area' in told and '杯子 to 包裝區' in told and orders(shop) == [('deliver', 'cup', 'packing')]
+    say('車子開到門口', call('go_to', place='front_area'), call('go_to', place='門口'), final())
+    assert 'vehicle to go to 門口' in say.model.calls[1][-1].content and orders(shop)[1:] == [('go', None, 'door')]
+
+
+def test_a_place_that_the_user_has_made_up(shop, say):
+    """There the model must not take another one"""
+    answer = say('杯子送到會議室', call('deliver', object='cup', place='會議室'), final())
+    assert 'the user asked for:' not in say.model.calls[1][-1].content and not shop.book.orders and '會議室' in answer
 
 
 def test_not_there_but_here_is_an_order(shop, say):

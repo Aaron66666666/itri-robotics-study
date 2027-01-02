@@ -40,12 +40,16 @@ const tests = {
     return {orders: await orders(), closed};
   },
   async stop_and_go_on() {
+    const link = document.getElementById('link');
+    let lost = false;
+    new MutationObserver(() => { lost = lost || link.className === 'lost'; }).observe(link, {attributes: true});
+    look();                                                // the page asks how things stand at this very moment
     document.getElementById('stop').click();
     await until(() => byText('#needs', '繼續'), 'somebody is needed');
     const title = document.title, needs = document.getElementById('needs').textContent, doing = document.getElementById('doing').textContent;
     byText('#needs', '繼續').click();
     await until(() => !document.getElementById('needs').textContent, 'goes on');
-    return {title, needs, doing, after: document.title};
+    return {title, needs, doing, after: document.title, lost};
   },
   async a_failed_one_again() {
     await fetch('/test/fail');
@@ -70,12 +74,54 @@ const tests = {
   async the_map_shows_the_vehicle() {
     return {car: document.getElementById('car').getAttribute('transform'), image: document.querySelector('#map image').getAttribute('href')};
   },
+  async an_answer_that_gets_lost() {
+    const real = window.fetch, before = (await orders()).length, said = () => document.getElementById('toast').textContent;
+    const cup = async () => { byText('#things', '杯子').click(); byText('#places', '包裝區').click(); await wait(300); };
+    window.fetch = async (path, more) => {
+      const r = await real(path, more);
+      if (path !== '/orders' || !more || !more.body) return r;
+      window.fetch = real;
+      throw new DOMException('too late', 'TimeoutError');             // the order was written, but nobody knows
+    };
+    await cup();
+    const toast = said();
+    await cup();
+    const again = (await orders()).length - before;
+    await cup();                                           // and one more on purpose
+    return {toast, again, then: (await orders()).length - before, last: said()};
+  },
+  async buttons_may_take_their_time() {
+    const real = window.fetch, timeout = AbortSignal.timeout, seconds = {};
+    let last;
+    AbortSignal.timeout = ms => { last = ms / 1000; return timeout.call(AbortSignal, ms); };
+    window.fetch = (path, more) => { if (path === '/do') seconds[JSON.parse(more.body).do] = last; return real(path, more); };
+    document.getElementById('stop').click();
+    await until(() => byText('#needs', '繼續'), 'somebody is needed');
+    byText('#needs', '繼續').click();
+    const toast = document.getElementById('toast').textContent;
+    await until(() => !document.getElementById('needs').textContent, 'goes on');
+    window.fetch = real;
+    AbortSignal.timeout = timeout;
+    return {seconds, toast};
+  },
+  async the_stop_is_not_kept_waiting() {
+    await fetch('/test/slow');
+    document.getElementById('stop').click();
+    await until(() => byText('#needs', '繼續'), 'somebody is needed');
+    const button = byText('#needs', '繼續');
+    for (let i = 0; i < 8; i++) button.click();
+    for (let i = 0; i < 8; i++) ask('/test/hang' + i, {}).catch(() => 0);          // others that nobody answers for a while
+    document.getElementById('stop').click();
+    let times = [];
+    for (let i = 0; i < 40 && times.filter(t => t[0] === 'stop').length < 2; i++) { await wait(200); times = await (await fetch('/test/times')).json(); }
+    return times;
+  },
   async nobody_answers() {
     await fetch('/test/end');
     await until(() => document.getElementById('link').textContent.includes('連不上'), 'the page notices');
     document.getElementById('stop').click();
     await until(() => document.getElementById('toast').textContent.includes('沒有送到'), 'the stop did not arrive');
-    return {link: document.getElementById('link').textContent, toast: document.getElementById('toast').textContent};
+    return {link: document.getElementById('link').textContent, doing: document.getElementById('doing').textContent, toast: document.getElementById('toast').textContent};
   }
 };
 

@@ -20,6 +20,7 @@ from pathlib import Path
 WAITING, RUNNING, ASK, DONE, FAILED, CANCELLED = 'waiting', 'running', 'ask', 'done', 'failed', 'cancelled'
 OPEN = (WAITING, RUNNING, ASK)
 IN_CHINESE = {WAITING: '等待', RUNNING: '進行中', ASK: '等人確認', DONE: '完成', FAILED: '失敗', CANCELLED: '取消'}
+OWN = ('page', 'schedule')                     # their orders have a number too, but it means nothing to a person
 KINDS = {'deliver': '送貨', 'return': '帶回桌上', 'go': '開車'}
 
 
@@ -186,6 +187,11 @@ class Book:
                 self._write('resumed', by=by)
 
     # ---------- what the foreman does ----------
+    def start_next(self, o):
+        """Begin with this one if it is still the next. False: cancelled meanwhile, or another one is more urgent"""
+        with self._changed:
+            return self.next() is o and bool(self.start(o.id))
+
     def start(self, number):
         with self._changed:
             if any(o.state == RUNNING for o in self.orders.values()):
@@ -205,6 +211,11 @@ class Book:
         return self._change(ASK, number, (RUNNING,), why=why)
 
     # ---------- how it stands ----------
+    def all(self, *states):
+        """Those in one of these states, or all. A list of its own: others may write into the book while it is read"""
+        with self._changed:
+            return [o for o in self.orders.values() if not states or o.state in states]
+
     @property
     def paused(self):
         """Why no order is begun, or None"""
@@ -253,5 +264,5 @@ class Book:
         for o in self.rows():
             table.writerow([o['id'], KINDS[o['what']], things.get(o['thing'], o['thing'] or ''), places.get(o['place'], o['place']),
                             '急' if o['urgent'] else '', safe(o['by']), safe(o['via']), when(o['ordered']), when(o['started']), when(o['arrived']),
-                            when(o['ended']), IN_CHINESE[o['state']], safe(o['why']), safe(o['said'] or ''), safe(o['ref'] or '')])
+                            when(o['ended']), IN_CHINESE[o['state']], safe(o['why']), safe(o['said'] or ''), safe(o['ref'] or '') if o['via'] not in OWN else ''])
         return '\ufeff' + out.getvalue()

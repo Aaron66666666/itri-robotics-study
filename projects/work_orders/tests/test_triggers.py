@@ -1,6 +1,8 @@
 """Orders that nobody has to give: at fixed times, and when a place runs out of something"""
 from datetime import datetime, timedelta
 import json
+import threading
+import time
 
 import pytest
 
@@ -54,6 +56,18 @@ def test_what_could_not_be_written_down_is_tried_again(auto, shop, monkeypatch):
     for _ in range(3):
         auto.look()
     assert orders(shop) == [('cup', 'packing', '時間表')] and len(tried) == 2
+
+
+def test_told_by_two_at_the_same_moment(auto, shop, monkeypatch):
+    order, got = shop.foreman.order, []
+
+    def slowly(*names, **more):
+        time.sleep(0.05)
+        return order(*names, **more)
+    monkeypatch.setattr(shop.foreman, 'order', slowly)
+    both = [threading.Thread(target=lambda by=by: got.append(auto.stock('cup', 'shelf', 0, by=by).id)) for by in ('感測器', '林')]
+    [t.start() for t in both], [t.join() for t in both]
+    assert got == [1, 1] and len(shop.book.orders) == 1
 
 
 def test_just_before_midnight(shop):

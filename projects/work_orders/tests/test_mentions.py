@@ -129,6 +129,19 @@ def test_just_now_means_what_this_person_has_said():
     assert mentions.again('昨天那張再做一次', book, PLACES, '林') == []
 
 
+@pytest.mark.parametrize('task, numbers', [
+    ('單號 4 取消', [4]), ('取消單號 3', [3]), ('訂單 4 取消', [4]), ('取消一張就好，第 3 張', [3]), ('只要取消一張，第 5 張', [5]), ('剛才說的那個不算', [6]), ('剛剛那張不算', [6])])
+def test_more_ways_to_say_which(task, numbers):
+    assert meant(task, LONG, by='林') == {'cancel': numbers}
+
+
+def test_all_once_more_means_those_that_are_over():
+    """「全部重來」 with six orders in the book must not give six more"""
+    past = [order(1, C, 'door', state='done'), order(2, B, 'shelf', state='cancelled'), order(3, C, 'packing'), order(4, B, 'packing', state='running')]
+    assert [o.id for o in mentions.again('全部再做一次', past, PLACES, '林')] == [1, 2] and mentions.again('全部重來', past[2:], PLACES, '林') == []
+    assert [o.id for o in mentions.again('第 4 張再做一次', past, PLACES, '林')] == [4]
+
+
 def test_backwards_after_the_order_was_changed():
     """第 6 張 was put first: the last but one of the list is another one than the last but one that was given"""
     changed = [LONG[-1], *LONG[:-1]]

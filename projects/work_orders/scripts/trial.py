@@ -28,6 +28,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -332,8 +333,14 @@ class Trial:
         self.ask('/do', {'do': 'go_on'})
         s = self.until(self.all_done, 120, 'all are done')
         slowest = max(out[k][m]['real_s'] for k in out for m in ('arm', 'vehicle'))
-        return self.result([o['state'] for o in s['orders']] == ['done'] * 3 and slowest <= 1.0 and out['arm']['held'] and out['arm']['first_a_look']
-                           and out['arm_goes_back']['needs_a_look'] and out['driving']['still_on_the_tray'] and out['stop_go_on_stop']['paused'],
+        self.order(('cup', 'shelf'))
+        time.sleep(0.3)                                     # he looks at the table and where the vehicle stands, then he would begin
+        refused = self.refused('/orders/4', {'do': 'cancel'})
+        time.sleep(4)
+        s = self.state()
+        out['cancelled_at_once'] = refused or s['broken'] or s['paused'] or s['running'] or 'nothing moved'
+        return self.result([o['state'] for o in s['orders']] == ['done'] * 3 + ['cancelled'] and out['cancelled_at_once'] == 'nothing moved' and slowest <= 1.0
+                           and out['arm']['held'] and out['arm']['first_a_look'] and out['arm_goes_back']['needs_a_look'] and out['driving']['still_on_the_tray'] and out['stop_go_on_stop']['paused'],
                            slowest_stop_real_s=slowest, **out)
 
     def killed(self):
@@ -379,7 +386,8 @@ class Trial:
     def auto(self):
         due = datetime.now() + timedelta(seconds=110)          # the minute begins 51 to 110 s from now
         self.begin('auto', rules={'at': [{'time': f'{due:%H:%M}', 'thing': 'cup', 'place': 'packing'}], 'refill': [{'place': 'shelf', 'thing': 'bottle', 'below': 1}]})
-        numbers = {self.ask('/stock', {'thing': 'bottle', 'place': 'shelf', 'left': 0})['order'] for _ in range(5)}
+        with ThreadPoolExecutor(5) as five:                    # told five times at the same moment
+            numbers = set(five.map(lambda _: self.ask('/stock', {'thing': 'bottle', 'place': 'shelf', 'left': 0})['order'], range(5)))
         nothing = self.ask('/stock', {'thing': 'bottle', 'place': 'shelf', 'left': 1})['order']
         s = self.until(lambda s: self.all_done(s) and len(s['orders']) == 2, 400, 'both are done')
         first = [(o['thing'], o['place'], o['by']) for o in s['orders']]
