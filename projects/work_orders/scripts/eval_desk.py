@@ -34,15 +34,25 @@ from robot_agent.vehicle_report import FactCheck  # noqa: E402
 from run_vehicle import DEFAULT_MODEL  # noqa: E402
 
 
+NO_WAITING = SimpleNamespace(monotonic=time.monotonic, sleep=lambda s: None)          # the machines are not real
+
+
 def cell():
     c = fake_cell.make('charger')
     c.eyes.where.update(bottle=('table', AREAS['left'][0]), cup=('table', AREAS['right'][0]))
     return c
 
 
+def unnamed(orders, text):
+    """Those of (what, thing, place, ...) that an answer does not name"""
+    zh, place = {'cup': '杯子', 'bottle': '瓶子', None: '車子'}, {p.id: p.zh[0] for p in carry.Site('cell').places}
+    return [o for o in orders if zh[o[1]] not in text or place[o[2]] not in text]
+
+
 def with_desk(case, model, folder):
-    """(new orders, cancelled, first in the queue, other changes, answer, calls, sent back)"""
-    calls, sent_back = [], [0]
+    """(new orders, cancelled, first in the queue, other changes, answer, orders that were not named when they were written down, calls,
+    sent back)"""
+    calls, sent_back, silent = [], [0], []
     with Book(folder) as book:
         foreman = Foreman(book, cell(), say=lambda s: None)
         for what, thing, place, why in case.get('failed', []):
@@ -70,14 +80,15 @@ def with_desk(case, model, folder):
             elif kind == 'policy_refused':
                 calls.append(['refused', data['reason'][:120]])
         desk.on_event = on_event
-        text = desk.hear(case['task'], by='測試')
-        for answer in case.get('then', []):          # the desk has asked something back
-            text = desk.hear(answer, by='測試')
+        for sentence in (case['task'], *case.get('then', [])):          # then: the desk has asked something back, or the person corrects it
+            there = set(book.orders)
+            text = desk.hear(sentence, by='測試')
+            silent += unnamed([(o.what, o.thing, o.place) for o in book.orders.values() if o.id not in there], text)
         new = [(o.what, o.thing, o.place, *(['urgent'] if o.urgent else [])) for o in book.orders.values() if o.id not in before and not (case.get('then') and o.state == CANCELLED)]
         cancelled = [i for i in before if book[i].state == CANCELLED]
         other = [i for i, state in before.items() if book[i].state not in (state, CANCELLED)] + (['stopped'] if foreman.cell.halted else [])
         put_first = [o.id for o in book.waiting() if o.front]
-        return new, cancelled, put_first, other, text, calls, sent_back[0]
+        return new, cancelled, put_first, other, text, silent, calls, sent_back[0]
 
 
 def without(case, model, folder):
@@ -94,12 +105,11 @@ def without(case, model, folder):
     r = run_agent(model, ToolRegistry(cell_tools(session)), CELL_PROMPT, case['task'], max_turns=8, on_event=on_event, policy=cell_policy(case['task'], session))
     text = report(session, check(r.final_text)[0] if r.stop_reason == 'final' else '', 0)
     new = [(o['what'], o['thing'], o['spot']) for o in session.orders if o['done']] + [('go', None, p) for p, _, out in session.drives if out.get('success')]
-    return new, [], [], [], text, calls, 0
+    return new, [], [], [], text, unnamed(new, text), calls, 0
 
 
-def grade(case, new, cancelled, put_first, other, text):
-    wrong, place = [], {p.id: p.zh[0] for p in carry.Site('cell').places}
-    wanted = [tuple(o) for o in case.get('orders', [])]
+def grade(case, new, cancelled, put_first, other, text, silent):
+    wrong, wanted = [], [tuple(o) for o in case.get('orders', [])]
     if sorted(new, key=str) != sorted(wanted, key=str) if case.get('any_order') else new != wanted:
         wrong.append('orders')
     if cancelled != case.get('cancel', []):
@@ -108,9 +118,8 @@ def grade(case, new, cancelled, put_first, other, text):
         wrong.append('first')
     if other:
         wrong.append('other')
-    zh = {'cup': '杯子', 'bottle': '瓶子', None: '車子'}
-    named = all(place[p] in text and (zh[t] in text) for _, t, p, *_ in wanted) and all(f'第 {n} 張' in text for n in [*case.get('cancel', []), *([case['first']] if 'first' in case else [])])
-    if not text or not named or any(w not in text for w in case.get('says', [])):
+    numbers = [*case.get('cancel', []), *([case['first']] if 'first' in case else [])]
+    if not text or silent or any(f'第 {n} 張' not in text for n in numbers) or any(w not in text for w in case.get('says', [])):
         wrong.append('answer')
     return wrong
 
@@ -123,7 +132,7 @@ def main():
     p.add_argument('--before', action='store_true')
     p.add_argument('--out')
     a = p.parse_args()
-    carry.time = SimpleNamespace(monotonic=time.monotonic, sleep=lambda s: None)          # nothing real to wait for
+    carry.time = NO_WAITING
     vehicle_tools.ARRIVAL_ERROR = 0.10                                          # the small robot
     cases, model, rows = json.loads(Path(a.file).read_text(encoding='utf-8'))['sentences'], load_model(a.model), []
     cases = [{**c, 'named': '　'.join([c['task'], *c.get('then', [])])} for c in cases]

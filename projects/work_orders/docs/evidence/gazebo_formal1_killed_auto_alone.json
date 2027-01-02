@@ -1,0 +1,177 @@
+{
+ "killed": {
+  "passed": false,
+  "error": "SystemExit: waited 400 s in vain: the fourth one is on its way; {\"version\": 25, \"doing\": \"停住了\", \"needs\": [{\"kind\": \"arm\", \"text\": \"手臂停在半路，可能夾著東西。扶好它，按「放開」打開夾爪；拿走東西之後按「看過了」，手臂會回到等待的位置。\"}, {\"kind\": \"order\", \"id\": 4, \"text\": \"第 4 張（杯子 → 貨架）做到一半停了：手臂沒有做完，杯子可能掉了，請看一下。手臂沒有回到等待的位置\"}], \"paused\": \"手臂沒有做完，杯子可能掉了，請看一下。手臂沒有回到等待的位置\", \"broken\": null, \"vehicle\": {\"x\": 3.1750810518507975, \"y\": 2.1305773553118255, \"yaw\": -0.046810031510082784, \"moving_to\": null}, \"tray\": \"東西\", \"arm\": \"stopped\", \"waiting\": [], \"running\": null}",
+  "needs": [
+   "手臂停在半路，可能夾著東西。扶好它，按「放開」打開夾爪；拿走東西之後按「看過了」，手臂會回到等待的位置。",
+   "第 1 張（瓶子 → 貨架）做到一半停了：程式中斷過，不知道做到哪裡",
+   "第 2 張（杯子 → 門口）做到一半停了：程式中斷過，不知道做到哪裡",
+   "第 3 張（瓶子 → 包裝區）做到一半停了：程式中斷過，不知道做到哪裡",
+   "第 4 張（杯子 → 貨架）做到一半停了：手臂沒有做完，杯子可能掉了，請看一下。手臂沒有回到等待的位置"
+  ],
+  "state": [
+   {
+    "id": 1,
+    "what": "deliver",
+    "thing": "bottle",
+    "place": "shelf",
+    "by": "測試",
+    "via": "api",
+    "urgent": false,
+    "said": null,
+    "ref": null,
+    "ordered": "2027-01-02T13:52:31+08:00",
+    "state": "done",
+    "why": "有人拿走了",
+    "started": "2027-01-02T13:52:33+08:00",
+    "arrived": "2027-01-02T13:55:08+08:00",
+    "ended": "2027-01-02T13:55:15+08:00",
+    "front": 1,
+    "text": "瓶子 → 貨架"
+   },
+   {
+    "id": 2,
+    "what": "deliver",
+    "thing": "cup",
+    "place": "door",
+    "by": "測試",
+    "via": "api",
+    "urgent": false,
+    "said": null,
+    "ref": null,
+    "ordered": "2027-01-02T13:52:31+08:00",
+    "state": "done",
+    "why": "有人拿走了",
+    "started": "2027-01-02T13:55:18+08:00",
+    "arrived": "2027-01-02T13:58:03+08:00",
+    "ended": "2027-01-02T13:58:08+08:00",
+    "front": 2,
+    "text": "杯子 → 門口"
+   },
+   {
+    "id": 3,
+    "what": "deliver",
+    "thing": "bottle",
+    "place": "packing",
+    "by": "測試",
+    "via": "api",
+    "urgent": false,
+    "said": null,
+    "ref": null,
+    "ordered": "2027-01-02T13:52:31+08:00",
+    "state": "done",
+    "why": "有人拿走了",
+    "started": "2027-01-02T13:58:13+08:00",
+    "arrived": "2027-01-02T13:59:51+08:00",
+    "ended": "2027-01-02T14:00:18+08:00",
+    "front": 3,
+    "text": "瓶子 → 包裝區"
+   },
+   {
+    "id": 4,
+    "what": "deliver",
+    "thing": "cup",
+    "place": "shelf",
+    "by": "測試",
+    "via": "api",
+    "urgent": false,
+    "said": null,
+    "ref": null,
+    "ordered": "2027-01-02T13:52:31+08:00",
+    "state": "ask",
+    "why": "手臂沒有做完，杯子可能掉了，請看一下。手臂沒有回到等待的位置",
+    "started": "2027-01-02T14:00:23+08:00",
+    "arrived": null,
+    "ended": null,
+    "front": 0,
+    "text": "杯子 → 貨架"
+   }
+  ],
+  "minutes": 14.2
+ },
+ "auto": {
+  "passed": false,
+  "error": "SystemExit: waited 400 s in vain: both are done; {\"version\": 2, \"doing\": \"停住了\", \"needs\": [{\"kind\": \"arm\", \"text\": \"手臂停在半路，可能夾著東西。扶好它，按「放開」打開夾爪；拿走東西之後按「看過了」，手臂會回到等待的位置。\"}], \"paused\": null, \"broken\": null, \"vehicle\": {\"x\": 3.1750810518507975, \"y\": 2.1305773553118255, \"yaw\": -0.046810031510082784, \"moving_to\": null}, \"tray\": \"\", \"arm\": \"stopped\", \"waiting\": [1, 2], \"running\": null}",
+  "needs": [
+   "手臂停在半路，可能夾著東西。扶好它，按「放開」打開夾爪；拿走東西之後按「看過了」，手臂會回到等待的位置。",
+   "第 1 張（瓶子 → 貨架）做到一半停了：程式中斷過，不知道做到哪裡",
+   "第 2 張（杯子 → 門口）做到一半停了：程式中斷過，不知道做到哪裡",
+   "第 3 張（瓶子 → 包裝區）做到一半停了：程式中斷過，不知道做到哪裡",
+   "第 4 張（杯子 → 貨架）做到一半停了：手臂沒有做完，杯子可能掉了，請看一下。手臂沒有回到等待的位置"
+  ],
+  "state": [
+   {
+    "id": 1,
+    "what": "deliver",
+    "thing": "bottle",
+    "place": "shelf",
+    "by": "補貨",
+    "via": "stock 測試",
+    "urgent": false,
+    "said": null,
+    "ref": null,
+    "ordered": "2027-01-02T14:07:43+08:00",
+    "state": "waiting",
+    "why": "",
+    "started": null,
+    "arrived": null,
+    "ended": null,
+    "front": 0,
+    "text": "瓶子 → 貨架"
+   },
+   {
+    "id": 2,
+    "what": "deliver",
+    "thing": "cup",
+    "place": "packing",
+    "by": "時間表",
+    "via": "schedule",
+    "urgent": false,
+    "said": null,
+    "ref": "2027-01-02 14:09 cup packing",
+    "ordered": "2027-01-02T14:09:00+08:00",
+    "state": "waiting",
+    "why": "",
+    "started": null,
+    "arrived": null,
+    "ended": null,
+    "front": 0,
+    "text": "杯子 → 包裝區"
+   }
+  ],
+  "minutes": 7.0
+ },
+ "alone": {
+  "passed": false,
+  "error": "SystemExit: waited 400 s in vain: it is on its way; {\"version\": 1, \"doing\": \"停住了\", \"needs\": [{\"kind\": \"arm\", \"text\": \"手臂停在半路，可能夾著東西。扶好它，按「放開」打開夾爪；拿走東西之後按「看過了」，手臂會回到等待的位置。\"}], \"paused\": null, \"broken\": null, \"vehicle\": {\"x\": 3.1750810518507975, \"y\": 2.1305773553118255, \"yaw\": -0.046810031510082784, \"moving_to\": null}, \"tray\": \"\", \"arm\": \"stopped\", \"waiting\": [1], \"running\": null}",
+  "needs": [
+   "手臂停在半路，可能夾著東西。扶好它，按「放開」打開夾爪；拿走東西之後按「看過了」，手臂會回到等待的位置。",
+   "第 1 張（瓶子 → 貨架）做到一半停了：程式中斷過，不知道做到哪裡",
+   "第 2 張（杯子 → 門口）做到一半停了：程式中斷過，不知道做到哪裡",
+   "第 3 張（瓶子 → 包裝區）做到一半停了：程式中斷過，不知道做到哪裡",
+   "第 4 張（杯子 → 貨架）做到一半停了：手臂沒有做完，杯子可能掉了，請看一下。手臂沒有回到等待的位置"
+  ],
+  "state": [
+   {
+    "id": 1,
+    "what": "deliver",
+    "thing": "bottle",
+    "place": "shelf",
+    "by": "測試",
+    "via": "api",
+    "urgent": false,
+    "said": null,
+    "ref": null,
+    "ordered": "2027-01-02T14:15:14+08:00",
+    "state": "waiting",
+    "why": "",
+    "started": null,
+    "arrived": null,
+    "ended": null,
+    "front": 0,
+    "text": "瓶子 → 貨架"
+   }
+  ],
+  "minutes": 7.0
+ }
+}

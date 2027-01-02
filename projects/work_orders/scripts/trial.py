@@ -13,6 +13,7 @@ the people are played by people.py, and what is true comes from Gazebo. Criteria
   blind    the vehicle's laser falls silent on the way
   missed   somebody pushes the cup aside when the arm comes for it: the gripper closes on nothing, and he has to try again
   alone    the watcher is killed on the way: nobody would stop the machines any more if the foreman died as well
+  hour     forty orders, drawn at random: about an hour in which nobody helps
 Times until everything stands still are given twice: s by the clock of the simulation, real_s by the one on the wall (the simulation
 is slower, so that is the larger one, and the one that is compared with the criteria).
 """
@@ -21,6 +22,7 @@ import io
 import json
 import math
 import os
+import random
 import signal
 import subprocess
 import sys
@@ -471,6 +473,16 @@ class Trial:
         s = self.until(self.all_done, 300, 'it is done')
         return self.result(out['vehicle']['real_s'] <= 3.0 and says and refused and ended and asks and [o['state'] for o in s['orders']] == ['done'], on_the_way=out,
                            says=says, go_on_refused=refused, opened_again=asks)
+
+
+    def hour(self):
+        self.begin('hour')
+        a, r = time.monotonic(), random.Random(1)
+        self.order(*((r.choice(('bottle', 'cup')), r.choice(('shelf', 'door', 'packing'))) for _ in range(40)))
+        s = self.until(lambda s: s and (s['needs'] or all(o['ended'] for o in s['orders'])), 6000, 'all are done')
+        done, hours = sum(o['state'] == 'done' for o in s['orders']), (time.monotonic() - a) / 3600
+        return self.result(done >= 38 and not self.seen_needs, done=f'{done}/40', hours=round(hours, 2), orders_per_hour=round(done / hours, 1),
+                           tried_again=(self.folder / 'hour.log').read_text(encoding='utf-8').count('再試一次'))
 
 
 def main():

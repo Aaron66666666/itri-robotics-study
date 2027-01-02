@@ -313,6 +313,13 @@ def test_made_up_and_more_than_one_fits(shop, say):
     assert "no place 'packaging area'" in told and '杯子 to 包裝區' in told and orders(shop) == [('deliver', 'cup', 'packing'), ('deliver', 'cup', 'door')]
 
 
+@pytest.mark.parametrize('words', ['過去', '過來', '回去', '出去', '上去', '那邊'])
+def test_a_word_that_is_no_place(shop, say, words):
+    """The model takes it for a name. The person has not named a place: ask for one, and understand the answer"""
+    answer = say(f'瓶子要送{words}', call('deliver', object='bottle', place=words), final())
+    assert '瓶子要送到哪裡？' in answer and f'沒有{words}' not in answer and not orders(shop)
+
+
 def test_a_place_that_the_user_has_made_up(shop, say):
     """There the model must not take another one"""
     answer = say('杯子送到會議室', call('deliver', object='cup', place='會議室'), final())

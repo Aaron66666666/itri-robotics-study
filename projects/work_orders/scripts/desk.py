@@ -277,7 +277,7 @@ def desk_policy(s):
     def nowhere(place):
         if s.meant or s.change:              # 「移到最前面」
             return f"'{place}' is no place here. {wanted()}"
-        if place in s.task and place not in s.cell.zh(ARM):
+        if place in s.task and place not in s.cell.zh(ARM) and not re.match(wishes.NOT_A_PLACE, place):
             s.nowhere_named.add(place)
         elif w.allowed or w.drives:          # the model has made it up, or translated it
             return f"there is no place '{place}'. " + (wanted() if w.allowed else f'the user wants the vehicle to go to {"、".join(map(s.name, w.drives))}')
