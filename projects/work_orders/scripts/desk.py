@@ -16,7 +16,7 @@ import traceback
 from arm_numbers import ARM
 from book import ASK, CANCELLED, DONE, FAILED, RUNNING, WAITING
 from carry import Trouble
-from carry_tools import CELL_PROMPT, THINGS_TEXT, CellSession, area_id, asks_about, cell_tools, report, wants_it_back
+from carry_tools import CELL_PROMPT, THINGS_TEXT, CellSession, area_id, asks_about, cell_tools, report
 from robot_agent.arm_tools import OBJECTS, mentioned
 from robot_agent.loop import run_agent
 from robot_agent.messages import Message
@@ -33,7 +33,7 @@ RULES = ('- deliver, unload and go_to only write an order into a book. The machi
          '- One sentence may ask for several things. Call the tool once for each object and place, until everything the user asked for is in the book.\n'
          '- To cancel an order or to do it before the others, call cancel_order or do_first with its number.\n'
          '- For a question about the orders call list_orders.\n')
-AGAIN = 3                # how often the model is sent back in one sentence
+AGAIN = 3                # how often the model is sent back in one sentence without getting anything done
 LEFT_OUT = '還有一件事沒有下單：'          # what it is told then
 SOMETHING = '你說的東西'  # the model named it in English
 NOT_NEEDED = r'不[用必]再?[回過]?[來去]'            # 「車子不用回來」 is no stop, 「不要過來」 may be one
@@ -72,10 +72,13 @@ class DeskSession(CellSession):
         self.guessed = False                 # only the model takes it for a question about orders
         self.replaced = {}                   # {(thing, place id): [the orders that a new one with this thing and this place takes the place of]}
         self.fixed = []                      # was to be changed, but is being done or needs a person
-        if mentions.replaces(correction, [kind for kind, _ in self.meant], self.wish.needed) and len(self.meant[0][1].orders) == 1:
+        if mentions.replaces(correction, [kind for kind, _ in self.meant], self.wish.needed) and (len(self.meant[0][1].orders) == 1 or not things_in(correction[1])):          # 「門口的都取消，改送貨架」
             self.meant = []
         if not self.meant:
             self.change = self._change_of(correction, places)
+        w, first = self.wish, {(o.thing, o.place) for kind, m in self.meant if kind == 'first' and m.clear for o in m.orders}
+        if first & set(w.needed) and not re.search(wishes.ONE_MORE, task, re.I):          # 「第 4 張先做，把瓶子送包裝區」 says what order 4 is, and wants no second one
+            self.wish = w._replace(needed=[p for p in w.needed if p not in first], allowed=w.allowed - first, steps=[p for p in w.steps if p not in first])
         now, w = self.book.running, self.wish
         if now and now.arrived and now.place in w.taken_from and not w.allowed:          # it is still on the vehicle there
             w = self.wish = w._replace(taken_from=set())
@@ -84,15 +87,16 @@ class DeskSession(CellSession):
 
     def _wants(self, pairs=(), drives=(), count=None, nothing_for=()):
         """What the sentence says about another order decides, instead of its words alone"""
-        self.wish = self.wish._replace(steps=[*pairs, *((None, p) for p in drives)], needed=list(pairs), allowed=set(pairs), loose=[], unsure=set(), unknown=set(), nothing_for=set(nothing_for), drives=list(drives),
+        self.wish = self.wish._replace(steps=[*pairs, *((None, p) for p in drives)], needed=list(pairs), allowed=set(pairs), loose=[], unsure=set(), unknown=set(), nothing_for=set(nothing_for), drives=list(drives), maybe=set(),
                                        count=count or {}, unclear='')
 
     def _change_of(self, said, places):
         """「瓶子改送貨架」, 「去包裝區的全部改送貨架」: the orders it may mean. When that is clear, new ones take their place"""
         if not said:
             return None
-        meant = mentions.which(said[0], [o for o in self.open() if o.what != 'return' and (o.what == 'go') == ('車' in said[0])], places, by=self.by)
-        things, goals = things_in(said[1]), [pid for _, _, pid in _named(said[1], places)]
+        alone = '車' in re.sub(wishes.TO_THE_VEHICLE, '', said[0])          # 「車子去門口那張」, not 「車子啊，把第 3 張…」
+        meant = mentions.which(said[0], [o for o in self.open() if o.what != 'return' and (mentions.numbers(said[0])[0] or (o.what == 'go') == alone)], places, by=self.by)
+        things, goals = things_in(said[1]), wishes._goals(said[1], places) or [pid for _, _, pid in _named(said[1], places)]
         if meant.clear and meant.orders and (things or goals):
             for old in meant.orders:
                 new = things[0] if things and old.thing else old.thing, goals[0] if goals else old.place
@@ -116,6 +120,9 @@ class DeskSession(CellSession):
         self._wants([k for k in times if k[0]], [place for thing, place in times if not thing], {k: n * more for k, n in times.items() if n * more > 1})
 
     # ---------- the tools ----------
+    def thing(self, given):
+        return super().thing(re.sub(r'(?<=[a-z]{3})s$', '', str(given or '').strip(), flags=re.I))          # 「bottles」
+
     def pair(self, thing, place):
         """(thing, place id) from the names the model uses. When it has made one of them up, 「packaging area」, and the sentence leaves only one
         order that fits the other name, it is that one: telling the model so does not always help"""
@@ -276,7 +283,7 @@ def desk_policy(s):
             areas = mentioned(s.task)[1]
             if w.taken_from:
                 return f'there is no arm at {"、".join(map(s.name, w.taken_from))}, and nothing of that is on the vehicle; tell the user'
-            return ('the user did not ask to take anything off the vehicle' if not wants_it_back(s.task) else
+            return ('the user did not ask to take anything off the vehicle' if not wishes.brings_back(s.task, s.place_list) else
                     None if area_id(args.get('area')) in areas or not areas else f"the user did not name the area '{args.get('area')}'")
         if name == 'deliver':
             return deliver(str(args.get('object')).strip(), str(args.get('place')).strip())
@@ -330,7 +337,7 @@ def desk_policy(s):
             return f'the user wants something brought to {s.name(pid)}, but the arm can only handle {THINGS_TEXT}. Do not send the empty vehicle; finish'
         if any(p == pid for _, p in w.allowed):
             return f'go_to only drives. To bring an object to {s.name(pid)} call deliver: {wanted()}'
-        if pid in s.requested and pid not in w.avoided and not w.unsure and not (s.meant or s.change or s.repeated):
+        if pid in w.maybe and pid in s.requested and pid not in w.avoided and not w.unsure and not (s.question or s.meant or s.change or s.repeated):
             return None
         return f'the user did not ask the vehicle to go to {s.name(pid)}. {wanted()}'
 
@@ -351,14 +358,18 @@ def desk_policy(s):
 
 
 class SentBack:
-    """The model, but when it wants to finish although something is missing, it is told so and goes on"""
+    """The model, but when it wants to finish although something is missing, it is told so and goes on. Only the times that help nothing are counted"""
 
     def __init__(self, model, session):
-        self.model, self.session, self.name, self.left = model, session, model.name, AGAIN
+        self.model, self.session, self.name, self.left, self.least = model, session, model.name, AGAIN, float('inf')
 
     def chat(self, messages, tools):
         reply = self.model.chat(messages, tools)
-        while not reply.tool_calls and self.left and (missing := self.session.missing()):
+        while not reply.tool_calls and (missing := self.session.missing()):
+            if len(missing) < self.least:
+                self.left, self.least = AGAIN, len(missing)
+            if not self.left:
+                break
             self.left -= 1
             messages += [reply, Message('user', f'{LEFT_OUT}{missing[0]}。')]
             reply = self.model.chat(messages, tools)

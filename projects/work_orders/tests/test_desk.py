@@ -322,6 +322,21 @@ def test_cancel_all_and_the_model_stops_after_one(three, say):
     assert three.states() == [RUNNING] + [CANCELLED] * 3 and '3 張' in answer
 
 
+def test_sent_back_as_long_as_something_gets_done(shop, say):
+    """A model that does one of eight things and wants to finish, again and again"""
+    shop.order(*[('cup', 'door')] * 9)
+    shop.book.start(1)
+    answer = say('後面的都取消', *[step for n in range(2, 10) for step in (call('cancel_order', number=n), final())])
+    assert shop.states() == [RUNNING] + [CANCELLED] * 8 and '還沒有下單' not in answer
+
+
+def test_not_sent_back_for_ever(shop, say):
+    shop.order(*[('cup', 'door')] * 9)
+    shop.book.start(1)
+    answer = say('後面的都取消', call('cancel_order', number=2), *[final()] * 40)
+    assert shop.states() == [RUNNING, CANCELLED] + [WAITING] * 7 and '還沒有下單' in answer and len(say.model.calls) < 10
+
+
 def test_cancel_the_wrong_one(three, say):
     say('第 3 張取消', call('cancel_order', number=2), call('cancel_order', number=3), final())
     assert three.states() == [RUNNING, WAITING, CANCELLED, WAITING]
@@ -371,7 +386,7 @@ def test_a_question_nobody_can_answer(three, say):
 
 def test_it_is_asked_where_when_the_model_has_done_nothing(shop, say):
     assert '瓶子要送到哪裡' in say('我去貨架的時候順便送一個瓶子過去', final('好')) and not shop.book.orders
-    assert '杯子要送到哪裡' in say('客人到門口了，送一個杯子', final('好')) and not shop.book.orders
+    assert '杯子要送到哪裡' in say('車子到門口了，送一個杯子', final('好')) and not shop.book.orders
 
 
 def test_it_is_asked_for_an_answer_and_not_for_a_call(three, say):
@@ -862,11 +877,20 @@ def test_the_way_to_one_place_is_blocked(shop, say):
     assert '收到 3 張：第 6 張 瓶子 → 貨架（急件）、第 7 張 杯子 → 貨架、' in answer and '第 2、3、5 張換成這些了' in answer and '哪一張' not in answer
 
 
+def test_several_cancelled_and_sent_elsewhere(shop, say):
+    """One thing in two words: not less, but another place"""
+    shop.order(('bottle', 'shelf'), ('cup', 'packing'), ('bottle', 'packing'), ('cup', 'door'))
+    shop.book.start(1)
+    say('包裝區的單都取消，改送貨架', call('cancel_order', number=2), call('deliver', object='杯子', place='貨架'), call('deliver', object='瓶子', place='貨架'), final())
+    assert shop.states() == [RUNNING, CANCELLED, CANCELLED, WAITING, WAITING, WAITING]
+    assert sorted((o.thing, o.place) for o in shop.book.all()[4:]) == [('bottle', 'shelf'), ('cup', 'shelf')]
+
+
 def test_the_model_changes_only_some_of_them(shop, say):
     """Nothing gets lost: what has no new order yet stays as it was"""
     shop.order(('bottle', 'shelf'), ('cup', 'packing'), ('bottle', 'packing'))
     shop.book.start(1)
-    answer = say('去包裝區的都改送貨架', call('deliver', object='杯子', place='貨架'), *[final()] * 5)
+    answer = say('去包裝區的都改送貨架', call('deliver', object='杯子', place='貨架'), *[final()] * 6)
     assert shop.states() == [RUNNING, CANCELLED, WAITING, WAITING] and '瓶子 → 貨架' in answer.split('還沒有下單的')[1]
 
 
@@ -909,3 +933,20 @@ def test_a_break_for_the_machines(three, say):
 
 def test_the_model_does_not_answer(shop, say):
     assert '沒有回應' in say('杯子送門口')                                          # a script without any step raises ModelError
+
+
+def test_the_model_writes_the_plural(shop, say):
+    """「bottles」 stands in the sentence, so the model uses it, and was told that the arm cannot handle that"""
+    answer = say('手臂把 bottles 送去門口', call('deliver', object='bottles', place='門口'), final())
+    assert orders(shop) == [('deliver', 'bottle', 'door')] and 'bottles' not in answer
+
+
+def test_what_somebody_goes_to_do_is_no_place(shop, say):
+    for text in ('手臂好像怪怪的，需要人去維修', '等一下有人會去打掃', '我先去吃飯', '老闆去開會了', '他去休息了'):
+        assert '清單上沒有' not in say(text, final('好')), text
+
+
+def test_for_somebody_who_is_somewhere(shop, say):
+    """A person is no place, so it is asked where that is"""
+    assert '杯子要送到哪裡' in say('把杯子拿給老闆', final('好')) and not shop.book.orders
+    assert '清單上沒有經理室' in say('把杯子拿到經理室', final('好')) and not shop.book.orders

@@ -39,7 +39,7 @@ def number(word):
 
 # ---- things
 NAMES = sorted(((n, t) for t, (_, _, zh) in OBJECTS.items() for n in (*zh, *EN_OBJECTS[t])), key=lambda p: -len(p[0]))
-THING = '(?:' + '|'.join(rf'(?<![a-zA-Z]){n}s?(?![a-zA-Z])' if n.isascii() else re.escape(n) for n, _ in NAMES) + ')'          # no \b: 「cup和瓶子」 is one word to it
+THING = '(?:' + '|'.join(rf'(?<![a-zA-Z]){n}s?(?![a-zA-Z])' if n.isascii() else re.escape(n) for n, _ in NAMES) + ')(?![墊蓋架套刷塞])'          # no \b: 「cup和瓶子」 is one word to it. 「杯墊」 is no cup
 CARRY = '送拿載帶搬運遞'
 MEASURE = '個支只瓶杯罐件份趟次組'                # how things are counted; orders are counted with 張
 
