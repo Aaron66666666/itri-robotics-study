@@ -16,6 +16,7 @@ somebody else, open in the same browser, could try as well; that is what the che
 """
 import json
 import threading
+from dataclasses import asdict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -39,7 +40,10 @@ class Server:
         """pictures: {path: bytes of a PNG}, like the map; also: more addresses of this computer"""
         self.foreman, self.desk, self.triggers, self.pictures = foreman, desk, triggers, pictures or {}
         handler = type('Handler', (Handler,), {'server_of': self})
-        self.https = [ThreadingHTTPServer(('127.0.0.1', port), handler)]
+        try:
+            self.https = [ThreadingHTTPServer(('127.0.0.1', port), handler)]
+        except OSError:
+            raise RuntimeError(f'連接埠 {port} 有別的程式在用。請關掉它，或加上 --port 換一個號碼') from None
         self.port = self.https[0].server_address[1]
         for address in also:
             try:
@@ -78,10 +82,10 @@ class Server:
 
     def _order(self, path):
         number = path.removeprefix('/orders/')
-        row = next((o for o in self.foreman.book.rows() if str(o['id']) == number), None)
-        if row is None:
+        o = next((o for o in list(self.foreman.book.orders.values()) if str(o.id) == number), None)
+        if o is None:
             raise Refused(404, f'沒有第 {number[:20]} 張單')
-        return {**row, 'text': self.foreman.what(self.foreman.book[row['id']])}
+        return {**asdict(o), 'text': self.foreman.what(o)}
 
     def post(self, path, d):
         def text(key, most=100, needed=False):

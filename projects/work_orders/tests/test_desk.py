@@ -1,4 +1,7 @@
 """From a sentence to orders in the book. The model is a script here; what the real one does is measured by eval_desk.py"""
+import threading
+import time
+
 import pytest
 
 from book import ASK, CANCELLED, DONE, RUNNING, WAITING
@@ -21,6 +24,20 @@ def say(shop):
         say.model = ScriptedModel(list(steps))
         return desk_module.Desk(shop.foreman, lambda: say.model, wait=True).hear(text, by='林')
     return say
+
+
+def test_a_typed_stop_does_not_wait_for_the_arm(shop):
+    """看過了 moves the arm for some seconds, and 停 may be typed in that time"""
+    desk, moves, ends = desk_module.Desk(shop.foreman, None, say=lambda s: None), threading.Event(), threading.Event()
+    shop.cell.looked_at = lambda: (moves.set(), ends.wait(5))
+    threading.Thread(target=lambda: [desk.type(text, '林') for text in ('看過了\n', '停\n')], daemon=True).start()
+    assert moves.wait(2)
+    end = time.monotonic() + 1
+    while not shop.cell.halted and time.monotonic() < end:
+        time.sleep(0.01)
+    heard = shop.cell.halted
+    ends.set()
+    assert heard
 
 
 def orders(shop):
@@ -436,6 +453,31 @@ def test_once_more_but_to_another_place(done, say):
 def test_one_is_clear_and_the_other_is_asked_about(shop, say):
     answer = say('瓶子可以晚點，杯子先送門口', call('deliver', object='杯子', place='門口'), final())
     assert orders(shop) == [('deliver', 'cup', 'door')] and '瓶子要送到哪裡？' in answer and '杯子要送到哪裡' not in answer
+
+
+@pytest.mark.parametrize('text', ['第 2 張跟第 4 張交換', '瓶子的單全部換個順序', '把單子的順序倒過來'])
+def test_what_it_cannot_do_is_not_answered_with_a_list(three, say, text):
+    before = three.states()
+    assert '還不會' in say(text, call('list_orders'), final()) and three.states() == before
+
+
+@pytest.mark.parametrize('text', ['現在的順序是什麼', '順序給我看一下', '單子的情況'])
+def test_the_list_is_an_answer_when_somebody_wants_to_see_it(three, say, text):
+    answer = say(text, call('list_orders'), final())
+    assert '還有' in answer and '還不會' not in answer
+
+
+def test_not_needed_is_no_stop(shop, say):
+    say('車子不用回來', call('stop'), final('好'))
+    assert not shop.cell.halted
+    say('不要過來', call('stop'), final('好'))                                   # somebody stands in its way, perhaps
+    assert shop.cell.halted
+
+
+@pytest.mark.parametrize('text', ['門口的那張好了沒', '為什麼還沒送到門口', '門口的到了嗎'])
+def test_how_is_the_one_for_the_door(three, say, text):
+    answer = say(text, call('list_orders'), final())
+    assert '第 2 張' in answer and '第 3 張' not in answer and '還不會' not in answer
 
 
 def test_just_now(shop, say):

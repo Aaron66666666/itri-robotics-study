@@ -19,6 +19,7 @@ def read(task):
     ('杯子、瓶子都要送包裝區', [(C, 'packing'), (B, 'packing')]),
     ('貨架跟門口都要一個瓶子', [(B, 'shelf'), (B, 'door')]),
     ('瓶子先放上車，再載去貨架', [(B, 'shelf')]),
+    ('三個杯子分別送貨架、門口、包裝區', [(C, 'shelf'), (C, 'door'), (C, 'packing')]), ('特別送一個瓶子到門口', [(B, 'door')]), ('為什麼還沒送到門口', []),
     ('把手臂桌上那個瓶子載去門口', [(B, 'door')]), ('杯子先放著，瓶子送門口', [(B, 'door')]),
     ('瓶子可以晚點，杯子先送門口', [(C, 'door')]), ('等等再送瓶子，先送杯子到貨架', [(C, 'shelf')]), ('先拿瓶子，再拿杯子，都送到門口', [(B, 'door'), (C, 'door')]), ('瓶子送貨架，杯子先送門口', [(C, 'door'), (B, 'shelf')]),
     ('先送瓶子到門口，杯子先送貨架', [(B, 'door'), (C, 'shelf')]), ('門口的客人要一個杯子', [(C, 'door')]), ('兩種東西各送一個去門口', [(C, 'door'), (B, 'door')]),
@@ -133,7 +134,7 @@ def test_how_it_is_to_be_done_is_no_thing(task, pairs):
     assert w.needed == pairs and not w.unknown
 
 
-@pytest.mark.parametrize('task, pairs', [('除了瓶子，其他都送到門口', [(C, 'door')]), ('除了杯子，瓶子也送到門口', [(C, 'door'), (B, 'door')]), ('杯子送到門口給王先生', [(C, 'door')]), ('拿一個瓶子去門口給小陳', [(B, 'door')]),
+@pytest.mark.parametrize('task, pairs', [('除了瓶子，其他都送到門口', [(C, 'door')]), ('除了杯子，瓶子也送到門口', [(C, 'door'), (B, 'door')]), ('杯子送到門口給王先生', [(C, 'door')]), ('拿一個瓶子去門口給小陳', [(B, 'door')]), ('各一個送貨架', []), ('為什麼還沒送到門口', []),
                                          ('五分鐘內送一個瓶子到貨架', [(B, 'shelf')]), ('十點前拿杯子去門口', [(C, 'door')]), ('隨便送一個到門口', []), ('半小時內送瓶子到包裝區', [(B, 'packing')])])
 def test_no_strange_things(task, pairs):
     w = read(task)
@@ -170,7 +171,7 @@ def test_something_nobody_named_is_no_empty_drive(task, pairs, places):
 
 @pytest.mark.parametrize('task, pairs, undecided', [
     ('瓶子該不該送到門口呢', [], False), ('要不要把瓶子送去包裝區？', [], False), ('杯子送貨架，瓶子我再想想', [(C, 'shelf')], True), ('把杯子送到門口…我考慮一下', [], True),
-    ('瓶子送門口，還沒決定', [], True), ('不確定要不要送杯子到門口', [], True), ('能不能把杯子送到門口', [(C, 'door')], False), ('把瓶子送到門口好不好', [(B, 'door')], False),
+    ('瓶子送門口，還沒決定', [], True), ('不確定要不要送杯子到門口', [], True), ('瓶子該不該送到門口，我再想一下', [], True), ('杯子送貨架，瓶子再看看', [(C, 'shelf')], True), ('能不能把杯子送到門口', [(C, 'door')], False), ('把瓶子送到門口好不好', [(B, 'door')], False),
     ('可不可以幫我送一個瓶子到貨架', [(B, 'shelf')], False), ('杯子送門口，再說一次，杯子送門口', [(C, 'door')], False), ('想一下…把瓶子送到門口', [(B, 'door')], False)])
 def test_not_decided_yet(task, pairs, undecided):
     w = read(task)
@@ -191,7 +192,7 @@ def test_for_later_or_under_a_condition(task, later):
 @pytest.mark.parametrize('task, brake', [
     ('停', True), ('停下來！', True), ('停！瓶子要掉了', True), ('車子先停一下', True), ('小心', True), ('等一下！', True), ('別動', True), ('stop', True), ('危險', True),
     ('快停，前面有人', True), ('等一下再把瓶子送去門口', False), ('把瓶子送到停車場', False), ('送完停在門口', False), ('不要停', False), ('為什麼停住了？', False), ('怎麼停了', False), ('為什麼不停！', True), ('停！怎麼會這樣', True), ('小心一點，把瓶子送到門口', False),
-    ('把瓶子送到門口', False), ('等等杯子也要送貨架', False), ('第 2 張先別做', False), ('第 2 張等等再做', False)])
+    ('把瓶子送到門口', False), ('等等杯子也要送貨架', False), ('第 2 張先別做', False), ('第 2 張等等再做', False), ('車子不用回來', False), ('車子不用動', True), ('手臂不准動', True), ('其他的都不用動', False), ('單子不用動', False), ('不用送了', False)])
 def test_when_it_brakes(task, brake):
     assert wishes.brake(task, PLACES) == brake
 
@@ -242,6 +243,7 @@ def test_work_that_nobody_here_can_do(task, words):
 @pytest.mark.parametrize('task, unused', [
     ('昨天那張再做一次', ['昨天']), ('把瓶子橫著放送到門口', ['橫著放']), ('杯子用左手拿到門口', ['用左手']), ('送一個紅色的杯子到門口', ['紅色']), ('bring the cup to the door upside down', ['upside', 'down']),
     ('5 先做，再做 3', ['3']), ('杯子送門口，數量 3', ['數量', '3']), ('杯子 3 瓶子 2 送門口', ['2']), ('bring 2 cups to the door', []), ('取消 4', []), ('杯子 x3 送門口', []), ('第 2、4、5 張取消', []),
+    ('我打錯了，是第 5 張取消', []), ('下班前把杯子送到門口就好', []), ('中午以前送一個瓶子到貨架', []),
     ('麻煩幫我把杯子送到門口，謝謝你', []), ('不好意思，可以請你送兩個瓶子到貨架嗎', []), ('第 3 張取消，第 5 張先做', []), ('老闆在門口，急著要一個杯子', []), ('please bring me the cup to the door', []),
     ('取消第 2 張，改送瓶子到包裝區', []), ('剛剛那張不要了', []), ('杯子送門口、瓶子送貨架，越快越好', [])])
 def test_words_nobody_has_used(task, unused):

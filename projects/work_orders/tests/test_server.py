@@ -43,6 +43,13 @@ def test_give_an_order_and_follow_it(web, shop):
     assert web('GET', '/orders/1')[1]['state'] == DONE and [o['id'] for o in web('GET', '/orders')[1]] == [1]
 
 
+def test_another_program_has_the_port(shop):
+    s = server_module.Server(shop.foreman, Desk(), port=0).begin()
+    with pytest.raises(RuntimeError, match=f'{s.port}.*--port'):
+        server_module.Server(shop.foreman, Desk(), port=s.port)
+    s.end()
+
+
 def test_a_second_address(shop):
     """Under WSL, the browser of Windows needs the address of WSL; everything else stays closed"""
     s = server_module.Server(shop.foreman, Desk(), port=0, also=('127.0.0.2', '203.0.113.7')).begin()          # the last one is not ours

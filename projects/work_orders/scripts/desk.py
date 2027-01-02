@@ -32,6 +32,8 @@ RULES = ('- deliver, unload and go_to only write an order into a book. The machi
          '- For a question about the orders call list_orders.\n')
 AGAIN = 3                # how often the model is sent back in one sentence
 SOMETHING = '你說的東西'  # the model named it in English
+NOT_NEEDED = r'不[用必]再?[回過]?[來去]'            # 「車子不用回來」 is no stop, 「不要過來」 may be one
+CANNOT = r'交換|對調|互換|調換|倒過來|往後|延後|合併|暫緩|[換改調排].{0,4}順序'          # with orders: nobody here can do that, so the list of orders is no answer
 BUTTONS = {'go_on': ('繼續', '接著做', '可以繼續了', '繼續做'), 'let_go': ('放開', '鬆開', '打開夾爪'), 'looked_at': ('看過了', '好了', '可以了'),
            'at_charger': ('放回充電站了', '推回充電站了')}
 SAID = {'go_on': '好，繼續做。', 'let_go': '夾爪打開了。東西拿走之後說「看過了」。', 'looked_at': '手臂回到等待的位置了。要接著做請說「繼續」。',
@@ -136,7 +138,7 @@ class DeskSession(CellSession):
         return {'done': True, 'order': int(number)}
 
     def list_orders(self):
-        self.question = self.question or not self.meant
+        self.question = self.question or not self.meant and not re.search(CANNOT, self.task)
         return {'orders': [{'number': o.id, 'what': self.foreman.what(o), 'state': o.state, 'urgent': o.urgent} for o in self.open()],
                 'done_today': len(self.today(DONE)), 'failed_today': len(self.today(FAILED))}
 
@@ -197,7 +199,7 @@ def desk_policy(s):
         if name in ('list_places', 'list_orders'):
             return None
         if name == 'stop':
-            return f'the user did not say stop. {wanted()}' if s.question or s.meant or s.change or w.needed or w.loose or w.drives else None
+            return f'the user did not say stop. {wanted()}' if s.question or s.meant or s.change or w.needed or w.loose or w.drives or re.search(NOT_NEEDED, s.task) else None
         if name in ('cancel_order', 'do_first'):
             return change(name, args)
         if name == 'unload':
@@ -319,6 +321,7 @@ def how_it_stands(s):
     """The answer to a question about orders, from the book: about one of them by its number, about those that failed, about a thing, or all"""
     every, numbers, things = list(s.book.orders.values()), mentions.numbers(s.task)[0], set(things_in(s.task))
     fits = [o for o in every if (not things or o.thing in things) and (not s.named or o.place in s.named)]
+    there = [o for o in s.open() if o in fits] if s.named else []
     if numbers:
         text = ''.join(one_order(s, s.book[n]) if n in s.book.orders else f'沒有第 {n} 張單。' for n in numbers[:6])
         if '誰' in s.task:
@@ -330,6 +333,8 @@ def how_it_stands(s):
         zh, done = '和'.join(s.cell.zh(t) for t in sorted(things)), [o for o in s.today(DONE) if o in fits]
         text = f'今天送完 {len(done)} 個{zh}。' if re.search('幾|多少', s.task) else ''
         text += ''.join(one_order(s, o) for o in [o for o in s.open() if o in fits][:6] or sorted(fits, key=lambda o: o.ended or '')[-1:]) or f'沒有{zh}的單。'
+    elif there:                                                  # 「門口的那張好了沒」
+        text = ''.join(one_order(s, o) for o in there[:6])
     else:
         text = overview(s)
     return text + (f'現在是停住的：{s.book.paused}。' if s.book.paused else '')
@@ -430,14 +435,16 @@ class Desk:
     def __init__(self, foreman, load_model, say=print, wait=False):
         """load_model: a function, or None for only the words that need no model; wait: load it now, not beside the work"""
         self.foreman, self.load, self.say, self.model, self.why_not = foreman, load_model, say, None, '語言模型還在準備，請等一下再說，或先用網頁的按鈕下單。'
-        self.one_at_a_time, self.typed, self.on_event = threading.Lock(), queue.Queue(), None
+        self.one_at_a_time, self.on_event = threading.Lock(), None
+        self.typed, self.pressed = queue.Queue(), queue.Queue()            # sentences, and the words of the buttons
         if load_model is None:
             self.why_not = '這次沒有開語言模型，請用網頁的按鈕下單。'
         elif wait:
             self._get_model()
         else:
             threading.Thread(target=self._get_model, daemon=True).start()
-        threading.Thread(target=self._read_typed, daemon=True).start()
+        for line in (self.typed, self.pressed):
+            threading.Thread(target=self._read, args=(line,), daemon=True).start()
 
     def _get_model(self):
         try:
@@ -447,14 +454,15 @@ class Desk:
 
     def type(self, text, by=''):
         """From the keyboard: does not wait for the answer, so that 停 is heard meanwhile"""
-        if self._without_model(text):
+        word = self._without_model(text)
+        if word == 'stop':
             self.say(self.hear(text, by))
         elif text.strip():
-            self.typed.put((text, by))
+            (self.pressed if word else self.typed).put((text, by))          # 「看過了」 moves the arm for some seconds
 
-    def _read_typed(self):
+    def _read(self, line):
         while True:
-            self.say(self.hear(*self.typed.get()))
+            self.say(self.hear(*line.get()))
 
     def _without_model(self, text):
         bare = re.sub(r'[\s。！!，,.]+$', '', text.strip())

@@ -14,6 +14,7 @@ import os
 import threading
 from dataclasses import asdict, dataclass
 from datetime import datetime
+from heapq import nlargest
 from pathlib import Path
 
 WAITING, RUNNING, ASK, DONE, FAILED, CANCELLED = 'waiting', 'running', 'ask', 'done', 'failed', 'cancelled'
@@ -230,9 +231,14 @@ class Book:
             self._changed.wait_for(lambda: self.version != version, seconds)
             return self.version
 
-    def rows(self):
+    def rows(self, last=None):
+        """All of them, or with last those that are still open and the last ones that have ended"""
         with self._changed:
-            return [asdict(o) for o in self.orders.values()]
+            orders = self.orders.values()
+            if last is not None:
+                ended = {o.id for o in nlargest(last, (o for o in orders if o.ended), key=lambda o: (o.ended, o.id))}
+                orders = [o for o in orders if not o.ended or o.id in ended]
+            return [asdict(o) for o in orders]
 
     def csv(self, things, places):
         """The table for a spreadsheet program"""

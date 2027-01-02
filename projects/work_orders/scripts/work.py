@@ -101,7 +101,12 @@ def main():
     alive = Alive((cell.node, cell.vehicle.node), Beat(), foreman.alone)
     desk = Desk(foreman, None if a.no_model else partial(get_model, a.model), say)
     png, size = map_picture(cell.site)
-    server = Server(foreman, desk, a.port, triggers, {'/map.png': png, 'map': {'url': '/map.png', **size}}, address_for_windows()).begin()
+    try:
+        server = Server(foreman, desk, a.port, triggers, {'/map.png': png, 'map': {'url': '/map.png', **size}}, address_for_windows()).begin()
+    except RuntimeError as e:
+        print(f'不能開始：{e}', file=sys.stderr, flush=True)
+        cell.close()
+        return CANNOT_START
     foreman.begin()
     triggers.begin()
     say(f'[工頭] 準備好了。網頁：{server.urls[-1]}　這裡也可以直接打字，離開請打 q')

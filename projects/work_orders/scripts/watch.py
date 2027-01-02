@@ -70,7 +70,7 @@ class Watcher:
         if code is None and time.monotonic() - self.heard < (self.silence if self.beating else self.start):
             return
         why = f'沒有回應超過 {self.silence if self.beating else self.start:.0f} 秒' if code is None else f'當掉了（{self._name(code)}）'
-        self._clear()
+        self._clear(brakes=code != CANNOT_START)            # he has not moved anything, but another foreman may be at work
         if code in (0, CANNOT_START):
             self.over, self.code = True, code
         elif len(self.starts) >= self.most:
@@ -84,14 +84,15 @@ class Watcher:
     def _name(code):
         return signal.Signals(-code).name if code < 0 else f'結束代碼 {code}'
 
-    def _clear(self):
+    def _clear(self, brakes=True):
         """First what could still give orders to the machines, then the machines"""
         if self.child.poll() is None:
             self.child.kill()
         self.child.wait()
         os.close(self.pipe)
         self._end_orphans()
-        self.stop_machines()
+        if brakes:
+            self.stop_machines()
         self._end_orphans()                  # started at the last moment
 
     def _end_orphans(self):

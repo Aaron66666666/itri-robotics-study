@@ -56,6 +56,7 @@ def test_numbers_lists_and_ranges(task, numbers):
     ('第 3 張比較趕，麻煩先做', {'first': [3]}), ('第 5 張很急，先送', {'first': [5]}), ('第 3 張不要取消', {}), ('別取消第 3 張', {}), ('不用取消了，第 5 張先做', {'first': [5]}),
     ('第 5 張很急', {'first': [5]}), ('第 4 張改成急件', {'first': [4]}),
     ('把第 5 張排到第 2 張前面', {'first': [5]}), ('第 4 張比第 2 張先做', {'first': [4]}), ('把第 5 張排到第 4 張前面', {'first': '?'}),
+    ('三個杯子分別送貨架、門口、包裝區', {}), ('特別送一個瓶子到門口', {}), ('先處理瓶子去包裝區，再處理杯子去貨架', {}), ('去包裝區的瓶子先處理', {'first': [4]}), ('我要取消全部杯子', {'cancel': [3, 5]}), ('瓶子的單全部往前排', {'first': [2, 4, 6]}), ('第 5 張往前移', {'first': [5]}),
     ('最後那張提前', {'first': [6]}), ('把第 5 張拉到前面', {'first': [5]}), ('第 4 張比較趕', {'first': [4]}), ('杯子不送門口，送貨架', {}),
     ('先把第 4 張做掉', {'first': [4]}), ('第 4 張可以先做嗎？', {'first': [4]}), ('能不能先做第 5 張', {'first': [5]}), ('可以先送杯子去門口嗎', {}), ('先把杯子送到門口', {}), ('第 4 張可以取消嗎', {'cancel': [4]}),
     ('先來兩個杯子到包裝區', {}), ('先拿一個瓶子過來門口', {}), ('第 2 張不用那麼多', {}), ('不要那樣', {}), ('急的先做', {'first': [6]}), ('把急件先做完', {'first': [6]}),
@@ -121,6 +122,9 @@ def test_just_now_means_what_this_person_has_said():
     assert meant('剛剛那張不要了', book, '林') == {'cancel': [3]} and meant('剛才那張瓶子取消', book, '林') == {'cancel': [2]}
     assert meant('剛剛那張不要了', book, '陳') == {'cancel': [5]}                # has said nothing that is still waiting: as it is on the list
     assert meant('最後一張不要了', book, '林') == {'cancel': [5]}
+    assert meant('我剛下的那張可以取消嗎', book, '林') == {'cancel': [3]} and meant('把我的單都取消', book, '林') == {'cancel': [2, 3]}
+    assert meant('把我的單都取消', book) == {'cancel': '?'}                     # nobody has said who is speaking
+    assert [o.id for o in mentions.again('一樣的東西再送一個去門口', book, PLACES, '林')] == [3]          # the door is where it goes now
     assert [o.id for o in mentions.again('再送一次', book, PLACES, '林')] == [3] and [o.id for o in mentions.again('剛剛那個再多送一個', book, PLACES, '林')] == [3]
     assert mentions.again('昨天那張再做一次', book, PLACES, '林') == []
 

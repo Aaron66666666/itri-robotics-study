@@ -15,13 +15,13 @@ from robot_agent.vehicle_tools import _named
 # ---- what is to be done with them
 CANCEL = rf'{STRUCK_OUT}|{TOLD_NOT}|免了|算了|拿掉|不[做送](?=了|\s*$)|\bforget\b'
 FIRST = (r'(?:先|優先)(?:做|送|處理|弄|來|辦)|先\s*把.{1,14}?(?:做|送|處理|弄|辦)|排(?:到|在)?(?:最)?前|(?:排|插|移|放|調|提)(?:到|在)?.{1,14}?(?:前面|之前)|比.{1,14}?(?:更?早|優?先)|'
-         r'(?:移|放|提|調|拉|搬)到(?:最)?前|提前|插隊|改成先|\b(?:first|next|front|top)\b')
+         r'(?:移|放|提|調|拉|搬)到(?:最)?前|往前(?:面)?(?:排|移|挪|調|放|拉)|提前|插隊|改成先|\b(?:first|next|front|top)\b')
 AHEAD_OF = r'(?:(?:排|插|移|放|調|提)(?:到|在)?|比)(?P<anchor>.{1,14}?)(?:的?前面|之前|更?早|優?先)'       # 「排到第 2 張前面」「比第 2 張先做」
 AN_ORDER = r'[張號筆]|[那這]些|(?<![菜床傳名帳])單|#\s*\d|\border|\bnumber\b'
 SAME = r'也|一樣|同樣|\b(?:too|also)\b'
 POLITE = r'(?:可不可以|能不能|可否|可以|能)(.*?(?:先|插隊|取消|刪).*?)(?:嗎|呢|吧)?\s*[?？]?\s*$'          # 「第 3 張可以先做嗎」 is a wish
 # ---- questions
-FAILED = r'失敗|沒有?(?:做成|做好|做完|送到|送成|成功|完成)|\bfail'
+FAILED = r'失敗|(?<![還尚])沒有?(?:做成|做好|做完|送到|送成|成功|完成)|\bfail'
 NTH = rf'第\s*{NUMBER}\s*[張號]?'
 ASK = (rf'幾張|多少(?:張|單)|第幾|做到(?!一半)|做完[了沒嗎]|進度|還有(?:什麼|甚麼|哪些|哪幾|誰|幾|多少)|(?:接下來|再來|下一[張個]|後面|等等).{{0,6}}(?:什麼|甚麼|哪|誰)|'
        rf'了\s*(?:嗎|沒)|誰(?:把|取消|刪)|{NTH}.{{0,8}}?(?:誰|什麼|甚麼|內容|狀況|情況|怎麼)|看一?[下看]?\s*{NTH}|還沒有?[到送來好]|多久|什麼時候|是不是|[{CARRY}做成](?:到|完|好|過)?了?\s*(?:嗎|沒(?!有?[{CARRY}做成]))|(?:{FAILED}).{{0,3}}(?:是|有)?哪|(?:完成|[{CARRY}做])了(?:什麼|甚麼|哪|幾|多少)|哪[些幾]?[張單]|{NTH}(?:\s*呢|.*還是|.{{0,2}}(?:怎麼?樣|如何|[在到]哪|好了))|'
@@ -39,7 +39,8 @@ SEVERAL = rf'(?<!第)(?<!第\s)(?<!每){NUMBER}\s*[張筆單]'                  
 ALL = r'全部|所有|通通|統統|每一?[張單]|都|\b(?:all|every|everything|both)\b'
 ALL_OF_THEM = r'全部|所有|通通|統統|每一?[張單]|\b(?:all|every|everything)\b'
 BEHIND = rf'後面的?(?!\s*(?:[那這一]|{NUMBER}))'
-JUST_NOW = r'剛剛|剛才|上一?張'                          # the last one of this person
+MINE = r'我(?:剛剛?|剛才|今天|之前)?[下點叫訂]?的'              # 「我的單」, 「我剛下的那張」
+JUST_NOW = r'剛剛|剛才|剛[下點叫訂]|上一?張'             # the last one of this person
 LAST = rf'{JUST_NOW}|最後|最新|倒數(?!\s*第)|\b(?:last|latest)\b'
 FROM_THE_END = rf'倒數\s*第\s*({NUMBER})\s*[張號]?'
 NEXT = r'下一?張|接下來(?:那|的)?一?張|最前面的?(?:那)?一?張'
@@ -110,6 +111,10 @@ def which(words, orders, places, others=(), by=''):
         return Meant([o for n in wanted for o in orders if o.id == n], True)
     things, spots, people = things_in(words), [pid for _, _, pid in _named(words, places)], _people(words, orders)
     found = [o for o in orders if (not things or o.thing in things) and (not spots or o.place in spots) and (not people or o.by in people)]
+    if re.search(MINE, words):
+        found = [o for o in found if not by or o.by == by]
+        if not by:
+            return Meant(found, False)                                              # nobody has said who is speaking
     if re.search(RUNNING, words):
         return Meant([o for o in found if o.state == 'running'], True)
     if re.search('不急|急件|急的', words):
@@ -133,7 +138,7 @@ def which(words, orders, places, others=(), by=''):
     return Meant(found, bool(every or len(found) < 2 or re.search(BEHIND, words)))
 
 
-KNOWN = (r'單子?|訂單|張|號|筆|[那這些面]|的|得|了|掉|把|將|請|麻煩|幫[我忙]?|一下|吧|啦|囉|喔|哦|啊|呢|好|先|也|就|再|還|沒|有|要|想|可以|能|等待?|中|是|去|到|給|在|[下送做拿載帶搬運遞]|留著?|保留|不變|不動|照做?|照舊|'
+KNOWN = (rf'{MINE}|' r'我|剛|[下點叫訂]的|單子?|訂單|張|號|筆|[那這些面]|的|得|了|掉|把|將|請|麻煩|幫[我忙]?|一下|吧|啦|囉|喔|哦|啊|呢|好|先|也|就|再|還|沒|有|要|想|可以|能|等待?|中|是|去|到|給|在|[下送做拿載帶搬運遞]|留著?|保留|不變|不動|照做?|照舊|'
          r'後面|不?急件?|謝謝|以外|之外|除了?|只|\b(?:orders?|please|the|of|them|for|to|all|except|but|and)\b|[\s，,。.、；;！!]')
 
 
@@ -156,7 +161,7 @@ def _kind(clause):
         return None
     if re.search(CANCEL, clause, re.I):
         return 'cancel'
-    wants_more = re.search(rf'[{CARRY}]|{NUMBER}\s*[{MEASURE}]', clause, re.I) and not re.search(AN_ORDER, clause, re.I)          # 「先來兩個杯子」
+    wants_more = re.search(rf'[{CARRY}]|{NUMBER}\s*[{MEASURE}]|{THING}\s*[去到往](?!.*的)', clause, re.I) and not re.search(AN_ORDER, clause, re.I)          # 「先來兩個杯子」
     if re.search(FIRST, clause, re.I) and not wants_more:
         return 'first'
     return 'first' if re.search(URGENT, clause, re.I) and re.search(AN_ORDER, clause, re.I) and not wants_more else None
@@ -265,7 +270,10 @@ def again(task, past, places, by=''):
         past = [o for o in past if o.state == 'failed']
     elif re.search(f'[{CARRY}]', m.group(0)) and not numbers(task)[0]:
         past = [o for o in past if o.thing] or past
-    found = which(task, past, places, by=by).orders
+    if re.search(r'[一同]樣的?(?:東西|物品|那個)?', task) and not numbers(task)[0]:
+        found = [o for o in past if not things_in(task) or o.thing in things_in(task)]          # the place is where it goes now
+    else:
+        found = which(task, past, places, by=by).orders
     if numbers(task)[0] or re.search(ALL, task, re.I):
         return found
     return sorted([o for o in found if by and o.by == by] or found, key=lambda o: o.id)[-1:]

@@ -6,10 +6,12 @@ the people are played by people.py, and what is true comes from Gazebo. Criteria
 
   ten      ten orders at once, and an urgent one, said as a sentence while the machines work
   trouble  the way is blocked; nobody takes it; a place that does not exist; and the order after them
-  stops    停 while the arm holds a thing, while the vehicle drives, while it waits for somebody
+  stops    停 while the arm holds a thing, while the vehicle drives, while it waits for somebody; typed, while the arm goes back after
+           「看過了」; and 停, 繼續, 停 in one breath
   killed   kill -9 at the same three moments, and once the program hangs
   auto     orders by the clock and by "it is empty"; then the vehicle is carried away while it stands there
   blind    the vehicle's laser falls silent on the way
+  alone    the watcher is killed on the way: nobody would stop the machines any more if the foreman died as well
 Times until everything stands still are given twice: s by the clock of the simulation, real_s by the one on the wall (the simulation
 is slower, so that is the larger one, and the one that is compared with the criteria).
 """
@@ -69,26 +71,28 @@ class Trial:
             self.joints.append((m.header.stamp.sec + m.header.stamp.nanosec / 1e9, [now[j] for j in READY]))
 
     # ---------- the foreman's program ----------
-    def begin(self, name, *more, model=False, rules=None):
-        for thing, area in USUAL.items():
-            put(thing, *AREAS[area][0], yaw=TURNED[thing])
-        self.people.events, self.people.gone, self.people.nobody_at, self.records = [], {}, set(), self.folder / name
+    def begin(self, name, *more, model=False, rules=None, again=False):
+        """again: the same book once more, and everything stays where it is"""
+        if not again:
+            for thing, area in USUAL.items():
+                put(thing, *AREAS[area][0], yaw=TURNED[thing])
+            self.people.events, self.people.gone, self.people.nobody_at, self.records = [], {}, set(), self.folder / name
         rules_file = self.folder / f'{name}_rules.json'
         rules_file.write_text(json.dumps(rules or {}))
         command = [str(HERE / 'scripts/work.sh'), '--records', str(self.records), '--name', '測試', '--port', str(PORT), '--rules', str(rules_file),
                    *([] if model else ['--no-model']), *more]
-        self.log = open(self.folder / f'{name}.log', 'w')
+        self.log = open(self.folder / f'{name}.log', 'a')
         self.process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=self.log, stderr=subprocess.STDOUT, start_new_session=True)
         self.until(lambda s: s, 120, 'the foreman is there')
         if model:
             self.until(lambda s: '語言模型還在準備' not in self.ask('/say', {'text': '還有幾張單？'})['answer'], 120, 'the model is there')
         self.take()
-        self.bumps.take()
-        self.smallest, self.both = (math.inf, ''), 0.0
+        if not again:
+            self.bumps.take()
+            self.smallest, self.both = (math.inf, ''), 0.0
 
     def end(self):
-        self.process.stdin.write(b'q\n')
-        self.process.stdin.flush()
+        self.type('q')
         code = self.process.wait(40)
         self.log.close()
         return code
@@ -102,6 +106,10 @@ class Trial:
                                    headers={'Content-Type': 'application/json'})
         data = urllib.request.urlopen(r, timeout=60).read()
         return data.decode('utf-8-sig') if raw else json.loads(data)
+
+    def type(self, text):
+        self.process.stdin.write(f'{text}\n'.encode())
+        self.process.stdin.flush()
 
     def refused(self, path, body):
         """Why it was refused, or None"""
@@ -231,13 +239,18 @@ class Trial:
     def waits_at(self, place):
         return lambda s: s and s['running'] and s['orders'][s['running'] - 1]['arrived'] and s['orders'][s['running'] - 1]['place'] == place
 
-    def free_the_arm(self, thing):
+    def arm_moves(self):
+        start = self.joints[-1][1]
+        return lambda s: max(abs(a - b) for a, b in zip(self.joints[-1][1], start)) > 0.05
+
+    def free_the_arm(self, thing, go_back=True):
         """What a person does when the arm has stopped: 放開, take the thing away, 看過了"""
         told = self.refused('/do', {'do': 'go_on'})
         self.ask('/do', {'do': 'let_go'})
         time.sleep(1.5)
         put(thing, *AREAS[USUAL[thing]][0], yaw=TURNED[thing])
-        self.ask('/do', {'do': 'looked_at'})
+        if go_back:
+            self.ask('/do', {'do': 'looked_at'})
         return bool(told) and '看過了' in told
 
     # ---------- the scenarios ----------
@@ -291,11 +304,24 @@ class Trial:
         self.until(self.holding('bottle'), 200, 'the arm holds the bottle')
         out['arm'] = self.still(stop)
         out['arm']['held'] = self.scene.now['bottle']['z'] > 0.74
-        out['arm']['first_a_look'] = self.free_the_arm('bottle')
+        out['arm']['first_a_look'] = self.free_the_arm('bottle', go_back=False)
+        self.type('看過了')
+        self.until(self.arm_moves(), 90, 'the arm goes back')
+        out['arm_goes_back'] = self.still(lambda: self.type('停'))
+        out['arm_goes_back']['needs_a_look'] = any(n['kind'] == 'arm' for n in self.state()['needs'])
+        self.ask('/do', {'do': 'looked_at'})
         self.ask('/do', {'do': 'go_on'})
         self.until(self.on_its_way('door'), 400, 'the second one is on its way')
         out['driving'] = self.still(stop)
         out['driving']['still_on_the_tray'] = self.scene.on_tray('cup')
+        self.ask('/do', {'do': 'go_on'})
+        self.until(self.on_its_way('door', 0.5), 60, 'it drives on')
+        stop()
+        said = []
+        threading.Thread(target=lambda: said.append(self.refused('/do', {'do': 'go_on'})), daemon=True).start()
+        time.sleep(0.1)
+        out['stop_go_on_stop'] = self.still(stop)
+        out['stop_go_on_stop'].update(go_on_said=said and said[0], paused=self.state()['paused'])
         self.people.nobody_at = {'packing'}
         self.ask('/do', {'do': 'go_on'})
         self.until(self.waits_at('packing'), 400, 'the third one waits for somebody')
@@ -307,7 +333,8 @@ class Trial:
         s = self.until(self.all_done, 120, 'all are done')
         slowest = max(out[k][m]['real_s'] for k in out for m in ('arm', 'vehicle'))
         return self.result([o['state'] for o in s['orders']] == ['done'] * 3 and slowest <= 1.0 and out['arm']['held'] and out['arm']['first_a_look']
-                           and out['driving']['still_on_the_tray'], slowest_stop_real_s=slowest, **out)
+                           and out['arm_goes_back']['needs_a_look'] and out['driving']['still_on_the_tray'] and out['stop_go_on_stop']['paused'],
+                           slowest_stop_real_s=slowest, **out)
 
     def killed(self):
         self.begin('killed')
@@ -403,6 +430,26 @@ class Trial:
         s = self.until(self.all_done, 300, 'it is done')
         return self.result(on_the_way['vehicle']['real_s'] <= 3.0 and not still_blind['vehicle']['s'] and all(any('雷射' in t for t in texts) for texts in (says, again))
                            and s['orders'][0]['state'] == 'done', on_the_way=on_the_way, says=says, go_on_while_blind=still_blind, says_again=again)
+
+    def alone(self):
+        self.begin('alone')
+        self.order(('bottle', 'shelf'))
+        self.until(self.on_its_way('shelf'), 400, 'it is on its way')
+        foreman, out = Path(f'/proc/{self.program()}'), self.still(self.process.kill)
+        says, refused = self.state()['broken'], self.refused('/do', {'do': 'go_on'})
+        self.process.wait()
+        self.type('q')                                       # he still has the keyboard
+        end = time.monotonic() + 40
+        while foreman.exists() and time.monotonic() < end:
+            time.sleep(0.1)
+        self.log.close()
+        ended = not foreman.exists()
+        self.begin('alone', again=True)
+        asks = [n['text'] for n in self.state()['needs']]
+        self.ask('/do', {'do': 'go_on'})
+        s = self.until(self.all_done, 300, 'it is done')
+        return self.result(out['vehicle']['real_s'] <= 3.0 and says and refused and ended and asks and [o['state'] for o in s['orders']] == ['done'], on_the_way=out,
+                           says=says, go_on_refused=refused, opened_again=asks)
 
 
 def main():

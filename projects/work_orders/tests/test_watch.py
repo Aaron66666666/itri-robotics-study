@@ -90,9 +90,10 @@ def test_it_ended_by_itself(run):
 
 
 def test_could_not_start(run):
+    """Another foreman may be at work already: his machines must not stop because somebody has opened the program twice"""
     r = run('ends2')
     r.until(lambda: r.watcher.over)
-    assert len(r.runs()) == 1 and r.watcher.code == 2
+    assert len(r.runs()) == 1 and r.watcher.code == 2 and not r.stops
 
 
 def test_it_does_not_start_again_for_ever(run):

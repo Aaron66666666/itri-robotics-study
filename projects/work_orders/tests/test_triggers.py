@@ -40,6 +40,29 @@ def test_once_a_day_at_its_time(auto, shop):
     assert orders(shop)[2:] == [('cup', 'packing', '時間表')]
 
 
+def test_what_could_not_be_written_down_is_tried_again(auto, shop, monkeypatch):
+    """The disk was full for a moment: the order must not get lost, and the next ones must still be given"""
+    order, tried = shop.foreman.order, []
+
+    def full(*names, **more):
+        tried.append(names)
+        if len(tried) == 1:
+            raise RuntimeError('單子簿寫不進去')
+        return order(*names, **more)
+    monkeypatch.setattr(shop.foreman, 'order', full)
+    auto.now_is(MONDAY + timedelta(seconds=10))
+    for _ in range(3):
+        auto.look()
+    assert orders(shop) == [('cup', 'packing', '時間表')] and len(tried) == 2
+
+
+def test_just_before_midnight(shop):
+    night, now = {'at': [{'time': '23:55', 'days': '一', 'thing': 'cup', 'place': 'door'}]}, MONDAY.replace(hour=0, minute=5) + timedelta(days=1)
+    for _ in range(2):                                          # opened at 00:05 on Tuesday, and once more
+        Triggers(shop.foreman, night, now=lambda: now).look()
+    assert orders(shop) == [('cup', 'door', '時間表')]
+
+
 def test_only_on_its_days(auto, shop):
     auto.now_is(datetime(2027, 1, 2, 9, 0, 5))                  # a Saturday
     auto.look()

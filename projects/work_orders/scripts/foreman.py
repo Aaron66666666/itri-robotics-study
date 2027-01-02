@@ -19,12 +19,13 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(HERE / 'scripts'), str(HERE.parent / 'arm_vehicle/scripts')]
 from arm_numbers import ARM, ON_TABLE  # noqa: E402
-from book import ASK, FAILED, RUNNING  # noqa: E402
+from book import ASK, FAILED  # noqa: E402
 from carry import Trouble  # noqa: E402
 from robot_agent.arm_tools import AREAS, OBJECTS, free_spot  # noqa: E402
 
 PATIENCE = 60.0        # s that the vehicle waits for somebody to take the thing, when there is something else to do
 TOO_MANY = 3           # failures in a row: then the reason is probably not in the orders
+LATEST = 50            # orders that have ended and are still shown; the book keeps all
 LOOK = '手臂停在半路，可能夾著東西。扶好它，按「放開」打開夾爪；拿走東西之後按「看過了」，手臂會回到等待的位置。'
 
 
@@ -39,6 +40,7 @@ class Foreman:
         self.log, self.broken = deque(maxlen=200), None
         self.until, self.missing = None, False         # when the waiting for a person ends, and whether it is for a new thing on the table
         self.failures, self._ended, self._person = 0, threading.Event(), threading.Lock()
+        self.stops, self._switch = 0, threading.Lock()
         cell.say = self.say
         look, one_at_a_time = cell.eyes.look, threading.Lock()                 # a question to the desk may need a camera as well
 
@@ -314,13 +316,16 @@ class Foreman:
     # ---------- what people do ----------
     def stop(self, by=''):
         """Everything stands still, now. The order being done waits for a person, the others as well"""
-        self.cell.halt()                     # first of all, whatever happens to the book
+        with self._switch:
+            self.stops += 1
+            self.cell.halt()                 # first of all, whatever happens to the book
         self.book.pause('有人喊停', by)
         self.say(f'[工頭] {by or "有人"}喊停，全部停下')
 
     def go_on(self, by=''):
         """Do the order that was asked about again, then the others"""
         with self._person:
+            stops = self.stops
             self._wait_until_it_stands()
             if self.broken:
                 raise Trouble(self.broken)
@@ -329,10 +334,16 @@ class Foreman:
             lost = self._lost()
             if lost:
                 raise Trouble(lost)
+            self._last_word(stops)
             for o in [o for o in self.book.orders.values() if o.state == ASK]:
                 self.book.again(o.id, by)
-            self.cell.resume()
-            self.book.resume(by)
+            self.book.resume(by)             # the machines are still halted, and 停 never waits for the disk
+            with self._switch:
+                if self.stops == stops:
+                    self.cell.resume()
+            if self.cell.halted:
+                self.book.pause('有人喊停')
+            self._last_word(stops)
             self.say(f'[工頭] {by or "有人"}說繼續')
 
     def finished(self, number, by=''):
@@ -356,13 +367,17 @@ class Foreman:
 
     def let_go(self, by=''):
         with self._person:
+            stops = self.stops
             self._wait_until_it_stands()
+            self._last_word(stops)
             self.cell.let_go()
             self.say(f'[工頭] {by or "有人"}：放開。東西拿走之後按「看過了」')
 
     def looked_at(self, by=''):
         with self._person:
+            stops = self.stops
             self._wait_until_it_stands()
+            self._last_word(stops)
             self.cell.looked_at()
             self.say(f'[工頭] {by or "有人"}看過了，手臂回到等待的位置')
 
@@ -374,6 +389,11 @@ class Foreman:
             if self._lost():
                 raise Trouble('雷射看到的還是和地圖對不起來。請確認車子停在充電站、方向也對')
             self.say(f'[工頭] {by or "有人"}把車子放回充電站了，位置對了')
+
+    def _last_word(self, stops):
+        """停, 繼續, and 停 again while the last step is still ending: the first two are over, the third one counts"""
+        if self.stops != stops:
+            raise Trouble('剛剛又有人喊停，所以沒有動。要繼續請再按一次')
 
     def _wait_until_it_stands(self, seconds=15):
         """After 停 the step that was running needs a moment to end"""
@@ -413,15 +433,15 @@ class Foreman:
             out.append({'kind': 'arm', 'text': LOOK})
         if lost:
             out.append({'kind': 'lost', 'text': lost})
-        for o in self.book.rows():
-            if o['state'] == ASK:
-                out.append({'kind': 'order', 'id': o['id'], 'text': f'{self.name(self.book[o["id"]])}做到一半停了：{o["why"]}'})
+        for o in list(self.book.orders.values()):
+            if o.state == ASK:
+                out.append({'kind': 'order', 'id': o.id, 'text': f'{self.name(o)}做到一半停了：{o.why}'})
         if not out and self.book.paused:
             out.append({'kind': 'paused', 'text': self.book.paused})
         return out
 
     def state(self):
-        cell, v = self.cell, self.cell.vehicle
+        cell, v, now = self.cell, self.cell.vehicle, self.book.running
         try:
             x, y, yaw = v.pose()
             tray = (cell.zh(cell.cargo) if cell.cargo else '東西') if cell.feels_cargo() else ''
@@ -430,5 +450,5 @@ class Foreman:
         return {'version': self.book.version, 'doing': self.doing(), 'needs': self.needs(), 'paused': self.book.paused, 'broken': self.broken,
                 'vehicle': {'x': x, 'y': y, 'yaw': yaw, 'moving_to': v.moving_to}, 'tray': tray,
                 'arm': 'stopped' if cell.hand_full else 'moving' if cell.arm.arm.process is not None else 'ready',
-                'orders': [{**o, 'text': self.what(self.book[o['id']])} for o in self.book.rows()], 'waiting': [o.id for o in self.book.waiting()],
-                'running': next((o['id'] for o in self.book.rows() if o['state'] == RUNNING), None), 'log': list(self.log)}
+                'orders': [{**o, 'text': self.what(self.book[o['id']])} for o in self.book.rows(LATEST)], 'waiting': [o.id for o in self.book.waiting()],
+                'running': now and now.id, 'log': list(self.log)}

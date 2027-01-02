@@ -3,6 +3,7 @@ import pytest
 
 from book import ASK, CANCELLED, DONE, FAILED, WAITING
 from carry import Trouble
+import foreman as foreman_module
 from robot_agent.vehicle_tools import BLOCKED_ON_THE_WAY
 
 
@@ -116,6 +117,45 @@ def test_after_a_stop_nothing_moves_until_a_person_says_so(shop, when):
     shop.foreman.go_on(by='林')
     shop.work()
     assert shop.states() == [DONE] * 3 and [t for t, _ in shop.taken] == ['bottle', 'cup', 'cup']
+
+
+@pytest.mark.parametrize('button', ['go_on', 'looked_at', 'let_go'])
+def test_the_last_word_counts(shop, button):
+    """停, 繼續, and 停 again while the last step is still ending: nothing may move"""
+    shop.order(('bottle', 'shelf'))
+    shop.foreman.stop(by='林')
+    ends, shop.cell.arm.open = shop.foreman._wait_until_it_stands, button != 'let_go'
+    shop.foreman._wait_until_it_stands = lambda: (ends(), shop.foreman.stop(by='林'))
+    with pytest.raises(Trouble, match='又有人喊停'):
+        getattr(shop.foreman, button)(by='林')
+    shop.foreman._wait_until_it_stands = ends
+    shop.work()
+    assert shop.cell.halted and shop.book.paused and shop.states() == [WAITING] and not shop.cell.arm.homes and shop.cell.arm.open == (button != 'let_go')
+    shop.cell.arm.open = True
+    shop.foreman.go_on(by='林')
+    shop.work()
+    assert shop.states() == [DONE]
+
+
+def test_a_stop_at_the_last_moment(shop):
+    """It comes while the book writes down that the work goes on"""
+    shop.order(('bottle', 'shelf'))
+    shop.foreman.stop(by='林')
+    resume = shop.book.resume
+    shop.book.resume = lambda by: (resume(by), shop.foreman.stop(by='林'))
+    with pytest.raises(Trouble, match='又有人喊停'):
+        shop.foreman.go_on(by='林')
+    shop.work()
+    assert shop.cell.halted and shop.book.paused and shop.states() == [WAITING] and shop.foreman.needs()
+
+
+def test_the_page_gets_the_last_ones_and_all_that_is_open(shop, monkeypatch):
+    monkeypatch.setattr(foreman_module, 'LATEST', 2)
+    shop.order(*[('cup', 'door')] * 4)
+    shop.work()
+    shop.foreman.stop(by='林')
+    shop.order(('bottle', 'shelf'), ('cup', 'shelf'))
+    assert [o['id'] for o in shop.foreman.state()['orders']] == [3, 4, 5, 6] and shop.foreman.state()['waiting'] == [5, 6]
 
 
 def test_a_stop_with_nothing_to_do(shop):

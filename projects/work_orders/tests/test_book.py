@@ -170,6 +170,16 @@ def test_many_at_the_same_time(book):
     assert [e['id'] for e in map(json.loads, book.file.read_text().splitlines()) if e['event'] == 'ordered'] == list(range(1, 241))
 
 
+def test_the_last_ones_only(book):
+    """The page asks for them every second, and the book of a year has thousands"""
+    for _ in range(8):
+        book.order('deliver', 'cup', 'door')
+    for n in (1, 2, 4, 5, 6):
+        book.start(n), book.done(n, '有人拿走了')
+    book.cancel(7)
+    assert [o['id'] for o in book.rows(3)] == [3, 5, 6, 7, 8] and len(book.rows()) == 8
+
+
 def test_the_table_for_excel(book):
     book.order('deliver', 'cup', 'door', by='=1+1', said='急件, "快"\n點')
     book.start(1)

@@ -9,6 +9,7 @@ never more than one such order that is not finished.
 import re
 import threading
 from datetime import datetime, timedelta
+from itertools import product
 from pathlib import Path
 
 from book import FAILED, OPEN
@@ -21,7 +22,7 @@ DAYS = '一二三四五六日'
 
 class Triggers:
     def __init__(self, foreman, rules, now=datetime.now):
-        self.foreman, self.now, self.given = foreman, now, set()
+        self.foreman, self.now, self.given, self.trouble = foreman, now, set(), ''
         for key in set(rules) - {'at', 'refill'}:
             raise ValueError(f'自動下單的規則裡不認得「{key}」')
         self.at = [self._time(r) for r in rules.get('at', [])]
@@ -61,12 +62,17 @@ class Triggers:
         """Once a second: is it time for something? The number of the order is the rule and the day, and the book takes a number only
         once, so it does not matter how often this looks or how often the program is started"""
         now = self.now()
-        for time, days, thing, place in self.at:
-            due = now.replace(hour=int(time[:2]), minute=int(time[3:]), second=0, microsecond=0)
+        for day, (time, days, thing, place) in product((now - timedelta(days=1), now), self.at):          # 23:55 is late at 00:05 as well
+            due = day.replace(hour=int(time[:2]), minute=int(time[3:]), second=0, microsecond=0)
             ref = f'{due:%Y-%m-%d} {time} {thing or "-"} {place}'
             if due <= now < due + LATE and DAYS[due.weekday()] in days and ref not in self.given:
-                self.given.add(ref)
-                self.foreman.order(thing, place, by='時間表', via='schedule', ref=ref)
+                try:
+                    self.foreman.order(thing, place, by='時間表', via='schedule', ref=ref)
+                    self.given.add(ref)
+                except Exception as e:  # noqa: BLE001 - the next ones must still be given, and this one is tried again
+                    if str(e) != self.trouble:
+                        self.foreman.say(f'[時間表] {time} 的單下不了，會再試：{e}')
+                    self.trouble = str(e)
 
     def stock(self, thing, place, left, by=''):
         """So many are left there. Returns the order that refills it, or None when none is needed (yet)"""
