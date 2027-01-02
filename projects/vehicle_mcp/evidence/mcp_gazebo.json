@@ -13,11 +13,11 @@
     "success": true,
     "place": "貨架",
     "at": "貨架",
-    "distance_from_target_m": 0.09
+    "distance_from_target_m": 0.1
    },
    "off_m": 0.12,
-   "gap_m": 0.91,
-   "seconds": 23.7
+   "gap_m": 0.92,
+   "seconds": 22.0
   },
   {
    "step": "不要去門口 -> 門口",
@@ -58,9 +58,9 @@
     "at": "工作桌",
     "distance_from_target_m": 0.09
    },
-   "off_m": 0.17,
-   "gap_m": 0.62,
-   "seconds": 42.6
+   "off_m": 0.14,
+   "gap_m": 0.63,
+   "seconds": 44.8
   },
   {
    "step": "先去工作桌，再去門口 -> 門口",
@@ -71,15 +71,15 @@
     "at": "門口",
     "distance_from_target_m": 0.09
    },
-   "off_m": 0.14,
-   "gap_m": 0.67,
-   "seconds": 35.6
+   "off_m": 0.15,
+   "gap_m": 0.7,
+   "seconds": 35.8
   },
   {
    "step": "Esc while driving",
    "pass": true,
-   "drove_m": 2.99,
-   "rolled_on_m": 0.16,
+   "drove_m": 3.01,
+   "rolled_on_m": 0.14,
    "stood_still_after_s": 0.5,
    "gap_m": 1.98
   },
@@ -110,27 +110,27 @@
     "success": true,
     "place": "貨架",
     "at": "貨架",
-    "distance_from_target_m": 0.1
+    "distance_from_target_m": 0.09
    },
-   "off_m": 0.14,
+   "off_m": 0.11,
    "gap_m": 0.92,
-   "seconds": 21.9
+   "seconds": 23.7
   },
   {
    "step": "the AI program is closed while driving",
    "pass": true,
-   "drove_m": 1.02,
-   "rolled_on_m": 0.13,
+   "drove_m": 1.01,
+   "rolled_on_m": 0.14,
    "stood_still_after_s": 0.5,
    "gap_m": 0.62
   },
   {
    "step": "the AI program is killed within half a second while driving",
    "pass": true,
-   "drove_m": 1.01,
-   "rolled_on_m": 0.15,
+   "drove_m": 1.0,
+   "rolled_on_m": 0.13,
    "stood_still_after_s": 0.5,
-   "gap_m": 0.67
+   "gap_m": 0.73
   }
  ]
 }

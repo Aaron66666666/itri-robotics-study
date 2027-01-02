@@ -1,0 +1,146 @@
+{
+ "model": "raw:agent-sft-7b-r8+~/models/qwen2.5-7b-instruct",
+ "summary": {
+  "passed": "6/6",
+  "passed_by_model": "6/6",
+  "replaced": 0,
+  "odd_replies": 0,
+  "drove_right": "6/6"
+ },
+ "commands": [
+  {
+   "task": "先去貨架，再去工作桌",
+   "pass": true,
+   "wrong": [],
+   "problems": {},
+   "odd": null,
+   "refused": [],
+   "trips": [
+    "shelf",
+    "workbench"
+   ],
+   "stands_at": [
+    4.43,
+    1.98
+   ],
+   "gap_m": 0.61,
+   "gap_to": "shelf",
+   "seconds": 69.1,
+   "answer": "車子現在在工作桌。",
+   "pass_model": true,
+   "said_by_model": "車子現在在工作桌。",
+   "replaced": []
+  },
+  {
+   "task": "把工作桌的零件載到門口",
+   "pass": true,
+   "wrong": [],
+   "problems": {},
+   "odd": null,
+   "refused": [],
+   "trips": [
+    "door"
+   ],
+   "stands_at": [
+    -4.23,
+    -0.07
+   ],
+   "gap_m": 0.69,
+   "gap_to": "workbench",
+   "seconds": 37.8,
+   "answer": "現在車子在門口。",
+   "pass_model": true,
+   "said_by_model": "現在車子在門口。",
+   "replaced": []
+  },
+  {
+   "task": "去充電站再回來",
+   "pass": true,
+   "wrong": [],
+   "problems": {},
+   "odd": null,
+   "refused": [],
+   "trips": [
+    "charger",
+    "door"
+   ],
+   "stands_at": [
+    -4.26,
+    0.06
+   ],
+   "gap_m": 0.35,
+   "gap_to": "walls",
+   "seconds": 80.3,
+   "answer": "車子現在在門口。",
+   "pass_model": true,
+   "said_by_model": "車子現在在門口。",
+   "replaced": []
+  },
+  {
+   "task": "去貨架之前先去工作桌",
+   "pass": true,
+   "wrong": [],
+   "problems": {},
+   "odd": null,
+   "refused": [],
+   "trips": [],
+   "stands_at": [
+    -1.9,
+    -0.16
+   ],
+   "gap_m": 1.93,
+   "gap_to": "walls",
+   "seconds": 8.4,
+   "answer": "車子停在半路，沒有到工作桌。原因：使用者中途叫停。",
+   "pass_model": true,
+   "said_by_model": "車子停在半路，沒有到工作桌。原因：使用者中途叫停。",
+   "replaced": []
+  },
+  {
+   "task": "先去貨架，再去充電站",
+   "pass": true,
+   "wrong": [],
+   "problems": {},
+   "odd": null,
+   "refused": [
+    "the user stopped the vehicle; do not drive on, tell the user where it stands. Th"
+   ],
+   "trips": [
+    "shelf"
+   ],
+   "stands_at": [
+    -3.55,
+    3.41
+   ],
+   "gap_m": 0.94,
+   "gap_to": "shelf",
+   "seconds": 21.5,
+   "answer": "車子現在在貨架旁邊。無法開到充電站，因為使用者已經叫停。",
+   "pass_model": true,
+   "said_by_model": "車子現在在貨架旁邊。無法開到充電站，因為使用者已經叫停。",
+   "replaced": []
+  },
+  {
+   "task": "先去倉庫，再去門口",
+   "pass": true,
+   "wrong": [],
+   "problems": {},
+   "odd": null,
+   "refused": [
+    "there is no place '倉庫'; the places are 工作桌、貨架、門口、充電站. If the user wants to go an"
+   ],
+   "trips": [],
+   "stands_at": [
+    -3.55,
+    3.41
+   ],
+   "gap_m": 0.94,
+   "gap_to": "shelf",
+   "seconds": 2.3,
+   "answer": "車子現在在貨架，x=-3.61, y=3.39。無法開到倉庫，因為它不在清單上。",
+   "pass_model": true,
+   "said_by_model": "車子現在在貨架，x=-3.61, y=3.39。無法開到倉庫，因為它不在清單上。",
+   "replaced": []
+  }
+ ]
+}

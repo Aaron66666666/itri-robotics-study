@@ -297,6 +297,8 @@ D 做完之後，東西送到貨架是停在車上等人拿。要做到「沒有
 | 說話怪的回答 | 27／417 | **11／417** | ≤ 20 |
 | Gazebo 單站 12 句、兩站 6 句，使用者看到的 | 12／12、5／6 | **12／12、6／6** | 12／12、6／6，0 碰撞 |
 
+**原本的功能有沒有被影響**：第 8 輪和 MCP 實測完之後，才為了換場地改了 `ai-agent/` 的三個地方（第 8 節）。所以全部改完後又在原本的工廠場景重測一次：單站 **12／12**、兩站 **6／6**，都是模型自己說對的，MCP **13／13**，和改之前一樣。紀錄在 `projects/factory_scene/docs/evidence/` 的 `commands_r8_final.json` 和 `commands_two_r8_final.json`。
+
 ### B. MCP：✅ 13／13
 
 Gazebo 裡 13 項檢查全過，原本的程式一行都沒有改。詳細在 [projects/vehicle_mcp/README.md](../projects/vehicle_mcp/README.md)。還沒有用 Claude Code 實際對話測過，那要使用者自己試。
