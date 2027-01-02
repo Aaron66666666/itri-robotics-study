@@ -17,7 +17,7 @@ from pathlib import Path
 import numpy as np
 from measure import Bumps, MAX_ERROR, MAX_TURN, Truth, closest, obstacles, on_map, parked, stopping
 from site_data import Site
-from robot_agent.nav2_vehicle import Nav2Vehicle
+from site_vehicle import SiteVehicle
 
 
 def main():
@@ -26,7 +26,7 @@ def main():
     if not tour:          # every place twice, never from and to the same pair in the same direction
         tour = ids[1:] + ids[:1] + ids[:0:-2] + ids[-2:0:-2] + ids[:1]
     truth, bumps, obs, rows, errors = Truth(site), Bumps(), obstacles(site), [], []
-    v = Nav2Vehicle(site.places)
+    v = SiteVehicle(site.places)
 
     def on_progress(place, left):          # the vehicle's own idea of its position against the truth
         if truth.rows:

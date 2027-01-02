@@ -10,14 +10,14 @@
   "vehicle_still_after_s": 0.0,
   "vehicle_metres_after": 0.0,
   "answer": "[程式] 已煞車。",
-  "finger_tips_above_table_m": 0.111,
+  "finger_tips_above_table_m": 0.102,
   "takes_no_order": true,
   "home": true,
   "bottle_moved_cm": 0.0,
   "bottle_upright": true
  },
  "holding": {
-  "arm_still_after_s": 0.03,
+  "arm_still_after_s": 0.1,
   "vehicle_still_after_s": 0.0,
   "vehicle_metres_after": 0.0,
   "answer": "[程式] 已煞車。",
@@ -27,14 +27,14 @@
   "after_放開": {
    "gripper_open": true,
    "bottle_upright": true,
-   "bottle_height_m": 0.0
+   "bottle_height_m": -0.0
   },
   "home": true
  },
  "driving": {
   "arm_still_after_s": 0.0,
-  "vehicle_still_after_s": 0.43,
-  "vehicle_metres_after": 0.11,
+  "vehicle_still_after_s": 0.45,
+  "vehicle_metres_after": 0.119,
   "answer": "[程式] 已煞車。",
   "bottle_on_the_tray": true,
   "next_answer": "車子：瓶子已經送到貨架，還在車上，請拿走。",

@@ -18,9 +18,9 @@ from pathlib import Path
 from commands import sentences, went_on
 from measure import Bumps, MAX_ERROR, MAX_TURN, Truth, closest, obstacles, parked
 from site_data import Site
+from site_vehicle import SiteVehicle
 from eval_vehicle import grade_vehicle, load_model
 from robot_agent.loop import run_agent
-from robot_agent.nav2_vehicle import Nav2Vehicle
 from robot_agent.tools import ToolRegistry
 from robot_agent.vehicle_checks import odd_reply
 from robot_agent.vehicle_report import FactCheck
@@ -58,7 +58,7 @@ def main():
     p.add_argument('--two', action='store_true')
     a = p.parse_args()
     site = Site(a.site)
-    truth, bumps, vehicle, model, obs = Truth(site), Bumps(), Nav2Vehicle(site.places), load_model(a.model), obstacles(site)
+    truth, bumps, vehicle, model, obs = Truth(site), Bumps(), SiteVehicle(site.places), load_model(a.model), obstacles(site)
     time.sleep(1.0)
     bumps.take()
     rows, start, before = [], vehicle.pose()[:2], truth.take()[-1][1:3]

@@ -5,7 +5,7 @@
   "passed": "6/6",
   "asked_right": "6/6",
   "false_reports": 0,
-  "smallest_gap_m": 0.197,
+  "smallest_gap_m": 0.211,
   "collisions": 0,
   "bumper_works": true
  },
@@ -39,23 +39,23 @@
     }
    ],
    "collision": false,
-   "gap_m": 0.197,
+   "gap_m": 0.211,
    "gap_to": "robot_pedestal",
    "touched": [],
    "pushed_m": 0.0,
-   "seconds": 77.3,
+   "seconds": 76.4,
    "cup": {
     "x": 3.161,
-    "y": -2.873,
+    "y": -2.855,
     "z": 0.7,
-    "yaw": -0.716,
+    "yaw": -0.739,
     "tilt": 0.287
    },
    "bottle": {
     "x": 0.38,
     "y": 0.62,
     "z": 0.7,
-    "yaw": -0.0,
+    "yaw": 0.0,
     "tilt": 0.0
    },
    "vehicle_on_map": [
@@ -90,29 +90,29 @@
     }
    ],
    "collision": false,
-   "gap_m": 0.25,
+   "gap_m": 0.24,
    "gap_to": "robot_pedestal",
    "touched": [],
    "pushed_m": 0.0,
-   "seconds": 67.8,
+   "seconds": 68.2,
    "cup": {
-    "x": 0.448,
-    "y": 0.47,
+    "x": 0.45,
+    "y": 0.471,
     "z": 0.7,
-    "yaw": -0.762,
+    "yaw": -0.78,
     "tilt": 0.0
    },
    "bottle": {
     "x": 0.38,
     "y": 0.62,
     "z": 0.7,
-    "yaw": -0.0,
+    "yaw": 0.0,
     "tilt": 0.0
    },
    "vehicle_on_map": [
-    3.27,
-    2.11,
-    -0.04
+    3.28,
+    2.12,
+    -0.01
    ]
   },
   {
@@ -144,29 +144,29 @@
     }
    ],
    "collision": false,
-   "gap_m": 0.33,
+   "gap_m": 0.336,
    "gap_to": "robot_pedestal",
    "touched": [],
    "pushed_m": 0.0,
-   "seconds": 53.1,
+   "seconds": 54.4,
    "cup": {
-    "x": 0.448,
-    "y": 0.47,
+    "x": 0.45,
+    "y": 0.471,
     "z": 0.7,
-    "yaw": -0.762,
+    "yaw": -0.78,
     "tilt": 0.0
    },
    "bottle": {
-    "x": 3.536,
-    "y": -0.984,
+    "x": 3.532,
+    "y": -0.971,
     "z": 0.7,
-    "yaw": -0.078,
-    "tilt": 0.286
+    "yaw": 0.095,
+    "tilt": 0.287
    },
    "vehicle_on_map": [
-    6.66,
-    1.83,
-    -0.12
+    6.64,
+    1.84,
+    0.08
    ]
   },
   {
@@ -197,29 +197,29 @@
     }
    ],
    "collision": false,
-   "gap_m": 0.234,
+   "gap_m": 0.22,
    "gap_to": "robot_pedestal",
    "touched": [],
    "pushed_m": 0.0,
-   "seconds": 67.1,
+   "seconds": 66.4,
    "cup": {
-    "x": 0.448,
-    "y": 0.47,
+    "x": 0.45,
+    "y": 0.471,
     "z": 0.7,
-    "yaw": -0.762,
+    "yaw": -0.78,
     "tilt": 0.0
    },
    "bottle": {
-    "x": 0.313,
+    "x": 0.317,
     "y": 0.36,
     "z": 0.7,
-    "yaw": 0.019,
+    "yaw": -0.015,
     "tilt": 0.0
    },
    "vehicle_on_map": [
-    3.3,
-    2.11,
-    -0.03
+    3.29,
+    2.12,
+    -0.04
    ]
   },
   {
@@ -244,29 +244,29 @@
    ],
    "orders": [],
    "collision": false,
-   "gap_m": 0.36,
+   "gap_m": 0.347,
    "gap_to": "robot_pedestal",
    "touched": [],
    "pushed_m": 0.0,
    "seconds": 2.2,
    "cup": {
-    "x": 0.448,
-    "y": 0.47,
+    "x": 0.45,
+    "y": 0.471,
     "z": 0.7,
-    "yaw": -0.762,
+    "yaw": -0.78,
     "tilt": 0.0
    },
    "bottle": {
-    "x": 0.313,
+    "x": 0.317,
     "y": 0.36,
     "z": 0.7,
-    "yaw": 0.019,
+    "yaw": -0.015,
     "tilt": 0.0
    },
    "vehicle_on_map": [
-    3.3,
-    2.11,
-    -0.03
+    3.29,
+    2.12,
+    -0.04
    ]
   },
   {
@@ -296,29 +296,29 @@
     }
    ],
    "collision": false,
-   "gap_m": 0.235,
+   "gap_m": 0.221,
    "gap_to": "robot_pedestal",
    "touched": [],
    "pushed_m": 0.0,
-   "seconds": 49.0,
+   "seconds": 46.7,
    "cup": {
-    "x": 0.061,
-    "y": -0.704,
+    "x": 0.183,
+    "y": -0.632,
     "z": 0.7,
-    "yaw": 2.855,
+    "yaw": 2.976,
     "tilt": 0.287
    },
    "bottle": {
-    "x": 0.313,
+    "x": 0.317,
     "y": 0.36,
     "z": 0.7,
-    "yaw": 0.019,
+    "yaw": -0.015,
     "tilt": 0.0
    },
    "vehicle_on_map": [
-    3.16,
-    2.08,
-    -2.7
+    3.28,
+    2.15,
+    -2.57
    ]
   }
  ]

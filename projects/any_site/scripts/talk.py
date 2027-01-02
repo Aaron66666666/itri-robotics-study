@@ -15,9 +15,9 @@ import run_vehicle  # noqa: E402  (site_data has put ai-agent on the path)
 def make_vehicle(kind):
     if kind == 'fake':
         return run_vehicle.FakeVehicle(site.places)
-    from robot_agent.nav2_vehicle import Nav2Vehicle
+    from site_vehicle import SiteVehicle
     try:
-        return Nav2Vehicle(site.places)
+        return SiteVehicle(site.places)
     except RuntimeError as e:           # it names the command of the scene it was written for
         raise RuntimeError(str(e).replace('projects/factory_scene/scripts/start.sh', f'projects/any_site/scripts/start.sh {site.id}')) from e
 

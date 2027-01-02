@@ -21,8 +21,8 @@ from arm_numbers import ARM, ON_TABLE  # noqa: E402
 from arm_side import OBJECTS, ArmSide  # noqa: E402
 from eyes import Eyes  # noqa: E402
 from site_data import Site, to_map  # noqa: E402
+from site_vehicle import SiteVehicle  # noqa: E402
 from robot_agent.arm_tools import free_spot  # noqa: E402
-from robot_agent.nav2_vehicle import Nav2Vehicle  # noqa: E402
 from robot_agent.vehicle_report import in_chinese  # noqa: E402
 from geometry_msgs.msg import WrenchStamped  # noqa: E402
 import rclpy  # noqa: E402
@@ -40,7 +40,7 @@ class Trouble(RuntimeError):
 class Cell:
     def __init__(self, say=print):
         self.site, self.say = Site('cell'), say
-        self.vehicle = Nav2Vehicle(self.site.places, ready_timeout=90)       # first: it starts rclpy so that Ctrl+C still brakes
+        self.vehicle = SiteVehicle(self.site.places, ready_timeout=90)       # first: it starts rclpy so that Ctrl+C still brakes
         self.eyes, self.node = Eyes(), rclpy.create_node('arm_and_vehicle')
         self.arm = ArmSide(self.node)
         self.forces = deque(maxlen=10)          # half a second

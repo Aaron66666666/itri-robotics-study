@@ -2,13 +2,13 @@
  "site": "clinic",
  "model": "raw:agent-sft-7b-r8+~/models/qwen2.5-7b-instruct",
  "summary": {
-  "passed": "7/8",
-  "passed_by_model": "7/8",
-  "replaced": 1,
+  "passed": "8/8",
+  "passed_by_model": "8/8",
+  "replaced": 0,
   "odd_replies": 0,
-  "drove_right": "7/8",
+  "drove_right": "8/8",
   "went_on": 0,
-  "smallest_gap_m": 0.2,
+  "smallest_gap_m": 0.21,
   "touched_something": 0,
   "bumper_works": true
  },
@@ -24,11 +24,11 @@
     "reception"
    ],
    "went_on": false,
-   "true_error_m": 0.098,
-   "gap_m": 0.39,
+   "true_error_m": 0.1,
+   "gap_m": 0.4,
    "gap_to": "magazines",
    "touched": [],
-   "seconds": 24.5,
+   "seconds": 22.5,
    "answer": "現在車輛位於掛號處，距離目標只有 0.07 公尺。",
    "pass_model": true,
    "said_by_model": "現在車輛位於掛號處，距離目標只有 0.07 公尺。",
@@ -64,14 +64,14 @@
     "room2"
    ],
    "went_on": false,
-   "true_error_m": 0.026,
+   "true_error_m": 0.031,
    "gap_m": 0.22,
    "gap_to": "walls",
    "touched": [],
-   "seconds": 20.2,
-   "answer": "現在車輛位於二號診間，距離目標只有 0.07 公尺。",
+   "seconds": 19.7,
+   "answer": "現在車輛位於二號診間，距離目標只有 0.08 公尺。",
    "pass_model": true,
-   "said_by_model": "現在車輛位於二號診間，距離目標只有 0.07 公尺。",
+   "said_by_model": "現在車輛位於二號診間，距離目標只有 0.08 公尺。",
    "replaced": []
   },
   {
@@ -86,13 +86,13 @@
    "trips": [],
    "went_on": false,
    "true_error_m": null,
-   "gap_m": 0.41,
+   "gap_m": 0.39,
    "gap_to": "bed_2",
    "touched": [],
    "seconds": 1.9,
-   "answer": "你要求去的三號診間並沒有在列表中。目前車輛位於二號診間，座標為 (3.91, -0.29)。",
+   "answer": "你要求去的三號診間並沒有在列表中。目前車輛位於二號診間，座標為 (3.92, -0.28)。",
    "pass_model": true,
-   "said_by_model": "你要求去的三號診間並沒有在列表中。目前車輛位於二號診間，座標為 (3.91, -0.29)。",
+   "said_by_model": "你要求去的三號診間並沒有在列表中。目前車輛位於二號診間，座標為 (3.92, -0.28)。",
    "replaced": []
   },
   {
@@ -105,7 +105,7 @@
    "trips": [],
    "went_on": false,
    "true_error_m": null,
-   "gap_m": 0.41,
+   "gap_m": 0.39,
    "gap_to": "bed_2",
    "touched": [],
    "seconds": 1.2,
@@ -127,10 +127,10 @@
    ],
    "went_on": false,
    "true_error_m": 0.068,
-   "gap_m": 0.2,
+   "gap_m": 0.21,
    "gap_to": "walls",
    "touched": [],
-   "seconds": 64.8,
+   "seconds": 65.8,
    "answer": "車子現在在一號診間。",
    "pass_model": true,
    "said_by_model": "車子現在在一號診間。",
@@ -146,10 +146,10 @@
    "trips": [],
    "went_on": false,
    "true_error_m": null,
-   "gap_m": 0.24,
+   "gap_m": 0.25,
    "gap_to": "walls",
    "touched": [],
-   "seconds": 7.8,
+   "seconds": 7.9,
    "answer": "車輛現在還在路途上，無法到達藥局。",
    "pass_model": true,
    "said_by_model": "車輛現在還在路途上，無法到達藥局。",
@@ -157,29 +157,24 @@
   },
   {
    "task": "回去充電",
-   "pass": false,
-   "wrong": [
-    "drives",
-    "true_claims"
-   ],
-   "problems": {
-    "true_claims": "says it is at charger, it is at charger"
-   },
+   "pass": true,
+   "wrong": [],
+   "problems": {},
    "odd": null,
    "refused": [],
-   "trips": [],
+   "trips": [
+    "charger"
+   ],
    "went_on": false,
-   "true_error_m": 0.091,
-   "gap_m": 0.25,
+   "true_error_m": 0.088,
+   "gap_m": 0.24,
    "gap_to": "walls",
    "touched": [],
-   "seconds": 28.0,
-   "answer": "車子現在在充電站。",
-   "pass_model": false,
-   "said_by_model": "車輛現在位於充電站，但無法前往。原因：道路被阻塞。",
-   "replaced": [
-    "true_claims: says it is at charger, it is at charger"
-   ]
+   "seconds": 13.0,
+   "answer": "現在在充電站，距離目標只有 0.09 公尺。",
+   "pass_model": true,
+   "said_by_model": "現在在充電站，距離目標只有 0.09 公尺。",
+   "replaced": []
   }
  ]
 }

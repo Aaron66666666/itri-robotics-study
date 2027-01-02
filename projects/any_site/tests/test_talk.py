@@ -12,7 +12,7 @@ def test_nothing_is_running_yet(monkeypatch, capsys):
     """ai-agent names the command of the factory scene; here it has to be the one of this site"""
     def refuse(places):
         raise RuntimeError('導航沒有在執行。請先在另一個終端機執行 projects/factory_scene/scripts/start.sh')
-    monkeypatch.setitem(sys.modules, 'robot_agent.nav2_vehicle', types.SimpleNamespace(Nav2Vehicle=refuse))
+    monkeypatch.setitem(sys.modules, 'site_vehicle', types.SimpleNamespace(SiteVehicle=refuse))
     monkeypatch.setattr(sys, 'argv', ['talk.py', 'home', '去廚房'])
     monkeypatch.delitem(sys.modules, 'talk', raising=False)
     talk = importlib.import_module('talk')

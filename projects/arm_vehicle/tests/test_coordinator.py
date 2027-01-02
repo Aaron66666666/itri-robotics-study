@@ -404,13 +404,13 @@ import carry, rclpy
 from carry_tools import Machines
 from rclpy.executors import SingleThreadedExecutor
 
-class Vehicle:                      # starts and ends ROS 2, as Nav2Vehicle does, but needs no navigation
+class Vehicle:                      # starts and ends ROS 2, as SiteVehicle does, but needs no navigation
     def __init__(self, places, ready_timeout):
         rclpy.init()
 
     def close(self):
         rclpy.try_shutdown()
-carry.Nav2Vehicle, carry.Eyes = Vehicle, object
+carry.SiteVehicle, carry.Eyes = Vehicle, object
 machines = Machines(carry.Cell(), carry.Trouble)
 machines.close()                    # what run_vehicle does at the end
 print('still running:', [t.name for t in threading.enumerate() if t is not threading.main_thread()])
